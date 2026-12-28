@@ -61,6 +61,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "beatup" => &beatup::EVENTS,
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,
+        "curse" => &super::curse::EVENTS,
         "destinybond" => &destinybond::EVENTS,
         "endeavor" => &endeavor::EVENTS,
         "expandingforce" => &expandingforce::EVENTS,

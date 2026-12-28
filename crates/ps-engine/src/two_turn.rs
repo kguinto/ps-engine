@@ -149,13 +149,18 @@ fn own(id: MoveId) -> (Volatile, Option<u8>) {
 }
 
 /// The move's `onTryMove`: charges, or strikes if it charged last turn. Gives how the
-/// move went if it stops, or `None` if it goes on. `target` is the position it was aimed at, if one was chosen, and
-/// `defender` whom it's aimed at now.
+/// move went if it stops, or `None` if it goes on. `defender` is whom it's aimed at now.
+///
+/// It strikes where it was aimed as it charged: the position its user's last move was
+/// aimed at, Showdown's `lastMoveTargetLoc` (`last_move.rs`), which is the one chosen, or
+/// for a move chosen with none, as by the automatic choice or Encore, the one it was
+/// aimed at once picked. A move called by another keeps no such position, so it's
+/// worked out apart ([`called_target`]).
 pub(crate) fn try_move(
     battle: &mut Battle<'_>,
     user: PokemonId,
     usable: &mut Usable,
-    target: Option<Position>,
+    _: Option<Position>,
     defender: Option<PokemonId>,
 ) -> Result<Option<MoveResult>, StepError> {
     let id = usable.id;
@@ -186,7 +191,7 @@ pub(crate) fn try_move(
     let target = if usable.source.is_some() {
         called_target(battle, user, id, defender)?
     } else {
-        target
+        battle.state.pokemon(user).last_move_target()
     };
     let charging = TwoTurnMove {
         move_id: id,
@@ -312,6 +317,7 @@ pub struct TwoTurnMove {
     /// The move.
     #[serde(rename = "move")]
     pub move_id: MoveId,
-    /// The position it was aimed at, if one was chosen.
+    /// The position it was aimed at, if it was aimed at one: the one chosen, or picked
+    /// for it when none was.
     pub target: Option<Position>,
 }

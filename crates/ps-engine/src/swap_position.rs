@@ -84,12 +84,18 @@ pub(crate) fn chosen_target(
     id: MoveId,
     action: &MoveAction,
 ) -> Option<Position> {
-    let keeps = battle.patch.moves[id.as_str()].tracks_target == Some(true)
-        || battle.ability_works(user, "stalwart")
-        || battle.ability_works(user, "propellertail");
     action
         .original_target
-        .filter(|_| keeps)
+        .filter(|_| keeps_target(battle, user, id))
         .and_then(|original| battle.state.position(original))
         .or(action.target)
+}
+
+/// Whether `user`'s move `id` keeps its target as Showdown's `getTarget` asks, before
+/// anything changes the move: the move's data says so, as Snipe Shot's does, or its user
+/// has Stalwart or Propeller Tail, which `getTarget` asks for by name.
+pub(crate) fn keeps_target(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    battle.patch.moves[id.as_str()].tracks_target == Some(true)
+        || battle.ability_works(user, "stalwart")
+        || battle.ability_works(user, "propellertail")
 }

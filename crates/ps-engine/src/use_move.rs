@@ -74,7 +74,7 @@ use crate::trace::Bearer;
 use crate::try_move;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveResult,
-    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
+    MoveTarget, PokemonId, Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -225,9 +225,12 @@ pub(crate) fn use_inner(
     if !goes_on {
         return Ok((usable, occurrence));
     }
-    // A move its own `onModifyMove` made a spread move is aimed again.
+    // A move its own `onModifyMove` made a spread move, or a move aimed at random, is
+    // aimed again.
     if usable.target != usable.data.target && targets::spread(usable.target) {
         aim = spread_target::aim_again(battle, user, id, usable.target, occurrence)?;
+    } else if usable.target != usable.data.target && usable.target == MoveTarget::RandomNormal {
+        aim = targets::aim_again_at_random(battle, user, id, occurrence)?;
     }
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.
