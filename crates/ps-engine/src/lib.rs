@@ -119,6 +119,7 @@ mod effects;
 mod effects_with_code;
 mod emergency_exit;
 mod end_of_turn;
+mod event_actions;
 mod event_runner;
 mod faint;
 mod forme_change;

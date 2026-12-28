@@ -114,6 +114,9 @@ pub(crate) struct Battle<'a> {
     /// has no action left in its queue: see [`Battle::queue_empty`]. Set only while
     /// their effects of coming in run, and cleared right after.
     pub nothing_queued: bool,
+    /// White Herb checks queued after moves before 2026.6.17, to run as actions of their
+    /// own once the move's action is over (`event_actions.rs`).
+    pub herb_checks: Vec<crate::event_actions::HerbCheck>,
 }
 
 impl<'a> Battle<'a> {
@@ -154,6 +157,7 @@ impl<'a> Battle<'a> {
             inactive_in_slot: None,
             revival_passed: None,
             nothing_queued: false,
+            herb_checks: Vec::new(),
         }
     }
 

@@ -14,7 +14,9 @@
 //! Showdown checks for waiting effects (`Update`) only after the last of them, before
 //! those effects: a moment, as after any action. If a side passed for a slot while a
 //! Pokémon with HP left another, it's asked again for that slot first, and the effects
-//! wait for the Pokémon it brings in (`switch_request.rs`).
+//! wait for the Pokémon it brings in (`switch_request.rs`). White Herb's checks queued by
+//! the move before 2026.6.17 run between that check and those effects
+//! (`event_actions.rs`).
 //!
 //! The other side may be asked at the same time whom to revive with Revival Blessing,
 //! after passing on it earlier in the turn. Showdown's switches go first, then the
@@ -33,7 +35,8 @@ use crate::send_out::{self, SwitchAction};
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::{
     Choices, Moment, MoveId, PokemonId, Position, StepError, both_revivals, emergency_exit,
-    next_turn, replacement_choice, revival, revival_choice, switch_in, switch_request, turn,
+    event_actions, next_turn, replacement_choice, revival, revival_choice, switch_in,
+    switch_request, turn,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -184,6 +187,22 @@ fn play_switches(
         return Ok(Stop::Asked);
     }
     entering.extend(waiting);
+    come_in(battle, rest, &entering)
+}
+
+/// After the switch lines of those coming in, `entering`: White Herb's queued checks,
+/// their effects of coming in, then the rest of the turn, if any.
+fn come_in(
+    battle: &mut Battle<'_>,
+    mut rest: Option<RestOfTurn>,
+    entering: &[PokemonId],
+) -> Result<Stop, StepError> {
+    // White Herb's checks queued by the move before 2026.6.17 run now, after the switch
+    // lines and before the effects of those coming in, whose `runSwitch` action Showdown
+    // queues behind them (`event_actions.rs`).
+    if event_actions::run_kept(battle, rest.as_mut().map(|rest| &mut rest.queue))? {
+        return Ok(Stop::Ended);
+    }
     let before: Vec<(PokemonId, u16)> = entering
         .iter()
         .map(|id| (*id, battle.state.pokemon(*id).hp()))
@@ -191,7 +210,7 @@ fn play_switches(
     // With nothing left of the turn, Showdown's queue is empty once their `runSwitch`
     // actions are taken from it.
     battle.nothing_queued = rest.as_ref().is_none_or(|rest| rest.turn_ended);
-    switch_in::run(battle, &entering)?;
+    switch_in::run(battle, entering)?;
     battle.nothing_queued = false;
     if battle.state.ended() {
         return Ok(Stop::Ended);

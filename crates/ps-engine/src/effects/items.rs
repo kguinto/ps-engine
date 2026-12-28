@@ -50,6 +50,7 @@ pub(crate) use kingsrock::flinch_chance;
 pub(crate) use resistberries::halves_a_hit;
 pub(crate) use {
     mentalherb::flung_at as mental_herb_flung_at, whiteherb::flung_at as white_herb_flung_at,
+    whiteherb::queued_check as white_herb_queued_check,
 };
 
 use super::Hooks;

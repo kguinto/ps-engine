@@ -36,7 +36,9 @@ pub(crate) use abilities::drops_side_effects;
 pub(crate) use abilities::{FLASH_FIRE_CONDITION, FLASH_FIRE_EVENTS, flash_fire_took};
 pub(crate) use abilities::{UNBURDEN_CONDITION, UNBURDEN_EVENTS};
 pub(crate) use hooks::Hooks;
-pub(crate) use items::{halves_a_hit, mental_herb_flung_at, white_herb_flung_at};
+pub(crate) use items::{
+    halves_a_hit, mental_herb_flung_at, white_herb_flung_at, white_herb_queued_check,
+};
 pub(crate) use signatures::{
     AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, AnyHook, BasePower,
     ChangeBoost, Damage, DamagingHit, DisableMove, Eat, EatItem, Eating, End, HitReaction, Hook,
