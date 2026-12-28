@@ -16,17 +16,21 @@ use std::path::Path;
 
 use parity_files::Versions;
 
-use crate::showdown_code::{Checked, Key, hash};
+use crate::code_hashes::{Checked, Key, hash};
 use crate::{repo, showdown, showdown_changes};
 
 /// How a build's functions differ from the file's.
 pub struct Changes {
+    /// Functions in both whose hash differs.
     pub changed: Vec<Key>,
+    /// Functions in the build that the file doesn't have.
     pub new: Vec<Key>,
+    /// Functions in the file that the build no longer has.
     pub gone: Vec<Key>,
 }
 
 impl Changes {
+    /// How the hashes `now` differ from the file's lines, each list sorted by key.
     pub fn between(file: &BTreeMap<Key, Checked>, now: &BTreeMap<Key, String>) -> Self {
         let changed = now
             .iter()
@@ -42,10 +46,12 @@ impl Changes {
         }
     }
 
+    /// How many functions changed, are new or are gone, in all.
     pub fn len(&self) -> usize {
         self.changed.len() + self.new.len() + self.gone.len()
     }
 
+    /// Whether the build's functions are all as the file says.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -144,7 +150,8 @@ pub fn explain(
 }
 
 /// Writes a function's source as `<kind>/<id>/<name>.js`, or `engine/<class>/<name>.js`.
-fn save(folder: &Path, (effect, name): &Key, source: &str) -> Result<(), String> {
+fn save(folder: &Path, key @ (effect, name): &Key, source: &str) -> Result<(), String> {
+    check_name(key)?;
     let path = folder
         .join(effect.replace(':', "/"))
         .join(format!("{name}.js"));
@@ -153,9 +160,38 @@ fn save(folder: &Path, (effect, name): &Key, source: &str) -> Result<(), String>
     fs::write(&path, format!("{source}\n")).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Fails if an effect's or function's name could lead its file out of the folder. The names are
+/// Showdown's own, so this only guards against a surprise in the build.
+fn check_name((effect, name): &Key) -> Result<(), String> {
+    for part in [effect, name] {
+        if part.contains(['/', '\\']) || part.contains("..") {
+            return Err(format!(
+                "{effect} {name:?}: {part:?} can't be a file's name, so its source isn't written"
+            ));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_that_could_leave_the_folder_is_refused() {
+        let key = |effect: &str, name: &str| (effect.to_owned(), name.to_owned());
+        assert!(check_name(&key("item:leftovers", "onResidual")).is_ok());
+        assert!(check_name(&key("engine:battle", "runEvent")).is_ok());
+        for bad in [
+            key("item:../x", "onResidual"),
+            key("item:leftovers", "a/b"),
+            key("item:leftovers", "a\\b"),
+            key("item:leftovers", ".."),
+        ] {
+            let error = check_name(&bad).unwrap_err();
+            assert!(error.contains(&format!("{:?}", bad.1)), "{error}");
+        }
+    }
 
     #[test]
     fn changed_new_and_gone_functions_are_told_apart() {

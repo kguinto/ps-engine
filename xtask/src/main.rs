@@ -1,14 +1,14 @@
 //! Development commands, run as `cargo xtask <command>`.
 
+mod change_report;
 mod checker;
-mod code_changes;
+mod code_hashes;
 mod coverage;
 mod explore;
 mod harness;
 mod parity;
 mod showdown;
 mod showdown_changes;
-mod showdown_code;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -43,7 +43,8 @@ usage: cargo xtask <command>
   parity showdown-changes [<folder>]  check that the code of Showdown's that a battle can
                                       reach is as parity/showdown-code.txt says it was
                                       checked, in the newest patch's build or the one in
-                                      <folder>, and show what changed
+                                      <folder> (with the newest patch's regulation),
+                                      and show what changed
   parity showdown-changes --write [<effect>...]
                                       write that file from the newest patch's build, for
                                       every function or only those of the effects or

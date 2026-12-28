@@ -77,7 +77,8 @@ cargo xtask parity showdown-changes --write ability:intimidate engine:battle  # 
 
 The functions are those coverage measures (see [What the scenarios test](#what-the-scenarios-test)):
 every function of every effect, and every method of the battle engine and handler of the
-regulation's rules. `harness/src/function-sources.ts` lists them with coverage's own code.
+regulation's rules, using the newest patch's regulation even for a build in another folder.
+`harness/src/function-sources.ts` lists them with coverage's own code.
 Whatever `coverage-excluded.toml` leaves out as a whole, an effect or a function, isn't listed,
 unless it's `left-out`, which a battle can reach. A function's hash is of its source in the
 build, with every run of whitespace made one space.

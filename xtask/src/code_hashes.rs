@@ -51,7 +51,9 @@ pub type Key = (String, String);
 /// A line of the file: a function's hash, and the commit it was checked against.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Checked {
+    /// The hash of the function's source, as [`hash`] gives it.
     pub hash: String,
+    /// The first [`COMMIT_DIGITS`] digits of the Showdown commit it was last checked against.
     pub commit: String,
 }
 

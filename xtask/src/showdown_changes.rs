@@ -8,10 +8,10 @@
 //! or a whole function, is dropped, unless its kind is `left-out`, which a battle can reach. A
 //! function with only some blocks excluded is kept whole.
 //!
-//! Each function's source is hashed (`showdown_code.rs`), and the hashes compared with
+//! Each function's source is hashed (`code_hashes.rs`), and the hashes compared with
 //! `parity/showdown-code.txt`, against a build: the newest patch's, or any other folder, such as
 //! a build of Showdown's latest commit for a daily run. The check fails on any function whose
-//! hash differs, that's new, or that's gone, and `code_changes.rs` names each and shows what
+//! hash differs, that's new, or that's gone, and `change_report.rs` names each and shows what
 //! changed. Only `--write` writes the file: a line's commit stays as long as its hash does, so
 //! it says when that code was last looked at, not when the file was.
 //!
@@ -25,8 +25,8 @@ use std::{fs, process};
 use parity_files::{Exclusion, ExclusionKind, exclusions};
 use serde::Deserialize;
 
-use crate::code_changes::{Changes, explain};
-use crate::showdown_code::{self, COMMIT_DIGITS, Checked, Key, hash};
+use crate::change_report::{Changes, explain};
+use crate::code_hashes::{self, COMMIT_DIGITS, Checked, Key, hash};
 use crate::{coverage, harness, repo, showdown};
 
 /// What an effect or class starts with, such as `ability:` or `engine:`.
@@ -40,7 +40,9 @@ struct Listed {
     source: String,
 }
 
-/// Compares the file with a build: the newest patch's, or the one in `folder`.
+/// Compares the file with a build: the newest patch's, or the one in `folder`. Either way the
+/// functions are listed for the newest patch's regulation, since a folder's build, such as
+/// Showdown's latest commit, has no patch of its own.
 pub fn check(folder: Option<&str>) -> Result<(), String> {
     let (version, newest) = showdown::newest()?;
     let (dir, commit) = match folder {
@@ -54,7 +56,7 @@ pub fn check(folder: Option<&str>) -> Result<(), String> {
             (dir, commit)
         }
     };
-    let file = showdown_code::read()?;
+    let file = code_hashes::read()?;
     let sources = list(&dir, &version.regulation)?;
     let now = hashes(&sources);
     let changes = Changes::between(&file, &now);
@@ -92,11 +94,17 @@ pub fn write(effects: &[&str]) -> Result<(), String> {
             "{odd} isn't an effect or a class, such as ability:intimidate or engine:battle"
         ));
     }
-    let before = showdown_code::read_or_empty()?;
+    let before = code_hashes::read_or_empty()?;
     let (version, dir) = showdown::newest()?;
     let now = hashes(&list(&dir, &version.regulation)?);
-    let after = accept(&before, &now, effects, &version.commit[..COMMIT_DIGITS])?;
-    showdown_code::write(&after)?;
+    let commit = version.commit.get(..COMMIT_DIGITS).ok_or_else(|| {
+        format!(
+            "parity/versions.toml: the commit {:?} is shorter than {COMMIT_DIGITS} digits",
+            version.commit
+        )
+    })?;
+    let after = accept(&before, &now, effects, commit)?;
+    code_hashes::write(&after)?;
     let changed = Changes::between(&before, &now).len();
     println!(
         "{} functions; {changed} were new, changed or gone before this",
