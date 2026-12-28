@@ -29,7 +29,8 @@
 //! others leave after the same action, as after a foe's U-turn, the request asks for
 //! that revival together with their switches (`RestOfTurn::reviving`), and
 //! `replacements.rs` plays both. Not supported: asking for it together with another
-//! revival, or with the user moved off its slot, as by Ally Switch, where Showdown throws.
+//! revival, which Showdown plays, or with the user moved off its slot, as by Ally
+//! Switch, where Showdown throws.
 
 use std::borrow::Cow;
 
@@ -97,13 +98,28 @@ pub(crate) fn ask(
         .filter(|&(position, _, _)| Some(position) != reviver)
         .collect();
     if reviver.is_some() && !others.is_empty() {
-        // Showdown marks fainted Pokémon to be replaced only once nothing is left of the
-        // turn, after the end of the turn took Revival Blessing's mark off its user's slot.
+        // Can't happen. Showdown marks fainted Pokémon to be replaced (`checkFainted`)
+        // only once its queue is empty, so after the turn's `residual` action, which
+        // ends Revival Blessing's mark on its user's slot (it lasts one turn). By then
+        // `passed_revival` has forgotten the user, so no one here is reviving. Kept in
+        // case that changes, rather than guessing at the order.
         if fainted.is_some_and(|slots| slots.iter().flatten().any(|&f| f)) {
             return Err(StepError::Unported(Cow::Borrowed(
                 "a revival passed on with Revival Blessing asked for with fainted Pokémon to replace",
             )));
         }
+        // Showdown plays this. A foe's own Revival Blessing after the pass marks its user
+        // too, and one request asks both sides. Recording it shows `commitChoices`
+        // sorting the two `revivalblessing` actions (order 6) by their users' Speed,
+        // each revival in turn, and a Pokémon revived where it fainted queued to switch
+        // back in at the end of the queue, after the end of the turn if no move is left,
+        // in the order of the revivals. Porting it needs: reading both revivals from one
+        // request; several Pokémon waiting in their slots to switch back in
+        // (`Battle::inactive_in_slot` and `BattleState::off_field_in_slot` hold one);
+        // both players passing, which leaves two users marked (`Battle::revival_passed`
+        // holds one); and a name for a Speed tie between the two, which Showdown breaks
+        // at random but the harness doesn't name yet, as its names for ties by action
+        // order (`parity/harness/src/names.ts`) leave out order 6.
         if others
             .iter()
             .any(|&(_, _, by)| by == Some(revival_blessing()))
