@@ -120,7 +120,7 @@ impl Battle<'_> {
             || hp == 0
             || hp >= max
             || self.state.position(target).is_none()
-            || self.inactive_in_slot == Some(target)
+            || self.inactive_in_slot.contains(&target)
         {
             return Ok(0);
         }

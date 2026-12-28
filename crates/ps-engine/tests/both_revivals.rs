@@ -1,16 +1,22 @@
 //! Revival Blessing asked of both sides in one request, after a player who passed on
-//! it is asked again with the foe's own: the cases the engine doesn't support yet, each
-//! refused with a named `Unported` error, and both players passing, asked again
-//! together in a request that's saved and loaded.
+//! it is asked again with the foe's own.
 //!
 //! Red's fast Pawmot uses Revival Blessing first with no one on the bench, so Red passes,
 //! and is asked again after each action, until Blue's slower Pawmot uses its own. The
-//! supported cases are checked against recordings of Showdown, in `parity/`.
+//! supported cases are checked against recordings of Showdown, in `parity/`; these tests
+//! check what the recordings can't, or what the engine still refuses:
 //!
-//! The cases of both sides are refused before anything happens. Also here: Red asked
-//! again together with its own other Pokémon, which copied Revival Blessing with Copycat.
-//! That one is refused only after the move, so Copycat and Revival Blessing are logged
-//! first, but before anyone else moves or is asked anything.
+//! - `both_players_passing_are_asked_again_together`: both pass, and the request that asks
+//!   both again survives saving and loading the state as JSON, then both revive.
+//! - `two_revived_where_they_fainted_at_once_switch_back_in_after_the_turn`: both revive a
+//!   Pokémon that fainted in its slot, and both switch back in after the end of the turn.
+//! - `passing_again_while_the_foe_revives_where_it_fainted_is_not_supported`: refused
+//!   with a named `Unported` error before anything happens.
+//! - `reviving_together_with_the_partner_through_copycat_is_not_supported`: Red asked
+//!   again together with its own other Pokémon, which copied Revival Blessing with
+//!   Copycat. Refused with a named `Unported` error only after the move, so Copycat and
+//!   Revival Blessing are logged first, but before anyone else moves or is asked
+//!   anything.
 
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, Gender, Line, LineKind, LogEntry,
@@ -205,15 +211,41 @@ fn both_players_passing_are_asked_again_together() {
 }
 
 #[test]
-fn two_revived_where_they_fainted_at_once_is_not_supported() {
-    // Red's Jolteon, faster than Blue's Pawmot, and Blue's Glimmora use Memento on the
+fn two_revived_where_they_fainted_at_once_switch_back_in_after_the_turn() {
+    // Red's Whimsicott, faster than Blue's Pawmot, and Blue's Glimmora use Memento on the
     // second turn, and faint in their slots before the request. Each is second in its
-    // side's lineup, Jolteon since it took the place of the Glimmora it replaced.
-    let jolteon = set("jolteon", &["memento"], 0);
-    let state = both_asked((jolteon, using(0, Some(Position::P2A))), false);
-    assert_eq!(
-        unported(&state, SlotChoice::Switch(1), SlotChoice::Switch(1)),
-        "two Pokémon revived with Revival Blessing at once where they fainted"
+    // side's lineup, Whimsicott since it took the place of the Glimmora it replaced.
+    let whimsicott = set("whimsicott", &["memento"], 0);
+    let state = both_asked((whimsicott, using(0, Some(Position::P2A))), false);
+    let next = step(
+        &state,
+        &Choices {
+            p1: Some(slots(&[SlotChoice::Switch(1)])),
+            p2: Some(slots(&[SlotChoice::Switch(1)])),
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    // With no move left, both switch back in after the end of the turn, in the order of
+    // the revivals, the faster user's first.
+    let switched: Vec<&str> = next
+        .log
+        .iter()
+        .filter_map(|entry| match entry {
+            LogEntry::Split { secret, .. } if secret.kind == LineKind::Switch => {
+                match secret.args.first() {
+                    Some(Arg::Pokemon(pokemon)) => Some(pokemon.species.as_str()),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(switched, ["whimsicott", "glimmora"]);
+    assert!(
+        matches!(next.state.phase(), Phase::Awaiting(requests) if matches!(requests.p1, Request::Move { .. })),
+        "the next turn starts: {:?}",
+        next.state.phase()
     );
 }
 

@@ -58,9 +58,9 @@ pub(crate) fn play(
     // not active, until these switches and their effects are over, then switches back in.
     // Taken without a `Change`: an error ends the step, and its state isn't used after.
     let returning = battle.state.off_field_in_slot.take();
-    battle.inactive_in_slot = returning;
+    battle.inactive_in_slot = returning.into_iter().collect();
     let played = play_switches(battle, slots, choices);
-    battle.inactive_in_slot = None;
+    battle.inactive_in_slot.clear();
     let stop = played?;
     let Some(returning) = returning else {
         return match stop {
@@ -69,7 +69,7 @@ pub(crate) fn play(
         };
     };
     match stop {
-        Stop::Play(queue) => revival::come_back_then_play(battle, queue, returning),
+        Stop::Play(queue) => revival::come_back_then_play(battle, queue, &[returning]),
         // It keeps waiting, through the next request, or in its slot once the battle is
         // over, as Showdown leaves it.
         Stop::Asked | Stop::Ended => {

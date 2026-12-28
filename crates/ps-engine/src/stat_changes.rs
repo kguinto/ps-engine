@@ -167,7 +167,7 @@ impl Battle<'_> {
     ) -> Result<bool, StepError> {
         if self.state.pokemon(target).hp() == 0
             || self.state.position(target).is_none()
-            || self.inactive_in_slot == Some(target)
+            || self.inactive_in_slot.contains(&target)
         {
             return Ok(false);
         }

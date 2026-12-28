@@ -68,7 +68,7 @@ pub(crate) fn defer(
     // Can't happen: a Pokémon waits in its slot to switch back in only after a revival
     // played with a move moved up still to come, which `no_revival` refuses, since nothing
     // that comes in moves a move up.
-    if battle.inactive_in_slot.is_some() {
+    if !battle.inactive_in_slot.is_empty() {
         return Err(unported(
             "a Pokémon revived with Revival Blessing waiting to switch back in",
         ));

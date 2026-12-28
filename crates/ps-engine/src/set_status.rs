@@ -200,7 +200,7 @@ impl Battle<'_> {
         // brought back that isn't active yet (`Battle::inactive_in_slot`).
         if pokemon.hp() == 0
             || self.state.position(target).is_none()
-            || self.inactive_in_slot == Some(target)
+            || self.inactive_in_slot.contains(&target)
         {
             return Ok(Outcome::Failed);
         }
