@@ -53,6 +53,14 @@ cargo xtask showdown path         # where the newest patch's build is, or name a
 Builds go in `.cache/showdown/<commit>/`, which is also the easiest place to read
 Showdown's source. Building needs git and Node 26 or newer.
 
+To check a new patch, add its commit and regulation to `versions.toml` and fetch
+it. Then read the new build's `config/formats.ts`: when a new regulation arrives,
+Showdown can move the one before it onto a mod of its own (such as
+`championsregmb`), which the engine refuses. Update `OWN_MODS` in
+`crates/ps-engine/src/regulation_mod.rs` to match the build, and set its
+`CHECKED_THROUGH` to the new patch. A test fails while ps-data has a patch newer
+than `CHECKED_THROUGH`, so moving the ps-data pin can't skip this.
+
 ### Random numbers
 
 Showdown never uses a random number directly: it draws a 32-bit number and turns
