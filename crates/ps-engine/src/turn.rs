@@ -67,7 +67,7 @@ use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     Choices, Effect, LineKind, Moment, PokemonId, Position, Question, StepError, before_turn, drag,
     emergency_exit, end_of_turn, event_actions, mega, move_priority, moves, next_turn,
-    priority_charge, revival, self_switch, speed, switch_in, waiting_switch_in,
+    priority_charge, self_switch, speed, switch_back, switch_in, waiting_switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -247,6 +247,11 @@ pub(crate) fn play_moves(
     loop {
         // Showdown cancels the move of a Pokémon dragged out before it moved.
         actions.retain(|(action, _)| battle.state.position(action.user).is_some());
+        // A Pokémon revived where it fainted switches back in when the queue's sort puts
+        // it next (`switch_back.rs`).
+        if switch_back::before_next(battle, &mut actions, &mut sort)? {
+            return Ok(());
+        }
         // The effects of Pokémon that came in behind a move moved up run once it's gone,
         // as an action of their own, which the queue is sorted after.
         if let Some(stopped) = waiting_switch_in::run_due(battle, &actions)? {
@@ -303,7 +308,7 @@ pub(crate) fn play_moves(
             return Ok(());
         }
         if self_switch::stop(battle, at, &actions)? {
-            waiting_switch_in::no_request(battle)?;
+            waiting_switch_in::through_request(battle)?;
             return Ok(());
         }
         // Counter's or Mirror Coat's own action after Encore comes first (order 5), then
@@ -330,7 +335,7 @@ pub(crate) fn play_moves(
     // as Showdown's queued `instaswitch` comes after its `residual` action.
     if !battle.inactive_in_slot.is_empty() {
         let returning = std::mem::take(&mut battle.inactive_in_slot);
-        return revival::come_back_after_turn(battle, &returning);
+        return switch_back::come_back_after_turn(battle, &returning);
     }
     let before = emergency_exit::hp_of_active(battle);
     end_of_turn::run(battle)?;

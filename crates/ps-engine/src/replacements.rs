@@ -37,7 +37,7 @@ use crate::send_out::{self, SwitchAction};
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::{
     Choices, Moment, MoveId, PokemonId, Position, StepError, both_revivals, emergency_exit,
-    event_actions, next_turn, replacement_choice, revival, revival_choice, switch_in,
+    event_actions, next_turn, replacement_choice, revival, revival_choice, switch_back, switch_in,
     switch_request, turn, waiting_switch_in,
 };
 
@@ -69,7 +69,7 @@ pub(crate) fn play(
         };
     };
     match stop {
-        Stop::Play(queue) => revival::come_back_then_play(battle, queue, &[returning]),
+        Stop::Play(queue) => switch_back::come_back_then_play(battle, queue, &[returning]),
         // It keeps waiting, through the next request, or in its slot once the battle is
         // over, as Showdown leaves it.
         Stop::Asked | Stop::Ended => {

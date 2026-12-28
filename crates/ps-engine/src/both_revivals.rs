@@ -10,7 +10,7 @@
 //! effects (`Update`), and then for a switch request: a player who passed is still
 //! marked, and is asked again alone, as after any action. A Pokémon revived where it
 //! fainted switches back in once the revivals are over, before the moves left, or after
-//! the end of the turn (`revival.rs`). If both revive one there, Showdown queues their
+//! the end of the turn (`switch_back.rs`). If both revive one there, Showdown queues their
 //! switches in the order of the revivals. Before a move left, which can only be one of
 //! theirs, since they fainted before moving, it sorts them ahead of it by the revived
 //! Pokémon's Speed, with a tie settled by `t<turn>:after-p2a:switch-order`; with no move
@@ -39,7 +39,7 @@ use crate::state::{SwitchCause, TurnQueue};
 use crate::switch_request::{self, Ending};
 use crate::{
     Choices, LineKind, Moment, PokemonId, Position, Question, StepError, revival, revival_choice,
-    turn,
+    switch_back, turn,
 };
 
 /// Whether the turn waits for both sides to choose whom to revive: a player who passed
@@ -129,7 +129,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     if returning.is_empty() {
         return turn::play_moves(battle, rest.queue.moves, true);
     }
-    revival::come_back_then_play(battle, rest.queue, &returning)
+    switch_back::come_back_then_play(battle, rest.queue, &returning)
 }
 
 /// The revivals in the order Showdown's queue sorts them: by their users' Speed, with a
@@ -170,7 +170,7 @@ fn order(
 /// switch back in (`instaswitch`) is still at the end of the queue, after the turn's
 /// `residual` action. If the player revives someone, that `revivalblessing` action runs,
 /// and the queue is sorted after it as after any action: the waiting Pokémon and one
-/// revived where it fainted switch back in as two revived at once do (`revival.rs`),
+/// revived where it fainted switch back in as two revived at once do (`switch_back.rs`),
 /// the waiting one queued first. If the player passes again, the moves left run while
 /// the Pokémon waits ([`pass_while_waiting`]).
 ///
@@ -202,7 +202,7 @@ pub(crate) fn asked_again(
     if ended? {
         return Ok(());
     }
-    revival::come_back_then_play(battle, queue, &returning)
+    switch_back::come_back_then_play(battle, queue, &returning)
 }
 
 /// Goes on after the player who passed passes again, while `waiting`, which the foe

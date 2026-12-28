@@ -95,6 +95,9 @@ pub(crate) struct RestOfTurn {
     /// run yet: the request was asked again for slots a side passed for while a Pokémon
     /// with HP left another (`switch_request.rs`), and their effects run with those of
     /// the Pokémon brought in next, after them, as Showdown's `runSwitch` gathers them.
+    /// Or their effects waited behind a move moved up, and a player who passed on
+    /// Revival Blessing is asked again after it (`waiting_switch_in.rs`): they run after
+    /// the answer.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entering: Vec<PokemonId>,
     /// The position of a Pokémon whose player passed on reviving anyone with Revival

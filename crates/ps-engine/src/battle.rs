@@ -104,6 +104,11 @@ pub(crate) struct Battle<'a> {
     /// (`revival.rs`). Two at most, one on each side, when both sides revive at once
     /// (`both_revivals.rs`).
     pub inactive_in_slot: Vec<PokemonId>,
+    /// Whether the switches back in of the Pokémon in [`Battle::inactive_in_slot`] have
+    /// been sorted ahead of the moves left, behind only a move moved up, so that they go
+    /// next once it's over, with no sort between (`switch_back.rs`). Showdown's
+    /// `instaswitch` stays at the end of its queue until the queue is sorted.
+    pub inactive_sorted_ahead: bool,
     /// The Pokémon that used Revival Blessing this turn and whose players passed on
     /// reviving anyone, by sides, one for each at most, as when both pass in one request
     /// (`both_revivals.rs`): Showdown's `switchFlag`, which a pass leaves on it, so its
@@ -163,6 +168,7 @@ impl<'a> Battle<'a> {
             awaiting_switch_in: false,
             charges_to_come: Vec::new(),
             inactive_in_slot: Vec::new(),
+            inactive_sorted_ahead: false,
             revival_passed: Vec::new(),
             nothing_queued: false,
             herb_checks: Vec::new(),

@@ -15,9 +15,9 @@
 //! down. Paralysis has the lowest priority, so it comes last: it applies the multipliers
 //! so far itself, then halves what it gets (`paralysis.rs`). Each handler that runs goes
 //! in the trace, every time Speed is worked out. A Pokémon that has fainted with its move
-//! still to come is asked too, as the queue is sorted again, but Showdown looks for
-//! handlers on a Pokémon and its side only while it's on the field, so only the field's
-//! apply to it.
+//! still to come is asked too, as the queue is sorted again, and so is one revived where
+//! it fainted, waiting to switch back in, but Showdown looks for handlers on a Pokémon
+//! and its side only while it's on the field, so only the field's apply to them.
 //!
 //! Trick Room and the cap of 10,000 aren't handlers in Showdown but checks in
 //! `getActionSpeed` and `getStat`, so they stay here. No two ported handlers can tie (a
@@ -95,7 +95,10 @@ pub(crate) fn speed(battle: &mut Battle<'_>, id: PokemonId) -> Result<u32, StepE
     // finds handlers on the Pokémon and its side only while it's on the field
     // (`findEventHandlers` checks `isActive`). So a fainted Pokémon's queued move goes at
     // its stat alone, with no paralysis, and no Tailwind: its stage went as it fainted.
-    if !battle.fainted(id) {
+    // The same goes for one revived where it fainted, waiting in its slot to switch back
+    // in (`Battle::inactive_in_slot`), as its switch is sorted: its stat and the field's
+    // handlers count, but not its side's Tailwind.
+    if !battle.fainted(id) && !battle.inactive_in_slot.contains(&id) {
         found = event_runner::on_pokemon(battle, id, Handler::ModifySpe, hook);
         found.extend(event_runner::on_side(
             &battle.state,
