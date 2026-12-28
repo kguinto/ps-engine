@@ -60,7 +60,9 @@ Showdown can move the one before it onto a mod of its own (such as
 `championsregmb`), which the engine refuses. Update `OWN_MODS` in
 `crates/ps-engine/src/regulation_mod.rs` to match the build, and set its
 `CHECKED_THROUGH` to the new patch. A test fails while ps-data has a patch newer
-than `CHECKED_THROUGH`, so moving the ps-data pin can't skip this.
+than `CHECKED_THROUGH`, so moving the ps-data pin can't skip this. Last, run
+`cargo xtask parity showdown-changes`, check the port of each function it names, and run it
+again with `--write` (see [When Showdown changes](#when-showdown-changes)).
 
 ### When Showdown changes
 
@@ -81,7 +83,11 @@ regulation's rules, using the newest patch's regulation even for a build in anot
 `harness/src/function-sources.ts` lists them with coverage's own code.
 Whatever `coverage-excluded.toml` leaves out as a whole, an effect or a function, isn't listed,
 unless it's `left-out`, which a battle can reach. A function's hash is of its source in the
-build, with every run of whitespace made one space.
+build, with every run of whitespace made one space. That's the source as the build's
+JavaScript has it, which keeps some of Showdown's comments, so a change to only such a comment
+is a false alarm. Runs of whitespace inside a string are made one space too, so a change to
+only the spacing in a string goes unseen, which is harmless for telling when code changed: a
+string that reaches the log is still checked against the recordings.
 
 The check fails if any function's hash differs, or one is new or gone, and names each. When
 the build of the commit a changed function was checked against is still in `.cache/showdown/`,
@@ -90,6 +96,23 @@ it writes both versions of each into `.cache/parity/showdown-changes/`, for
 only changes when `--write` accepts a new hash, so it says which version the port was last
 checked against. A change to how Showdown builds its JavaScript also changes hashes: check the
 port again and write the file.
+
+Three changes in this repo change what's listed, so the check fails after them until
+`cargo xtask parity showdown-changes --write` is run, once the port of each function it names
+is checked:
+
+- **Adding a patch to `versions.toml`:** the newest patch's build and regulation are what's
+  compared, so each function of the new build whose source differs is changed, and each one
+  that it or its regulation's rules add or drop is new or gone. `--write` gives those the new
+  patch's commit. A function whose hash is the same keeps its line and its old commit, so if
+  none differs, the file stays as it is.
+- **Moving the ps-data pin:** the effects listed are ps-data's, so an ability, item or move
+  that the pin adds or drops makes its functions new or gone. A dropped move's
+  condition stays listed, since another move can start it.
+- **Excluding a whole effect or a whole function in `coverage-excluded.toml`, or no longer
+  excluding one:** its functions drop out as gone, or come back as new. An exclusion of kind
+  `left-out`, or of only some blocks of a function, changes nothing, since those functions
+  stay listed.
 
 Only the newest patch's build is compared: older patches' commits are pinned, so their code
 can't change. Recording everything runs the check too, so CI fails if the newest build's code

@@ -68,16 +68,22 @@ pub fn check(folder: Option<&str>) -> Result<(), String> {
         return Ok(());
     }
     print!("{}", changes.report(&file));
-    explain(
+    // If explaining fails, such as on a name `check_name` refuses, its error comes after the
+    // count, so the count isn't lost.
+    let explained = explain(
         &changes,
         &file,
         &sources,
         commit.as_deref(),
         &version.regulation,
-    )?;
+    );
+    let failed = explained
+        .err()
+        .map(|e| format!("\n{e}"))
+        .unwrap_or_default();
     Err(format!(
         "{} of Showdown's functions changed since they were checked: check the engine's port \
-         of each, then run `cargo xtask parity showdown-changes --write`",
+         of each, then run `cargo xtask parity showdown-changes --write`{failed}",
         changes.len()
     ))
 }

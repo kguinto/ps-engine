@@ -15,8 +15,9 @@
 # against. For a part not ported yet, it's the commit it was listed from.
 #
 # A change to how Showdown builds its JavaScript, such as a new transpiler or minifier, also
-# changes hashes without changing what the code does. That's a false alarm: check the port
-# again and rewrite the file.
+# changes hashes without changing what the code does. So does a change to a comment: the source
+# is what the build's JavaScript has, which keeps some of Showdown's comments. That's a false
+# alarm: check the port again and rewrite the file.
 ability:adaptability onModifySTAB 3ac784c2075a6cf0 24c80eefdadc
 ability:aerilate onBasePower 2694f04863df78cc 24c80eefdadc
 ability:aerilate onModifyType b1cbbbad080c649f 24c80eefdadc
