@@ -143,15 +143,6 @@ impl Battle<'_> {
     }
 }
 
-/// Whether any two things are tied, so that sorting them would roll.
-pub(crate) fn has_tie(items: &[Ranked]) -> bool {
-    items.iter().enumerate().any(|(i, item)| {
-        items[i + 1..]
-            .iter()
-            .any(|other| other.precedence == item.precedence)
-    })
-}
-
 /// Where something goes in an order, as Showdown compares actions and handlers
 /// (`comparePriority`): by an action's order, lowest first, then by priority, then its
 /// fraction, then Speed, highest first, then by sub-order, lowest first. A sort leaves

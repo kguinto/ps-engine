@@ -170,34 +170,11 @@ mod tests {
         (Position::new(side, Slot::A), effect.name())
     }
 
-    /// The sample battle, with p1a, p1b, p2a and p2b given the recorded speeds `speeds`,
-    /// in that order, and the ids of the Pokémon in those places.
-    fn field_at(item: &str, speeds: [i32; 4]) -> (BattleState, [PokemonId; 4]) {
-        let mut state = sample_battle::holding(item);
-        let active = state.active();
-        let at = |side, slot| {
-            active
-                .iter()
-                .find(|(position, _)| *position == Position::new(side, slot))
-                .unwrap()
-                .1
-        };
-        let ids = [
-            at(SideId::P1, Slot::A),
-            at(SideId::P1, Slot::B),
-            at(SideId::P2, Slot::A),
-            at(SideId::P2, Slot::B),
-        ];
-        for (id, speed) in ids.into_iter().zip(speeds) {
-            state.pokemon_for_test(id).set_recorded_speed(speed);
-        }
-        (state, ids)
-    }
-
     /// The sample battle, with both sides' Snorlax given the recorded speeds `speeds` and
     /// the Garchomps faster, at speeds of their own, so that only the Snorlax can tie.
     fn snorlax_at(item: &str, speeds: [i32; 2]) -> (BattleState, PokemonId, PokemonId) {
-        let (state, [p1, _, p2, _]) = field_at(item, [speeds[0], 200, speeds[1], 150]);
+        let (state, [p1, _, p2, _]) =
+            sample_battle::at_speeds(item, [speeds[0], 200, speeds[1], 150]);
         (state, p1, p2)
     }
 
@@ -370,7 +347,7 @@ mod tests {
         // All four tie on Speed, and only p1a and p2b hold a Cheri Berry: Showdown
         // shuffles all four, so the roll lists every order of the four, and the order set
         // by name puts p2b's berry first.
-        let (mut state, [p1a, _, _, p2b]) = field_at("cheriberry", [100; 4]);
+        let (mut state, [p1a, _, _, p2b]) = sample_battle::at_speeds("cheriberry", [100; 4]);
         let cheri = ItemId::new("cheriberry").unwrap();
         state.pokemon_for_test(p2b).set_item(Some(cheri));
         let order = vec![
@@ -413,7 +390,7 @@ mod tests {
         // p1a, p1b and p2a tie on Speed and only p1a holds a Cheri Berry: no two with
         // something waiting tie, but Showdown still shuffles the three, so the roll is
         // made, with every order of the three, and a value naming them all is taken.
-        let (state, [p1a, ..]) = field_at("cheriberry", [100, 100, 100, 50]);
+        let (state, [p1a, ..]) = sample_battle::at_speeds("cheriberry", [100, 100, 100, 50]);
         let order = vec![
             at(SideId::P2, Slot::A),
             at(SideId::P1, Slot::A),
@@ -431,10 +408,46 @@ mod tests {
     }
 
     #[test]
+    fn a_tie_only_among_pokemon_with_nothing_waiting_is_rolled_too() {
+        // p1a holds a Cheri Berry and is fastest; the other three tie on Speed with
+        // nothing waiting: no order of theirs can change anything, but Showdown still
+        // shuffles the three, so the roll is made, with every order of the three, and a
+        // value naming them all is taken.
+        let (state, [p1a, ..]) = sample_battle::at_speeds("cheriberry", [200, 100, 100, 100]);
+        let order = vec![
+            at(SideId::P2, Slot::B),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+        ];
+        let chosen = RollValue::Order(order.clone());
+        let (ran, rolled) = run(&state, |_| {}, |name, _| BTreeMap::from([(name, chosen)]));
+        assert_eq!(ran, vec![(p1a, item("cheriberry"))]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(
+            record.default,
+            RollValue::Order(vec![
+                at(SideId::P1, Slot::B),
+                at(SideId::P2, Slot::A),
+                at(SideId::P2, Slot::B),
+            ])
+        );
+        assert_eq!(record.options.len(), 6);
+        let odds = Odds {
+            numerator: 1,
+            denominator: 6,
+        };
+        assert!(record.options.iter().all(|option| option.odds == odds));
+        assert_eq!(record.numbers.len(), 2);
+    }
+
+    #[test]
     fn a_tie_with_nothing_waiting_is_not_rolled() {
         // All four tie on Speed and nothing has an Update handler: no order can change
         // anything, so the tie is only traced.
-        let (state, _) = field_at("leftovers", [100; 4]);
+        let (state, _) = sample_battle::at_speeds("leftovers", [100; 4]);
         let (ran, rolled) = run(&state, |_| {}, |_, _| BTreeMap::new());
         assert!(ran.is_empty());
         assert!(rolled.is_empty());

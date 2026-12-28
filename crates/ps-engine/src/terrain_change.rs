@@ -138,24 +138,7 @@ mod tests {
     /// in that order, p1a holding `item` and each of `holders` holding it too, and the
     /// ids of the Pokémon in those places.
     fn field_at(item: &str, speeds: [i32; 4], holders: &[usize]) -> (BattleState, [PokemonId; 4]) {
-        let mut state = sample_battle::holding(item);
-        let active = state.active();
-        let id = |side, slot| {
-            active
-                .iter()
-                .find(|(position, _)| *position == at(side, slot))
-                .unwrap()
-                .1
-        };
-        let ids = [
-            id(SideId::P1, Slot::A),
-            id(SideId::P1, Slot::B),
-            id(SideId::P2, Slot::A),
-            id(SideId::P2, Slot::B),
-        ];
-        for (id, speed) in ids.into_iter().zip(speeds) {
-            state.pokemon_for_test(id).set_recorded_speed(speed);
-        }
+        let (mut state, ids) = sample_battle::at_speeds(item, speeds);
         let item = ItemId::new(item).unwrap();
         for &holder in holders {
             state.pokemon_for_test(ids[holder]).set_item(Some(item));
