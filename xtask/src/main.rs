@@ -2,6 +2,7 @@
 
 mod checker;
 mod coverage;
+mod explore;
 mod harness;
 mod parity;
 mod showdown;
@@ -27,6 +28,14 @@ usage: cargo xtask <command>
                                       scenarios run on Showdown; verified.json, the same
                                       from the scenarios that match, in .cache/parity/status/;
                                       and the engine's list of effects that have code
+  parity explore <count> [--from <number>] [--minutes <n>]
+                                      play new random battles, numbered from 1001 or
+                                      <number>, on Showdown and the engine, stopping
+                                      early if the minutes run out, and group those
+                                      that differ by their first difference, in
+                                      .cache/parity/explore/report.md and report.json
+  parity keep <number> <scenario>     save a battle `explore` played as a scenario, to
+                                      cut down by hand
   parity pairs                        count which effects are asked about one event
                                       together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write
@@ -75,6 +84,8 @@ fn main() -> ExitCode {
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "coverage"] => coverage::write(),
+        ["parity", "explore", args @ ..] => explore::explore(args),
+        ["parity", "keep", number, name] => explore::keep(number, name),
         ["parity", "pairs"] => parity::pairs(),
         ["parity", "check", args @ ..] => parity::check(args),
         ["parity", "fingerprint", args @ ..] => parity::fingerprint(args),

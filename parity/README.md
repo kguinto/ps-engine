@@ -244,6 +244,37 @@ The site shows `main`'s `status.md` as its
 [status page](https://ps-engine-parity.pages.dev/status.html), from the same CI run's
 artifact.
 
+### New random battles
+
+The check plays the same 1,000 random battles every time. New ones find problems nobody
+thought to test:
+
+```sh
+cargo xtask parity explore 500                          # battles 1001 to 1500
+cargo xtask parity explore 100000 --from 50001 --minutes 30
+cargo xtask parity keep 50123 attack/fling-effect-order  # save one as a scenario
+```
+
+`explore` records random battles the same way `parity record` does, numbered from
+`--from` (1001 by default, past the fixed ones), into `.cache/parity/explore/battles/`,
+which each run empties. A battle is made from its number alone, so the same numbers always
+give the same battles. They're recorded in rounds; with `--minutes`, no round starts after
+the time is up, and the report says how far the run got. Then it checks them on the engine,
+and writes `report.md` and `report.json` in `.cache/parity/explore/`.
+
+The report groups the battles that don't match by their first difference, so one bug
+doesn't make a hundred entries: a log line without who it's about or its numbers, a path
+into the state or a request without its numbers, how many results a roll could have, a tie's
+kind without its turn or Pokémon, or an unported reason. Differences from Showdown come
+first, then unported reasons, each most battles first. Each group has its count and its
+smallest example: the battle that goes wrong soonest, then the shortest. Numbers the harness
+failed on, such as a battle that doesn't play back the same, are listed apart, with the
+error in its output.
+
+`keep` copies one of the battles into `scenarios/` with the same teams, seed and choices,
+so it records as the same battle, and says in its `about` where it first goes wrong. It
+expects nothing yet: cut it down by hand, give it an `expect`, then record and view it.
+
 ### The same result everywhere
 
 ```sh
