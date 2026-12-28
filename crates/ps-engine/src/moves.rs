@@ -276,7 +276,10 @@ pub(crate) enum OwnTryHit {
     Check(fn(&Battle<'_>, PokemonId, PokemonId) -> bool),
     /// A check that can change things or say why the move fails itself: `None` if the
     /// move hits, or how it failed. Failing quietly is Showdown's `null` or `NOT_FAIL`,
-    /// as a second Substitute's, which add nothing more.
+    /// as a second Substitute's, which add nothing more. Failing loudly is Showdown's
+    /// `false`, and [`status_move::run`](crate::status_move::run) then writes `-fail` and
+    /// `[still]`, as for a [`Check`](Self::Check) that says no. That's allowed, but no
+    /// move uses it yet: each that has this check writes its own line and fails quietly.
     Act(fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<Option<Refusal>, StepError>),
 }
 

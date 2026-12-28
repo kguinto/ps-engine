@@ -7,9 +7,9 @@
 //! anyone else, a Mega Stone to a Pokémon that could Mega Evolve with it, and Unburden
 //! starts as it's asked, even if the stone then says no, as the ability answers before
 //! the item. If they let it go, the item is taken with its state emptied. Showdown would
-//! then run the item's `End` and an `AfterTakeItem` event, but no item in Champions has
-//! an `End` that a battle can reach (Mirror Herb's isn't ported, so a battle with it
-//! stops as it comes in) and no effect answers `AfterTakeItem`. Taking an item doesn't
+//! then run the item's `End` and an `AfterTakeItem` event, but the only item in Champions
+//! with an `End`, Mirror Herb, uses it to forget the raises it noted, which emptying the
+//! state does already, and no effect answers `AfterTakeItem`. Taking an item doesn't
 //! make it the last item its holder used (`item_history.rs`).
 //!
 //! Giving ([`Battle::set_item`]) works only on a Pokémon on the field with HP left. The
