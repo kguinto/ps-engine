@@ -47,17 +47,22 @@
 //! player answers in the same request (`replacements.rs`). Showdown's switches go first,
 //! then the revival, then the effects of those that came in, with a Pokémon revived
 //! where it fainted still in its slot but not active, and then its switch back in. A
-//! player who passes again is asked again once they're in, before their effects, and
-//! again after them.
+//! player who passes again is asked again after the first switch, before the others
+//! (`RestOfTurn::switching`), and once they're all in, before their effects, and again
+//! after them. A revival chosen with the switches waits, if the foe passed for a slot
+//! while a Pokémon with HP left another, until the foe has been asked again for that
+//! slot and its switch is made (`RestOfTurn::revived`). Asked again after the foe's own
+//! Revival Blessing, both sides choose in one request (`revivals_at_once.rs`).
 
 use crate::battle::Battle;
 use crate::conditions::At;
-use crate::send_out;
+use crate::send_out::{self, SwitchAction};
 use crate::state::{Progress, TurnQueue};
 use crate::switch_request::{self, Ending};
 use crate::{
-    Arg, Choices, Effect, LineKind, Moment, PokemonId, Position, Question, SideChoice, SideId,
-    SlotChoice, StepError, emergency_exit, end_of_turn, next_turn, self_switch, switch_in, turn,
+    Arg, Choices, Effect, LineKind, Moment, MoveId, PokemonId, Position, Question, SideChoice,
+    SideId, SlotChoice, StepError, emergency_exit, end_of_turn, next_turn, replacements,
+    self_switch, switch_in, turn,
 };
 
 /// Whether the turn is waiting for whom to revive with Revival Blessing, and for nothing
@@ -89,20 +94,31 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     battle.state.rest_of_turn = None;
     battle.update_speed()?;
     battle.add(LineKind::Spacer, Vec::new());
-    go_on(battle, rest.after, rest.queue, &rest.entering, revived)
+    go_on(
+        battle,
+        rest.after,
+        rest.queue,
+        rest.entering,
+        &rest.switching,
+        revived,
+    )
 }
 
 /// Goes on after the switches asked for together with a revival passed on, as after a
 /// foe's U-turn: the Pokémon at `at` revives `revived`, or its player passes again, while
-/// the effects of the Pokémon in `entering` haven't run yet. Showdown's switches for them
-/// (`instaswitch`) come before the revival, and their effects (`runSwitch`) after it. A
-/// player who passes again is asked again as soon as they're in, before their effects,
-/// since Showdown checks for a switch request after every action.
+/// the effects of the Pokémon in `entering` haven't run yet, and the switches in
+/// `pending` are still to come. Showdown's switches for them (`instaswitch`) come before
+/// the revival, and their effects (`runSwitch`) after it. A player who passes again is
+/// asked again after the first switch, before the others and the effects, since Showdown
+/// checks for a switch request after every action, and a revival chosen then goes ahead
+/// of the switches left, as `commitChoices` puts the actions chosen ahead of the rest of
+/// its queue.
 pub(crate) fn after_switches(
     battle: &mut Battle<'_>,
     at: Position,
     queue: TurnQueue,
     entering: Vec<PokemonId>,
+    pending: Vec<(SwitchAction, Option<MoveId>)>,
     revived: Option<PokemonId>,
 ) -> Result<(), StepError> {
     if revived.is_none() {
@@ -110,51 +126,36 @@ pub(crate) fn after_switches(
         if switch_request::ask(battle, None, Ending::Move(at), Some(queue.clone()))? {
             let rest = battle.state.rest_of_turn.as_mut().expect("it asked");
             rest.entering = entering;
+            rest.switching = pending;
             return Ok(());
         }
     }
-    go_on(battle, at, queue, &entering, revived)
+    go_on(battle, at, queue, entering, &pending, revived)
 }
 
-/// Revives the Pokémon chosen, or goes on after a pass, then runs the effects of the
-/// Pokémon in `entering`, if any, and plays the rest of the turn.
+/// Revives the Pokémon chosen, or goes on after a pass, then makes the switches in
+/// `pending`, runs the effects of the Pokémon in `entering` and of those, if any, and
+/// plays the rest of the turn.
 fn go_on(
     battle: &mut Battle<'_>,
     at: Position,
     queue: TurnQueue,
-    entering: &[PokemonId],
+    mut entering: Vec<PokemonId>,
+    pending: &[(SwitchAction, Option<MoveId>)],
     revived: Option<PokemonId>,
 ) -> Result<(), StepError> {
     let Some(revived) = revived else {
-        return pass(battle, at, queue, entering);
+        return pass(battle, at, queue, entering, pending);
     };
     battle.revival_passed = None;
-    battle.moment = Moment::After(at);
-    battle.write_marked_fainted(revived, false);
-    // Showdown's `sethp`, which runs no event; coming up from 0 never crosses half for
-    // Emergency Exit either.
-    let hp = battle.state.pokemon(revived).stats().hp / 2;
-    battle.set_hp(revived, hp);
-    // Showdown names it off the field, even one that fainted there.
-    let mut shown = battle.pokemon_ref(revived);
-    shown.position = None;
-    let args = vec![
-        Arg::Pokemon(shown),
-        Arg::Hp(battle.hp_info(revived)),
-        Arg::from_effect(Effect::Move(self_switch::revival_blessing())),
-    ];
-    battle.add_with_hp(revived, LineKind::Heal, args);
-    // Showdown takes the mark off its user's slot once the Pokémon is revived.
-    battle.remove_condition(At::Slot(at, "revivalblessing"));
-    if battle.after_action()? {
-        return Ok(());
-    }
+    revive(battle, at, revived);
     let position = battle.state.position(revived);
     // Showdown queues the switch of one revived where it fainted at the end of its
-    // queue, so the effects of those that came in before the revival run first, with
-    // it in its slot but not active.
+    // queue, so the switches still to come, and the effects of those that came in
+    // before the revival, go first, with it in its slot but not active.
     battle.inactive_in_slot = position.map(|_| revived);
-    let stopped = run_entering(battle, entering, &queue);
+    let mut queue = queue;
+    let stopped = switch_then_run_entering(battle, &mut entering, pending, &mut queue);
     battle.inactive_in_slot = None;
     if stopped? {
         // Their effects asked for a switch, as Emergency Exit does after hazards. Its
@@ -172,6 +173,28 @@ fn go_on(
         Some(_) => come_back_then_play(battle, queue, revived),
         None => turn::play_moves(battle, queue.moves, true),
     }
+}
+
+/// Revives `revived` from the Revival Blessing user at `at`, as Showdown's
+/// `revivalblessing` action: the revival itself, before Showdown checks for a win.
+pub(crate) fn revive(battle: &mut Battle<'_>, at: Position, revived: PokemonId) {
+    battle.moment = Moment::After(at);
+    battle.write_marked_fainted(revived, false);
+    // Showdown's `sethp`, which runs no event; coming up from 0 never crosses half for
+    // Emergency Exit either.
+    let hp = battle.state.pokemon(revived).stats().hp / 2;
+    battle.set_hp(revived, hp);
+    // Showdown names it off the field, even one that fainted there.
+    let mut shown = battle.pokemon_ref(revived);
+    shown.position = None;
+    let args = vec![
+        Arg::Pokemon(shown),
+        Arg::Hp(battle.hp_info(revived)),
+        Arg::from_effect(Effect::Move(self_switch::revival_blessing())),
+    ];
+    battle.add_with_hp(revived, LineKind::Heal, args);
+    // Showdown takes the mark off its user's slot once the Pokémon is revived.
+    battle.remove_condition(At::Slot(at, "revivalblessing"));
 }
 
 /// Switches a Pokémon revived where it fainted back in, then plays the moves left in
@@ -205,16 +228,53 @@ fn pass(
     battle: &mut Battle<'_>,
     at: Position,
     queue: TurnQueue,
-    entering: &[PokemonId],
+    mut entering: Vec<PokemonId>,
+    pending: &[(SwitchAction, Option<MoveId>)],
 ) -> Result<(), StepError> {
+    // The next action is the next switch still to come, after which the player is asked
+    // again, before the effects of those that came in.
+    if !pending.is_empty() {
+        if replacements::replace_in_order(battle, pending, true, &mut entering)? {
+            return Ok(());
+        }
+        let mut queue = queue;
+        replacements::cancel_actions(&mut queue, pending);
+        return after_switches(battle, at, queue, entering, Vec::new(), None);
+    }
     battle.revival_passed = battle.state.at(at);
     if entering.is_empty() {
         return turn::play_moves(battle, queue.moves, false);
     }
-    if run_entering(battle, entering, &queue)? || battle.state.ended() {
+    if run_entering(battle, &entering, &queue)? || battle.state.ended() {
         return Ok(());
     }
     turn::play_moves(battle, queue.moves, true)
+}
+
+/// After a revival: the check for a win, then the switches in `pending`, which come
+/// next in Showdown's queue, adding those coming in to `entering`, then the effects of
+/// all of them ([`run_entering`]). Showdown checks for waiting effects (`Update`) after
+/// the revival only when no `instaswitch` comes next, and otherwise after the last
+/// switch. Says whether it stopped to ask for a switch.
+fn switch_then_run_entering(
+    battle: &mut Battle<'_>,
+    entering: &mut Vec<PokemonId>,
+    pending: &[(SwitchAction, Option<MoveId>)],
+    queue: &mut TurnQueue,
+) -> Result<bool, StepError> {
+    if pending.is_empty() {
+        if battle.after_action()? {
+            return Ok(false);
+        }
+    } else {
+        battle.resolve_faints(true, true)?;
+        if battle.state.ended() || replacements::replace_in_order(battle, pending, true, entering)?
+        {
+            return Ok(false);
+        }
+        replacements::cancel_actions(queue, pending);
+    }
+    run_entering(battle, entering, queue)
 }
 
 /// Runs the effects of the Pokémon in `entering`, if any, which came in before a revival

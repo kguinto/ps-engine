@@ -6,11 +6,11 @@
 //! (`turn_choice.rs`). This builds the rest of the request around them: what's asked at
 //! each point in the battle, and each side as its own player sees it.
 //!
-//! A Pokémon that used Revival Blessing is shown as `reviving` while its player is asked
-//! whom to revive, and one inside its partner's mouth through Commander as `commanding`
+//! A Pokémon that used Revival Blessing is shown as `reviving` while its slot keeps the
+//! move's mark, and one inside its partner's mouth through Commander as `commanding`
 //! (`conditions/commanding.rs`).
 
-use crate::conditions::commanding;
+use crate::conditions::{RevivalBlessing, commanding};
 use crate::state::Progress;
 use crate::{
     BattleState, PokemonId, PokemonInfo, Position, Request, Requests, SideId, SideInfo, options,
@@ -95,10 +95,21 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
     }
 }
 
-/// Whether the Pokémon at a place in a side's lineup is asked whom to revive with
-/// Revival Blessing: Showdown's `reviving`, set while its slot condition is there.
+/// Whether the Pokémon at a place in a side's lineup is shown as reviving with Revival
+/// Blessing: Showdown's `reviving`, set for an active Pokémon while its slot keeps the
+/// mark the move put there, whether or not this request asks it whom to revive, as when
+/// its foe is asked first for a slot it passed for.
 fn reviving(state: &BattleState, side: SideId, place: usize) -> bool {
-    state.reviving().is_some_and(|at| {
-        at.side == side && state.slots().iter().position(|&slot| slot == at.slot) == Some(place)
-    })
+    let Some(&slot) = state.slots().get(place) else {
+        return false;
+    };
+    let active = state
+        .at(Position::new(side, slot))
+        .is_some_and(|id| state.pokemon(id).hp() > 0);
+    active
+        && state
+            .side(side)
+            .slot_conditions(slot)
+            .get::<RevivalBlessing>()
+            .is_some()
 }

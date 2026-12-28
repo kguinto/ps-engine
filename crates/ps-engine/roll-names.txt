@@ -86,6 +86,7 @@ t3:p1a:curse:self:effect
 t3:start:before-turn-order
 t3:start:switch-order
 t3:end:switch-order
+t3:after-p2a:revival-order
 t3:start:mega-order
 t3:start:charge-order
 t3:start:move-order

@@ -28,9 +28,10 @@
 //! that follows, while the mark is on the user's slot ([`passed_revival`]). When
 //! others leave after the same action, as after a foe's U-turn, the request asks for
 //! that revival together with their switches (`RestOfTurn::reviving`), and
-//! `replacements.rs` plays both. Not supported: asking for it together with another
-//! revival, which Showdown plays, or with the user moved off its slot, as by Ally
-//! Switch, where Showdown throws.
+//! `replacements.rs` plays both. After a foe's own Revival Blessing, it asks both
+//! sides whom to revive (`revivals_at_once.rs`). Not supported: asking for it together
+//! with the partner's revival, or with the user moved off its slot, as by Ally Switch,
+//! where Showdown throws.
 
 use std::borrow::Cow;
 
@@ -108,24 +109,18 @@ pub(crate) fn ask(
                 "a revival passed on with Revival Blessing asked for with fainted Pokémon to replace",
             )));
         }
-        // Showdown plays this. A foe's own Revival Blessing after the pass marks its user
-        // too, and one request asks both sides. Recording it shows `commitChoices`
-        // sorting the two `revivalblessing` actions (order 6) by their users' Speed,
-        // each revival in turn, and a Pokémon revived where it fainted queued to switch
-        // back in at the end of the queue, after the end of the turn if no move is left,
-        // in the order of the revivals. Porting it needs: reading both revivals from one
-        // request; several Pokémon waiting in their slots to switch back in
-        // (`Battle::inactive_in_slot` and `BattleState::off_field_in_slot` hold one);
-        // both players passing, which leaves two users marked (`Battle::revival_passed`
-        // holds one); and a name for a Speed tie between the two, which Showdown breaks
-        // at random but the harness doesn't name yet, as its names for ties by action
-        // order (`parity/harness/src/names.ts`) leave out order 6.
-        if others
-            .iter()
-            .any(|&(_, _, by)| by == Some(revival_blessing()))
-        {
+        // A foe's own Revival Blessing after the pass marks its user too, and one request
+        // asks both sides (`revivals_at_once.rs`). Not ported: the partner's, as through
+        // Copycat, its only way, since Pawmot alone learns Revival Blessing. Showdown
+        // then asks the one player for both slots, and doesn't stop it naming the same
+        // fainted Pokémon for both: `chooseSwitch` keeps no record of the revivals
+        // chosen, and each `revivalblessing` action adds one to the Pokémon the side has
+        // left, so reviving one twice counts it twice.
+        if others.iter().any(|&(position, _, by)| {
+            by == Some(revival_blessing()) && Some(position.side) == reviver.map(|at| at.side)
+        }) {
             return Err(StepError::Unported(Cow::Borrowed(
-                "both sides asked whom to revive with Revival Blessing at once",
+                "a Pokémon asked whom to revive with Revival Blessing together with its partner",
             )));
         }
     }
@@ -164,6 +159,8 @@ pub(crate) fn ask(
         cause,
         entering: Vec::new(),
         reviving: reviver.filter(|_| !others.is_empty()),
+        switching: Vec::new(),
+        revived: None,
     });
     Ok(true)
 }

@@ -169,6 +169,7 @@ mod replacements;
 mod request;
 mod reveal;
 mod revival;
+mod revivals_at_once;
 mod roll_name;
 mod rolls;
 #[cfg(test)]

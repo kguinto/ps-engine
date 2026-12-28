@@ -88,6 +88,7 @@ export type Source = 'roll' | 'tie' | 'target';
 const ACTION_ORDERS: Record<number, string> = {
   3: 'switch-order',
   5: 'before-turn-order',
+  6: 'revival-order',
   103: 'switch-order',
   104: 'mega-order',
   107: 'charge-order',
