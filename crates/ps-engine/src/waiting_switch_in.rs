@@ -25,7 +25,17 @@
 //! - a newcomer that fainted or left before its effects run;
 //! - a Pokémon with Commander on the field, which waits for `runSwitch` only while it's
 //!   next in the queue, not behind a move;
-//! - a Pokémon revived with Revival Blessing waiting to switch back in.
+//! - a revival with Revival Blessing, or a pass on it, in or after the switch request
+//!   ([`no_revival`]).
+//!
+//! The last is reachable: a player who passed on Revival Blessing earlier in the turn is
+//! asked again with the foe's switch, as when Golisopod's Life Orb takes it to half HP
+//! after its Round moved up its partner's, and Emergency Exit asks for a switch.
+//! Showdown's newcomer comes in, then the revival, which queues the switch back in of a
+//! Pokémon revived where it fainted at the end of the queue (order 3). Sorted before the
+//! next move, that switch and the Round moved up, also order 3, go by Speed, with a tie
+//! settled at random. The newcomers' effects come once both are over, together.
+//! `revival.rs` would run them right after the revival, so it refuses instead.
 //!
 //! So nothing stops the turn while they wait, and they aren't kept in saved state: the
 //! step that brought the Pokémon in runs their effects.
@@ -55,6 +65,9 @@ pub(crate) fn defer(
     if rest.turn_ended || !turn::moved_up_to_come(&rest.queue.moves) {
         return Ok(false);
     }
+    // Can't happen: a Pokémon waits in its slot to switch back in only after a revival
+    // played with a move moved up still to come, which `no_revival` refuses, since nothing
+    // that comes in moves a move up.
     if battle.inactive_in_slot.is_some() {
         return Err(unported(
             "a Pokémon revived with Revival Blessing waiting to switch back in",
@@ -140,6 +153,21 @@ pub(crate) fn no_request(battle: &Battle<'_>) -> Result<(), StepError> {
         return Ok(());
     }
     Err(unported("a switch request"))
+}
+
+/// Before a revival with Revival Blessing, or a pass on it, is played with `queue` the
+/// rest of the turn: refuses if a move moved up is still to come, as the module doc says.
+///
+/// # Errors
+///
+/// `Unported` if so.
+pub(crate) fn no_revival(queue: &TurnQueue) -> Result<(), StepError> {
+    if !turn::moved_up_to_come(&queue.moves) {
+        return Ok(());
+    }
+    Err(unported(
+        "a revival by Revival Blessing, or a pass on it, before them",
+    ))
 }
 
 fn unported(what: &str) -> StepError {

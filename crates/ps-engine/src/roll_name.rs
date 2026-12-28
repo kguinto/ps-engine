@@ -286,6 +286,10 @@ questions! {
     Hits = "hits",
     /// Who does it hit or affect?
     Target = "target",
+    /// Who does it hit or affect, picked again as it starts because the foe picked for
+    /// it as the choice was made has fainted or left? The first pick is still where it
+    /// was aimed (`first_pick.rs`).
+    Retarget = "retarget",
     /// Which target does the log name for a spread move?
     ShownTarget = "shown-target",
     /// Who does it bring in?

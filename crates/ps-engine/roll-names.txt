@@ -54,6 +54,7 @@ t3:p1a:rockslide:p2b:accuracy
 t3:p1a:earthquake:p2b:crit
 t3:p1a:bulletseed:hits
 t3:p1a:outrage:target
+t3:p1a:bodyslam:retarget
 t3:p1a:rockslide:shown-target
 t3:p1a:roar:p2b:dragged-in
 

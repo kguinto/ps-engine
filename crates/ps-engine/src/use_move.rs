@@ -55,6 +55,7 @@ use crate::after_move;
 use crate::battle::Battle;
 use crate::bounced_move;
 use crate::conditions::choicelock;
+use crate::first_pick::{self, FoesAtChoice};
 use crate::last_move;
 use crate::modify_move;
 use crate::move_aborted;
@@ -101,6 +102,10 @@ pub(crate) struct MoveAction {
     /// it isn't (`targets.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original_target: Option<PokemonId>,
+    /// The foes its target could be picked from as the choice was made, for a move with
+    /// no target chosen whose foe Showdown picks then (`first_pick.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picked_from: Option<FoesAtChoice>,
 }
 
 /// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move
@@ -154,10 +159,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.clear_active_move();
         return Ok(());
     }
-    let aim = aimed.map_or_else(
-        || targets::aim(battle, user, id, chosen, original, next_use),
-        Ok,
-    )?;
+    let (aim, picked) = match aimed {
+        Some(aim) => (aim, None),
+        None => first_pick::aim_late(battle, &action, id, chosen, next_use)?,
+    };
     // The move's own last check, as Focus Punch's: it fails, with no `MoveAborted`.
     if moves::stopped_by_own_check(battle, user, id) {
         battle.clear_active_move();
@@ -179,7 +184,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.clear_active_move();
         return Ok(());
     }
-    last_move::used(battle, user, id, action.target, &aim);
+    last_move::used(battle, user, id, action.target.or(picked), &aim);
     choicelock::lock(battle, user, id);
     // An action another move moved up, as Round does its partner's, comes from that
     // move, unless the move is locked (`prioritized.rs`).

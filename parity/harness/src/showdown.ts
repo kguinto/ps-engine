@@ -67,6 +67,8 @@ export interface Pokemon {
   getSlot(): string;
   /** Whoever is at a position given relative to this Pokémon, as an action's `targetLoc`. */
   getAtLoc(targetLoc: number): Pokemon | undefined;
+  /** Whether its ability is one of these. */
+  hasAbility(ability: string | string[]): boolean;
 }
 
 /** What a request offers for one Pokémon on the field. */
@@ -130,6 +132,8 @@ export interface ActiveMove {
   forceSwitch?: boolean;
   /** Whether it's a real move, rather than a stand-in such as recharging. */
   exists: boolean;
+  /** Whether it keeps its target, as Showdown's `getTarget` asks. */
+  tracksTarget?: boolean;
 }
 
 type AnyFunction = (...args: never[]) => unknown;
