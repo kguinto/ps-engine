@@ -29,11 +29,11 @@
 //! inside another, as Copycat's or one Magic Bounce sends back, runs through `useMove`
 //! and queues nothing of its own. Neither do the actions Encore adds for Counter, Mirror
 //! Coat or Focus Punch (`beforeTurnMove` and `priorityChargeMove`), which run a callback
-//! and no move. Champions has no Pursuit, the one move Showdown runs outside an action
-//! of its own, so in the engine every check is queued inside a move's action in
-//! `turn.rs`, and runs right after it. If one is still queued as another move starts or
-//! as the turn ends, the engine stops with an error naming it, rather than run it in
-//! the wrong place.
+//! and no move. Champions has no Pursuit (ps-data has no `data/moves/pursuit.json`),
+//! the one move Showdown runs outside an action of its own, so in the engine every
+//! check is queued inside a move's action in `turn.rs`, and runs right after it. If one
+//! is still queued as another move starts or as the turn ends, the engine stops with an
+//! error naming it, rather than run it in the wrong place.
 //!
 //! The actions still to come are kept in saved state when a switch request stops the
 //! turn (`TurnQueue`). Not ported, each stopping with an error naming it: actions queued

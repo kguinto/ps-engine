@@ -187,10 +187,19 @@ fn play_switches(
         return Ok(Stop::Asked);
     }
     entering.extend(waiting);
+    come_in(battle, rest, &entering)
+}
+
+/// After the switch lines of those coming in, `entering`: White Herb's queued checks,
+/// their effects of coming in, then the rest of the turn, if any.
+fn come_in(
+    battle: &mut Battle<'_>,
+    mut rest: Option<RestOfTurn>,
+    entering: &[PokemonId],
+) -> Result<Stop, StepError> {
     // White Herb's checks queued by the move before 2026.6.17 run now, after the switch
     // lines and before the effects of those coming in, whose `runSwitch` action Showdown
     // queues behind them (`event_actions.rs`).
-    let mut rest = rest;
     if event_actions::run_kept(battle, rest.as_mut().map(|rest| &mut rest.queue))? {
         return Ok(Stop::Ended);
     }
@@ -201,7 +210,7 @@ fn play_switches(
     // With nothing left of the turn, Showdown's queue is empty once their `runSwitch`
     // actions are taken from it.
     battle.nothing_queued = rest.as_ref().is_none_or(|rest| rest.turn_ended);
-    switch_in::run(battle, &entering)?;
+    switch_in::run(battle, entering)?;
     battle.nothing_queued = false;
     if battle.state.ended() {
         return Ok(Stop::Ended);
