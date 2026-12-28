@@ -18,7 +18,9 @@
 //! Showdown checks for waiting effects (`Update`) only after the last of them, before
 //! those effects: a moment, as after any action. If a side passed for a slot while a
 //! Pokémon with HP left another, it's asked again for that slot first, and the effects
-//! wait for the Pokémon it brings in (`switch_request.rs`).
+//! wait for the Pokémon it brings in (`switch_request.rs`). White Herb's checks queued by
+//! the move before 2026.6.17 run between that check and those effects
+//! (`event_actions.rs`).
 //!
 //! The other side may be asked at the same time whom to revive with Revival Blessing,
 //! after passing on it earlier in the turn. Showdown's switches go first, then the
@@ -34,7 +36,8 @@ use crate::send_out::{self, SwitchAction};
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::{
     Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError,
-    emergency_exit, next_turn, revival, switch_choice, switch_in, switch_request, turn,
+    emergency_exit, event_actions, next_turn, revival, switch_choice, switch_in, switch_request,
+    turn,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -185,6 +188,13 @@ fn play_switches(
         return Ok(Stop::Asked);
     }
     entering.extend(waiting);
+    // White Herb's checks queued by the move before 2026.6.17 run now, after the switch
+    // lines and before the effects of those coming in, whose `runSwitch` action Showdown
+    // queues behind them (`event_actions.rs`).
+    let mut rest = rest;
+    if event_actions::run_kept(battle, rest.as_mut().map(|rest| &mut rest.queue))? {
+        return Ok(Stop::Ended);
+    }
     let before: Vec<(PokemonId, u16)> = entering
         .iter()
         .map(|id| (*id, battle.state.pokemon(*id).hp()))

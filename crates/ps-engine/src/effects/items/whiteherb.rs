@@ -12,12 +12,8 @@
 //! the turn instead (`onAnyAfterMove` queues a `WhiteHerb` event, at order 99), for every
 //! move while its holder is on the field, whether or not anything is lowered. The action
 //! runs once the move's action is over, after faints and any switch a move asked for, and
-//! is followed by its own check for effects that are waiting to act (`Update`), which
-//! sorts everyone on the field by Speed and so rolls on a tie, and two holders' actions
-//! can tie as they're added. The engine has no such action in its turn, so it stops with
-//! an error naming it the first time the check would be queued.
-
-use std::borrow::Cow;
+//! is followed by its own check for effects that are waiting to act (`Update`), so even a
+//! herb with nothing to undo changes when later rolls are made (`event_actions.rs`).
 
 use crate::battle::Battle;
 use crate::effects::{AnyHook, Hook, Hooks, Residual};
@@ -38,9 +34,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |battle, holder, _| {
             if battle.state.patch() < CHECKS_AT_ONCE_FROM {
-                return Err(StepError::Unported(Cow::Borrowed(
-                    "White Herb's check after a move queued as an action, before 2026.6.17",
-                )));
+                return battle.queue_herb_check(holder);
             }
             check(battle, holder)
         },
@@ -64,6 +58,16 @@ const CHECKS_AT_ONCE_FROM: PatchId = PatchId {
     month: 6,
     day: 17,
 };
+
+/// White Herb's check queued after a move before 2026.6.17, as its action runs: Showdown's
+/// `runEvent('WhiteHerb')` on the holder, which finds the herb only if the holder still
+/// holds it, is on the field and doesn't ignore it (`event_actions.rs`).
+pub(crate) fn queued_check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
+    if battle.state.pokemon(holder).hp() > 0 && battle.has_item(holder, "whiteherb") {
+        check(battle, holder)?;
+    }
+    Ok(())
+}
 
 /// Uses the item if any of its holder's stats are lowered, setting them back to 0.
 fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {

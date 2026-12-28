@@ -628,9 +628,11 @@ fn metronome_starts_counting_again_after_protect_blocks_the_move() {
 }
 
 #[test]
-fn white_herb_before_2026_6_17_is_unported() {
+fn white_herb_checks_tied_as_queued_before_2026_6_17_are_unported() {
     // Before 2026.6.17, Champions' White Herb queues its check after every move as an
-    // action of the turn, which the engine doesn't have, so the first move stops it.
+    // action of the turn, placed among those already queued by its holder's Speed. Two
+    // Snorlax holding it tie, and Showdown picks a place for the second at random, which
+    // the harness doesn't name yet, so the first move stops the engine.
     let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
         name: name.to_owned(),
         team,
@@ -654,7 +656,7 @@ fn white_herb_before_2026_6_17_is_unported() {
             player(
                 "Blue",
                 vec![
-                    set("venusaur", None, &["growth"]),
+                    set("snorlax", Some("whiteherb"), &["amnesia"]),
                     set("pelipper", None, &["roost"]),
                 ],
             ),
@@ -685,7 +687,8 @@ fn white_herb_before_2026_6_17_is_unported() {
     assert_eq!(
         error,
         StepError::Unported(
-            "White Herb's check after a move queued as an action, before 2026.6.17".into()
+            "where White Herb's queued check goes among others tied with it, before 2026.6.17"
+                .into()
         )
     );
 }

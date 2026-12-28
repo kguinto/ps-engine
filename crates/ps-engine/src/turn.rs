@@ -40,6 +40,11 @@
 //! A move that switches its user out, as U-turn does, stops the turn there until its
 //! player chooses who comes in (`self_switch.rs`), and the turn then goes on.
 //!
+//! Before 2026.6.17, White Herb adds an action of its own to the turn after every move
+//! while its holder is on the field, which runs once the move's action is over, ahead of
+//! the moves still to come, and those are sorted again only after it
+//! (`event_actions.rs`).
+//!
 //! After the turn's first event, and after each switch, Mega Evolution and move, Showdown
 //! checks for effects that are waiting to act (`Update`), such as Trace with nobody to
 //! copy yet. Each check is a moment, counted whether or not anything acts, so that later
@@ -55,8 +60,8 @@ use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     Choices, Effect, LineKind, Moment, PokemonId, Position, Question, StepError, before_turn, drag,
-    emergency_exit, end_of_turn, mega, move_priority, moves, next_turn, priority_charge,
-    self_switch, speed, switch_in,
+    emergency_exit, end_of_turn, event_actions, mega, move_priority, moves, next_turn,
+    priority_charge, self_switch, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -104,6 +109,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             megas,
             charges: charges.into_iter().map(|(user, _)| user).collect(),
             moves: actions,
+            white_herb_checks: Vec::new(),
         },
     )
 }
@@ -141,7 +147,11 @@ pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<()
         megas,
         charges,
         moves: actions,
+        white_herb_checks,
     } = queue;
+    // White Herb's checks run as the turn goes on after a switch partway through it,
+    // before the effects of the Pokémon coming in (`replacements.rs`).
+    debug_assert!(white_herb_checks.is_empty(), "White Herb's checks have run");
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     let mut switches = switches.into_iter();
     while let Some(switch) = switches.next() {
@@ -160,6 +170,7 @@ pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<()
             megas: megas.clone(),
             charges: charges.clone(),
             moves: actions.clone(),
+            white_herb_checks: Vec::new(),
         };
         if emergency_exit::after_switch_in(battle, &[(switch.target, before)], Some(rest), None)? {
             return Ok(());
@@ -246,6 +257,19 @@ pub(crate) fn play_moves(
         // Showdown clears the active move once Pokémon it forced out are dragged out.
         battle.end_action_move();
         if battle.after_action()? || self_switch::stop(battle, at, &actions)? {
+            return Ok(());
+        }
+        // White Herb's checks queued by the move, before 2026.6.17, each an action of its
+        // own (`event_actions.rs`). A move moved up, or Counter's own action after Encore,
+        // would go before them.
+        let goes_first = actions
+            .iter()
+            .any(|(action, _)| action.moved_up.is_some() && !action.quashed)
+            || battle
+                .charges_to_come
+                .iter()
+                .any(|&(_, id)| moves::events(id).before_turn.is_some());
+        if event_actions::run_queued(battle, goes_first)? {
             return Ok(());
         }
         // Encore may have given a move an action of its own to come first. Neither return

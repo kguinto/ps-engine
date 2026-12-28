@@ -34,6 +34,8 @@
 //! for both. Only the Pokémon whose action it was has its move named on the switch
 //! line.
 
+use std::borrow::Cow;
+
 use ps_data::SelfSwitch;
 
 use crate::battle::Battle;
@@ -120,9 +122,28 @@ pub(crate) fn stop(
     after: Position,
     actions: &[(MoveAction, i8)],
 ) -> Result<bool, StepError> {
+    let white_herb_checks = battle.queued_herb_checks();
+    // Revival Blessing's request goes on with the moves alone (`revival.rs`).
+    if !white_herb_checks.is_empty()
+        && (battle.revival_passed.is_some()
+            || battle
+                .switching_out
+                .iter()
+                .any(|&(_, by)| by == Some(revival_blessing())))
+    {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "White Herb's queued check waiting through Revival Blessing's request, before 2026.6.17",
+        )));
+    }
     let queue = TurnQueue {
         moves: actions.to_vec(),
+        white_herb_checks,
         ..TurnQueue::default()
     };
-    switch_request::ask(battle, None, Ending::Move(after), Some(queue))
+    let asked = switch_request::ask(battle, None, Ending::Move(after), Some(queue))?;
+    // The checks wait in the state, with the moves (`replacements.rs`).
+    if asked {
+        battle.herb_checks.clear();
+    }
+    Ok(asked)
 }

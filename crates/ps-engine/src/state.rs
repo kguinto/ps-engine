@@ -113,6 +113,10 @@ pub(crate) struct TurnQueue {
     /// The moves, each with the fraction of priority it was given when choices were
     /// made (`turn.rs`).
     pub moves: Vec<(MoveAction, i8)>,
+    /// The holders of White Herb checks queued after a move before 2026.6.17, still to
+    /// run ahead of everything else here (`event_actions.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub white_herb_checks: Vec<PokemonId>,
 }
 
 /// Why a Pokémon leaves partway through a turn.
