@@ -5,9 +5,13 @@
 //!
 //! A line is `<effect or class> <function> <hash> <commit>`, sorted, after the header. The hash
 //! is the first 16 hex digits of SHA-256 of the source with every run of whitespace made one
-//! space, which is plenty to see a change and keeps the file small. The commit is the first 12
-//! digits; the full one is found from `parity/versions.toml`, since only a patch's build is
-//! ever written from.
+//! space, which is plenty to see a change and keeps the file small. Runs inside a string literal
+//! are collapsed too, since telling them apart would mean parsing JavaScript. So a change to only
+//! the spacing in a string goes unseen, which is harmless for telling when code changed: a
+//! string that reaches the log is still checked against the recordings.
+//!
+//! The commit is the first 12 digits; the full one is found from `parity/versions.toml`, since
+//! only a patch's build is ever written from.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -41,8 +45,9 @@ const HEADER: &str = "\
 # against. For a part not ported yet, it's the commit it was listed from.
 #
 # A change to how Showdown builds its JavaScript, such as a new transpiler or minifier, also
-# changes hashes without changing what the code does. That's a false alarm: check the port
-# again and rewrite the file.
+# changes hashes without changing what the code does. So does a change to a comment: the source
+# is what the build's JavaScript has, which keeps some of Showdown's comments. That's a false
+# alarm: check the port again and rewrite the file.
 ";
 
 /// A function: its effect or class, and its name in it.
