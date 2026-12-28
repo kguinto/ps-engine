@@ -29,7 +29,7 @@
 //! others leave after the same action, as after a foe's U-turn, the request asks for
 //! that revival together with their switches (`RestOfTurn::reviving`), and
 //! `replacements.rs` plays both. After a foe's own Revival Blessing, it asks both
-//! sides whom to revive (`revivals_at_once.rs`). Not supported: asking for it together
+//! sides whom to revive (`both_revivals.rs`). Not supported: asking for it together
 //! with the partner's revival, or with the user moved off its slot, as by Ally Switch,
 //! where Showdown throws.
 
@@ -110,7 +110,7 @@ pub(crate) fn ask(
             )));
         }
         // A foe's own Revival Blessing after the pass marks its user too, and one request
-        // asks both sides (`revivals_at_once.rs`). Not ported: the partner's, as through
+        // asks both sides (`both_revivals.rs`). Not ported: the partner's, as through
         // Copycat, its only way, since Pawmot alone learns Revival Blessing. Showdown
         // then asks the one player for both slots, and doesn't stop it naming the same
         // fainted Pokémon for both: `chooseSwitch` keeps no record of the revivals

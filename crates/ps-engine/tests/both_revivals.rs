@@ -1,0 +1,194 @@
+//! Revival Blessing asked of both sides in one request, after a player who passed on
+//! it is asked again with the foe's own: the cases the engine doesn't support yet, each
+//! refused with a named `Unported` error before anything happens.
+//!
+//! Red's fast Pawmot uses Revival Blessing first with no one on the bench, so Red passes,
+//! and is asked again after each action, until Blue's slower Pawmot uses its own. The
+//! supported cases are checked against recordings of Showdown, in `parity/`.
+
+use ps_engine::{
+    AbilityId, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, Phase, PlayerSpec,
+    PokemonSet, Position, RegulationId, Request, Rolls, SideChoice, SlotChoice, SpeciesId,
+    StatsTable, StepError, TraceEvent, step,
+};
+
+fn set(species: &str, moves: &[&str], spe: u16) -> PokemonSet {
+    PokemonSet {
+        nickname: None,
+        species: SpeciesId::new(species).unwrap(),
+        gender: Some(Gender::M),
+        shiny: false,
+        ability: AbilityId::new("honeygather").unwrap(),
+        item: None,
+        nature: NatureId::new("serious").unwrap(),
+        stat_points: StatsTable {
+            hp: 0,
+            atk: 0,
+            def: 0,
+            spa: 0,
+            spd: 0,
+            spe,
+        },
+        moves: moves.iter().map(|id| MoveId::new(id).unwrap()).collect(),
+    }
+}
+
+fn slots(slots: &[SlotChoice]) -> SideChoice {
+    SideChoice::Slots(slots.to_vec())
+}
+
+fn using(index: u8, target: Option<Position>) -> SlotChoice {
+    SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    }
+}
+
+/// Plays a step that has to succeed.
+fn play(state: &BattleState, p1: Option<SideChoice>, p2: Option<SideChoice>) -> BattleState {
+    step(state, &Choices { p1, p2 }, Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+/// The state once both sides are asked whom to revive. Each side brings its whole team
+/// of three in order, with Pawmot on the left. On the first turn Red's Glimmora uses
+/// Memento and faints, and is replaced by Red's third, as is Blue's if
+/// `blue_faints_first` says so. On the second, Red's Pawmot, the fastest, uses Revival
+/// Blessing and Red passes, as it does each time it's asked again, until Blue's Pawmot,
+/// the slowest but for a Snorlax, uses Revival Blessing.
+fn both_asked(red_third: (PokemonSet, SlotChoice), blue_faints_first: bool) -> BattleState {
+    let (red_third, red_third_acts) = red_third;
+    let pawmot = |spe| set("pawmot", &["revivalblessing", "nastyplot"], spe);
+    let glimmora = set("glimmora", &["memento", "nastyplot"], 32);
+    let team = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        game_type: ps_engine::GameType::Doubles,
+        patch: None,
+        players: [
+            team("Red", vec![pawmot(32), glimmora.clone(), red_third]),
+            team(
+                "Blue",
+                vec![pawmot(0), glimmora, set("snorlax", &["nastyplot"], 0)],
+            ),
+        ],
+    })
+    .unwrap();
+    let preview = play(&state, None, None);
+    let team = Some(SideChoice::Team(vec![0, 1, 2]));
+    let mut state = play(&preview, team.clone(), team);
+    let blue_glimmora = if blue_faints_first {
+        using(0, Some(Position::P1A))
+    } else {
+        using(1, None)
+    };
+    state = play(
+        &state,
+        Some(slots(&[using(1, None), using(0, Some(Position::P2A))])),
+        Some(slots(&[using(1, None), blue_glimmora])),
+    );
+    let replacement = Some(slots(&[SlotChoice::Switch(2)]));
+    state = play(
+        &state,
+        replacement.clone(),
+        blue_faints_first.then_some(replacement).flatten(),
+    );
+    // Blue's Glimmora, if it's still there, uses Memento on Red's Pawmot.
+    let blue_right = if blue_faints_first {
+        using(0, None)
+    } else {
+        using(0, Some(Position::P1A))
+    };
+    state = play(
+        &state,
+        Some(slots(&[using(0, None), red_third_acts])),
+        Some(slots(&[using(0, None), blue_right])),
+    );
+    loop {
+        let Phase::Awaiting(requests) = state.phase() else {
+            panic!("the battle goes on");
+        };
+        match (&requests.p1, &requests.p2) {
+            (Request::Switch { .. }, Request::Switch { .. }) => return state,
+            (Request::Switch { .. }, Request::Wait { .. }) => {
+                state = play(&state, Some(slots(&[SlotChoice::Pass])), None);
+            }
+            other => panic!("Red is asked whom to revive: {other:?}"),
+        }
+    }
+}
+
+/// Answers the request asking both sides whom to revive, which the engine refuses as
+/// not supported yet, and checks it did so before writing or changing anything.
+fn unported(state: &BattleState, p1: SlotChoice, p2: SlotChoice) -> String {
+    let stopped = step(
+        state,
+        &Choices {
+            p1: Some(slots(&[p1])),
+            p2: Some(slots(&[p2])),
+        },
+        Rolls::likeliest(),
+    )
+    .map(|_| ())
+    .unwrap_err();
+    assert!(stopped.log.is_empty(), "{:?}", stopped.log);
+    assert!(stopped.rolls.is_empty(), "{:?}", stopped.rolls);
+    assert!(
+        !stopped
+            .trace
+            .iter()
+            .any(|event| matches!(event, TraceEvent::Change { .. })),
+        "{:?}",
+        stopped.trace
+    );
+    match stopped.error {
+        StepError::Unported(what) => what.into_owned(),
+        other => panic!("not supported yet: {other:?}"),
+    }
+}
+
+/// Red's third: a Snorlax, slower than Blue's Pawmot, which doesn't act before the
+/// request.
+fn snorlax() -> (PokemonSet, SlotChoice) {
+    (set("snorlax", &["nastyplot"], 0), using(0, None))
+}
+
+#[test]
+fn both_players_passing_at_once_is_not_supported() {
+    // Blue's Glimmora fainted on the first turn, so Blue has no one to bring in either,
+    // and can pass.
+    let state = both_asked(snorlax(), true);
+    assert_eq!(
+        unported(&state, SlotChoice::Pass, SlotChoice::Pass),
+        "both players passing on Revival Blessing at once"
+    );
+}
+
+#[test]
+fn two_revived_where_they_fainted_at_once_is_not_supported() {
+    // Red's Jolteon, faster than Blue's Pawmot, and Blue's Glimmora use Memento on the
+    // second turn, and faint in their slots before the request. Each is second in its
+    // side's lineup, Jolteon since it took the place of the Glimmora it replaced.
+    let jolteon = set("jolteon", &["memento"], 0);
+    let state = both_asked((jolteon, using(0, Some(Position::P2A))), false);
+    assert_eq!(
+        unported(&state, SlotChoice::Switch(1), SlotChoice::Switch(1)),
+        "two Pokémon revived with Revival Blessing at once where they fainted"
+    );
+}
+
+#[test]
+fn passing_again_while_the_foe_revives_where_it_fainted_is_not_supported() {
+    // Blue's Glimmora uses Memento on the second turn, and faints in its slot before the
+    // request.
+    let state = both_asked(snorlax(), false);
+    assert_eq!(
+        unported(&state, SlotChoice::Pass, SlotChoice::Switch(1)),
+        "a revival passed on again while a Pokémon revived with Revival Blessing waits to switch back in"
+    );
+}

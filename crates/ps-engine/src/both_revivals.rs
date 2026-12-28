@@ -2,14 +2,15 @@
 //! passed on it earlier in the turn is asked again after the foe's own Revival Blessing,
 //! as `switch_request.rs` asks every Pokémon still marked.
 //!
-//! Each player answers as when asked alone (`revival.rs`). Showdown's `commitChoices`
-//! sorts the `revivalblessing` actions chosen by their users' Speed, so the faster
-//! revives first, and a tie is settled by `t<turn>:after-p2a:revival-order`, named after
-//! the foe whose move made the request. After each revival Showdown resolves faints,
-//! checks for a win and for waiting effects (`Update`), and then for a switch request: a
-//! player who passed is still marked, and is asked again alone, as after any action. A
-//! Pokémon revived where it fainted switches back in once the revivals are over, before
-//! the moves left, or after the end of the turn (`revival.rs`).
+//! Each player answers as when asked alone (`revival_choice.rs`). Showdown's
+//! `commitChoices` sorts the `revivalblessing` actions chosen by their users' Speed, so
+//! the faster revives first, and a tie is settled by
+//! `t<turn>:after-p2a:revival-order`, named after the foe whose move made the request.
+//! After each revival Showdown resolves faints, checks for a win and for waiting effects
+//! (`Update`), and then for a switch request: a player who passed is still marked, and
+//! is asked again alone, as after any action. A Pokémon revived where it fainted
+//! switches back in once the revivals are over, before the moves left, or after the end
+//! of the turn (`revival.rs`).
 //!
 //! Not supported, each an `Unported` error:
 //! - both players passing, which leaves two users marked, while `Battle::revival_passed`
@@ -26,7 +27,10 @@ use crate::self_switch::revival_blessing;
 use crate::speed::{self, Precedence, Ranked};
 use crate::state::SwitchCause;
 use crate::switch_request::{self, Ending};
-use crate::{Choices, LineKind, Moment, PokemonId, Position, Question, StepError, revival, turn};
+use crate::{
+    Choices, LineKind, Moment, PokemonId, Position, Question, StepError, revival, revival_choice,
+    turn,
+};
 
 /// Whether the turn waits for both sides to choose whom to revive: the foe's Revival
 /// Blessing made the request (`RestOfTurn::cause`), and a player who passed is asked
@@ -51,7 +55,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     ];
     let mut chosen = Vec::new();
     for at in users {
-        chosen.push((at, revival::read(battle, at, choices.side(at.side))?));
+        chosen.push((at, revival_choice::read(battle, at, choices.side(at.side))?));
     }
     let revived: Vec<(Position, PokemonId)> = chosen
         .iter()
