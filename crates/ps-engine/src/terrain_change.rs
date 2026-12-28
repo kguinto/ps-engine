@@ -5,9 +5,12 @@
 //! Pokémon on the field by recorded speed with `speedSort`, a sort of Pokémon rather than
 //! of handlers, then runs the event on each in turn. So it's sorted here as Pokémon are,
 //! not by the event runner, as the weather's `Weather` event is
-//! (`conditions/weather.rs`). Ties are settled by the roll `…:terrain-order`, which the
-//! engine traces for everyone on the field even when nobody reacts, as Showdown sorts
-//! them all.
+//! (`conditions/weather.rs`). Ties are settled by the roll `…:terrain-order`. Once
+//! anyone reacts, everyone on the field that hasn't fainted is sorted, as Showdown sorts
+//! them all: the roll then lists every order of each tied group, with Showdown's odds,
+//! and takes as many numbers from a list as Showdown's shuffle does, though where a
+//! Pokémon that doesn't react goes changes nothing. When nobody reacts, no order can
+//! change anything, so the ties are only traced.
 //!
 //! Only the terrain seeds react in Champions (`effects/items/terrainseeds.rs`). An item
 //! its holder ignores, as under Klutz or Magic Room, doesn't, as Showdown's `runEvent`
@@ -20,7 +23,7 @@
 use crate::battle::Battle;
 use crate::conditions::At;
 use crate::effects;
-use crate::speed::{self, Precedence, Ranked};
+use crate::speed::{Precedence, Ranked};
 use crate::trace::Bearer;
 use crate::{Effect, EffectMoment, Handler, Moment, PokemonId, Question, RollId, StepError};
 
@@ -36,22 +39,23 @@ impl Battle<'_> {
     /// If a roll for their order can't be made, or an effect that reacts returns one.
     pub(crate) fn terrain_changed(&mut self) -> Result<(), StepError> {
         let name = self.field_order_name(Question::TerrainOrder);
-        let reacting: Vec<Ranked> = self
-            .state
-            .active()
-            .into_iter()
-            .filter(|(_, id)| !self.fainted(*id) && !hooks(self, *id).is_empty())
-            .map(|(position, id)| {
-                let speed = self.state.pokemon(id).recorded_speed();
-                Ranked::new(Precedence::speed(speed), position)
-            })
-            .collect();
-        // Showdown sorts everyone on the field, so it meets ties between those that
-        // don't react too.
-        if !speed::has_tie(&reacting) {
-            self.trace_field_ties(name);
+        // Everyone on the field that hasn't fainted, by recorded speed, as Showdown
+        // sorts them whether or not they react.
+        let mut anyone_reacts = false;
+        let mut field = Vec::new();
+        for (position, id) in self.state.active() {
+            if self.fainted(id) {
+                continue;
+            }
+            anyone_reacts |= !hooks(self, id).is_empty();
+            let speed = self.state.pokemon(id).recorded_speed();
+            field.push(Ranked::new(Precedence::speed(speed), position));
         }
-        for position in self.speed_sort(reacting, name)? {
+        if !anyone_reacts {
+            self.trace_field_ties(name);
+            return Ok(());
+        }
+        for position in self.speed_sort(field, name)? {
             let Some(id) = self.state.at(position) else {
                 continue;
             };
@@ -116,4 +120,169 @@ fn hooks(battle: &Battle<'_>, id: PokemonId) -> Vec<(Effect, TerrainChange)> {
         .into_iter()
         .filter_map(|(effect, hooks)| hooks.terrain_change.map(|run| (effect, run)))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::conditions::Terrain;
+    use crate::state::BattleState;
+    use crate::trace::{Holder, TraceEvent};
+    use crate::{
+        ItemId, Odds, Position, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle,
+    };
+
+    /// The sample battle, with p1a, p1b, p2a and p2b given the recorded speeds `speeds`,
+    /// in that order, p1a holding `item` and each of `holders` holding it too, and the
+    /// ids of the Pokémon in those places.
+    fn field_at(item: &str, speeds: [i32; 4], holders: &[usize]) -> (BattleState, [PokemonId; 4]) {
+        let mut state = sample_battle::holding(item);
+        let active = state.active();
+        let id = |side, slot| {
+            active
+                .iter()
+                .find(|(position, _)| *position == at(side, slot))
+                .unwrap()
+                .1
+        };
+        let ids = [
+            id(SideId::P1, Slot::A),
+            id(SideId::P1, Slot::B),
+            id(SideId::P2, Slot::A),
+            id(SideId::P2, Slot::B),
+        ];
+        for (id, speed) in ids.into_iter().zip(speeds) {
+            state.pokemon_for_test(id).set_recorded_speed(speed);
+        }
+        let item = ItemId::new(item).unwrap();
+        for &holder in holders {
+            state.pokemon_for_test(ids[holder]).set_item(Some(item));
+        }
+        (state, ids)
+    }
+
+    /// The position of `side` and `slot`.
+    fn at(side: SideId, slot: Slot) -> Position {
+        Position::new(side, slot)
+    }
+
+    /// A tie traced: the groups tied, and whether it was rolled.
+    type Tie = (Vec<Vec<Position>>, bool);
+
+    /// Starts Misty Terrain on `state` and runs the event, with the order of everyone on
+    /// the field set to `chosen`, if given. Gives back the Pokémon whose handlers ran, in
+    /// order, the rolls taken and the ties traced, each with whether it was rolled.
+    fn misty_terrain_starts(
+        state: &BattleState,
+        chosen: Option<RollValue>,
+    ) -> (Vec<PokemonId>, Vec<RollRecord>, Vec<Tie>) {
+        let name =
+            Battle::new(state, Rolls::likeliest(), false).field_order_name(Question::TerrainOrder);
+        let chosen: BTreeMap<_, _> = chosen.map(|value| (name, value)).into_iter().collect();
+        let rolls = Rolls {
+            chosen: &chosen,
+            ..Rolls::likeliest()
+        };
+        let mut battle = Battle::new(state, rolls, true);
+        battle.start_terrain(Terrain::MistyTerrain, 5);
+        battle.terrain_changed().unwrap();
+        assert!(battle.dice.records().iter().all(|record| record.chosen));
+        let rolled = battle.dice.records().to_vec();
+        let mut ran = Vec::new();
+        let mut ties = Vec::new();
+        for event in std::mem::take(&mut battle.recorder).finish() {
+            match event {
+                TraceEvent::Handler {
+                    holder: Holder::Pokemon(pokemon),
+                    handler: Handler::TerrainChange,
+                    ..
+                } => ran.push(pokemon.id),
+                TraceEvent::Tie {
+                    name: tied_at,
+                    tied,
+                    rolled,
+                    ..
+                } if tied_at == name => ties.push((tied, rolled)),
+                _ => {}
+            }
+        }
+        (ran, rolled, ties)
+    }
+
+    #[test]
+    fn everyone_on_the_field_is_sorted_though_only_some_react() {
+        // All four tie on Speed, and only p1a and p2b hold a Misty Seed: Showdown
+        // shuffles all four, so the roll lists every order of the four, and the order set
+        // by name puts p2b first.
+        let (state, [p1a, _, _, p2b]) = field_at("mistyseed", [100; 4], &[3]);
+        let order = vec![
+            at(SideId::P2, Slot::B),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::A),
+        ];
+        let (ran, rolled, _) = misty_terrain_starts(&state, Some(RollValue::Order(order.clone())));
+        assert_eq!(ran, vec![p2b, p1a]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(
+            record.default,
+            RollValue::Order(vec![
+                at(SideId::P1, Slot::A),
+                at(SideId::P1, Slot::B),
+                at(SideId::P2, Slot::A),
+                at(SideId::P2, Slot::B),
+            ])
+        );
+        assert_eq!(record.options.len(), 24);
+        let odds = Odds {
+            numerator: 1,
+            denominator: 24,
+        };
+        assert!(record.options.iter().all(|option| option.odds == odds));
+        // One number for each place but the last, as Showdown's shuffle of four takes.
+        assert_eq!(record.numbers.len(), 3);
+    }
+
+    #[test]
+    fn one_that_reacts_is_shuffled_with_those_it_ties_with() {
+        // p1a, p1b and p2a tie on Speed and only p1a holds a Misty Seed: no two that
+        // react tie, but Showdown still shuffles the three, so the roll is made, with
+        // every order of the three, and a value naming them all is taken.
+        let (state, [p1a, ..]) = field_at("mistyseed", [100, 100, 100, 50], &[]);
+        let order = vec![
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+        ];
+        let (ran, rolled, _) = misty_terrain_starts(&state, Some(RollValue::Order(order.clone())));
+        assert_eq!(ran, vec![p1a]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(record.options.len(), 6);
+        assert_eq!(record.numbers.len(), 2);
+    }
+
+    #[test]
+    fn a_tie_with_nobody_reacting_is_traced_but_not_rolled() {
+        // All four tie on Speed and nobody holds a seed: no order can change anything, so
+        // the tie is only traced.
+        let (state, _) = field_at("leftovers", [100; 4], &[]);
+        let (ran, rolled, ties) = misty_terrain_starts(&state, None);
+        assert!(ran.is_empty());
+        assert!(rolled.is_empty());
+        let everyone = vec![
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P2, Slot::B),
+        ];
+        assert_eq!(ties, vec![(vec![everyone], false)]);
+    }
 }
