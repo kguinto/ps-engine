@@ -214,3 +214,66 @@ fn comeuppance_returns_half_again_and_only_in_the_same_turn() {
     let next = step(&turn.state, &choices, rolls).unwrap();
     assert_eq!(lines(&next, LineKind::Fail).len(), 1);
 }
+
+/// The names of the speed ties in a turn of two Mirror Coat users and two Snorlax using
+/// Nasty Plot, all at the same Speed as their counterpart, with these rolls chosen.
+fn tied_mirror_coats(chosen: &BTreeMap<RollId, RollValue>) -> StepOutput {
+    let team = || {
+        vec![
+            set("milotic", &["mirrorcoat"]),
+            set("snorlax", &["nastyplot"]),
+        ]
+    };
+    let state = started(team(), team());
+    let slot = || SlotChoice::Move {
+        index: 0,
+        target: None,
+        mega: false,
+    };
+    let side = || Some(SideChoice::Slots(vec![slot(), slot()]));
+    let choices = Choices {
+        p1: side(),
+        p2: side(),
+    };
+    let rolls = Rolls {
+        chosen,
+        rest: Rest::Likeliest,
+    };
+    step(&state, &choices, rolls).unwrap()
+}
+
+#[test]
+fn tied_mirror_coat_users_start_in_the_order_rolled() {
+    let names = |turn: &StepOutput| -> Vec<String> {
+        turn.rolls
+            .iter()
+            .map(|roll| roll.id.to_string())
+            .filter(|name| name.ends_with("-order") && !name.ends_with("effect-order"))
+            .collect()
+    };
+    // By default the first in position goes first, so the moves are first sorted after
+    // the other.
+    let turn = tied_mirror_coats(&BTreeMap::new());
+    let roll = &turn.rolls[0];
+    assert_eq!(roll.id.to_string(), "t1:start:before-turn-order");
+    assert_eq!(roll.options.len(), 2);
+    assert_eq!(
+        roll.default,
+        RollValue::Order(vec![Position::P1A, Position::P2A])
+    );
+    assert_eq!(
+        names(&turn)[..2],
+        ["t1:start:before-turn-order", "t1:after-p2a:move-order"]
+    );
+
+    let chosen = BTreeMap::from([(
+        "t1:start:before-turn-order".parse().unwrap(),
+        RollValue::Order(vec![Position::P2A, Position::P1A]),
+    )]);
+    let turn = tied_mirror_coats(&chosen);
+    assert!(turn.unused.is_empty());
+    assert_eq!(
+        names(&turn)[..2],
+        ["t1:start:before-turn-order", "t1:after-p1a:move-order"]
+    );
+}

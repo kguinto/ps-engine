@@ -2,7 +2,7 @@
 //! Pokémon on the field uses a move or switches out.
 //!
 //! Counter and Mirror Coat start their conditions first, just after the turn's first
-//! event (`before_turn.rs`).
+//! event, in their own order (`before_turn.rs`).
 //!
 //! Switches go next, fastest first by the Speed of the Pokémon leaving, in the order
 //! set when choices are made, with ties settled by `t3:start:switch-order`. Each Pokémon
@@ -96,17 +96,19 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         .map(|action| action.user)
         .collect();
     let actions: Vec<(MoveAction, i8)> = actions.into_iter().zip(fractional).collect();
-    // Showdown sorts them all in one queue, switches before Mega Evolutions.
+    // Showdown sorts them all in one queue: the actions of moves such as Counter first,
+    // then switches, then Mega Evolutions.
+    let move_actions: Vec<MoveAction> = actions.iter().map(|(action, _)| *action).collect();
+    let before_turn = before_turn::order(battle, &move_actions)?;
     let switches = switch_order(battle, switches)?;
     let megas = mega::order(battle, &megas)?;
-    let move_actions: Vec<MoveAction> = actions.iter().map(|(action, _)| *action).collect();
     let charges = priority_charge::order(battle, &move_actions)?;
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     battle.moment = Moment::Start;
     battle.add(LineKind::Spacer, Vec::new());
     // The turn's first event, then the check for waiting effects after it.
     battle.check_waiting()?;
-    before_turn::run(battle, &move_actions)?;
+    before_turn::run(battle, &before_turn)?;
     play_queue(
         battle,
         TurnQueue {
