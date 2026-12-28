@@ -114,10 +114,11 @@ pub(crate) fn start(battle: &mut Battle<'_>, target: PokemonId, source: PokemonI
 
 /// Traps `pokemon` with no link to another Pokémon, and says whether it did: Showdown's
 /// `addVolatile('trapped')` from No Retreat, from 2026.9.9. It does nothing to a Pokémon
-/// trapped that way already, or that has fainted.
+/// trapped that way already, or that has fainted. From then on the type chart keeps no
+/// type off `trapped` ([`moves_check_ghosts`]), so a Ghost type is trapped too.
 pub(crate) fn start_unlinked(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
     let state = battle.state.pokemon(pokemon);
-    if state.hp() == 0 || state.volatiles().contains(TRAPPED_ID) || immune(battle, pokemon) {
+    if state.hp() == 0 || state.volatiles().contains(TRAPPED_ID) {
         return false;
     }
     let trapped = Volatile::Trapped(Trapped { source: pokemon });
