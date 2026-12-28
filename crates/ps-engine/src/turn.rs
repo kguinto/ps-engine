@@ -62,19 +62,7 @@ use crate::{
 /// Plays a turn, and asks for the next one's moves.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
     let chosen = turn_choice::read(battle, choices)?;
-    let mut actions = Vec::new();
-    let mut switches = Vec::new();
-    for action in chosen {
-        match action {
-            TurnAction::Move(mut action) => {
-                // Showdown's `resolveAction` notes who's at the move's target as choices
-                // are made, before anyone switches.
-                action.original_target = action.target.and_then(|at| battle.state.at(at));
-                actions.push(action);
-            }
-            TurnAction::Switch(action) => switches.push(action),
-        }
-    }
+    let (actions, switches) = split_actions(battle, chosen);
     // Some moves add actions of their own before the turn's moves, which changes when
     // things happen, so every move has to be one the engine can use before any is.
     for action in &actions {
@@ -118,6 +106,29 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             moves: actions,
         },
     )
+}
+
+/// The turn's moves and switches, apart. Each move notes who's at its target, as its
+/// original target, as Showdown's `resolveAction` does as choices are made, before anyone
+/// switches. A move aimed at random keeps its target only while that Pokémon is still
+/// there (`targets::kept_target`), and takes a missing note as keeping whoever is, so
+/// every move with a target has to be noted here.
+fn split_actions(
+    battle: &Battle<'_>,
+    chosen: Vec<TurnAction>,
+) -> (Vec<MoveAction>, Vec<SwitchAction>) {
+    let mut actions = Vec::new();
+    let mut switches = Vec::new();
+    for action in chosen {
+        match action {
+            TurnAction::Move(mut action) => {
+                action.original_target = action.target.and_then(|at| battle.state.at(at));
+                actions.push(action);
+            }
+            TurnAction::Switch(action) => switches.push(action),
+        }
+    }
+    (actions, switches)
 }
 
 /// The rest of a turn from its switches: they go first, then Mega Evolutions, charge
@@ -381,4 +392,37 @@ fn position(battle: &Battle<'_>, id: PokemonId) -> Position {
         .state
         .position(id)
         .expect("everyone with a move to come is on the field")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{MoveId, Rolls, SideId, Slot, sample_battle};
+
+    #[test]
+    fn every_chosen_move_with_a_target_notes_who_is_there() {
+        let state = sample_battle::holding("leftovers");
+        let battle = Battle::new(&state, Rolls::likeliest(), false);
+        let foe_at = Position::new(SideId::P2, Slot::B);
+        let foe = battle.state.at(foe_at).unwrap();
+        let action = |user_at: Position, target| {
+            TurnAction::Move(MoveAction {
+                user: battle.state.at(user_at).unwrap(),
+                id: Chosen::Move(MoveId::new("bodyslam").unwrap()),
+                target,
+                mega: false,
+                moved_up: None,
+                quashed: false,
+                original_target: None,
+            })
+        };
+        let chosen = vec![
+            action(Position::new(SideId::P1, Slot::A), Some(foe_at)),
+            action(Position::new(SideId::P1, Slot::B), None),
+        ];
+        let (actions, switches) = split_actions(&battle, chosen);
+        assert!(switches.is_empty());
+        let noted: Vec<_> = actions.iter().map(|a| a.original_target).collect();
+        assert_eq!(noted, vec![Some(foe), None]);
+    }
 }

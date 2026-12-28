@@ -70,3 +70,31 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         Ok(true)
     },
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::battle::Battle;
+    use crate::{Position, Rolls, SideId, Slot, sample_battle};
+
+    #[test]
+    fn the_action_it_adds_notes_who_is_at_its_target() {
+        // Side 2's Snorlax last used Body Slam at side 1's Snorlax; side 1's Garchomp
+        // instructs it.
+        let mut state = sample_battle::holding("leftovers");
+        let at = |side, slot| state.at(Position::new(side, slot)).unwrap();
+        let (user, target) = (at(SideId::P1, Slot::B), at(SideId::P2, Slot::A));
+        let aimed = Position::new(SideId::P1, Slot::A);
+        let victim = at(SideId::P1, Slot::A);
+        let instructed = state.pokemon_for_test(target);
+        instructed.set_last_move(Some(MoveId::new("bodyslam").unwrap()));
+        instructed.set_last_move_target(Some(aimed));
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        assert!((HOOKS.hit)(&mut battle, user, target).unwrap());
+        let [(action, _)] = battle.queue.as_slice() else {
+            panic!("one action added");
+        };
+        assert_eq!(action.target, Some(aimed));
+        assert_eq!(action.original_target, Some(victim));
+    }
+}
