@@ -80,7 +80,10 @@ pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId) {
 ///
 /// # Errors
 ///
-/// If the condition has already gone, which nothing the engine has can do.
+/// If the condition has already gone, which nothing the engine has can do. No Champions
+/// battle reaches it: Showdown's `mustrecharge` is taken away only by its own
+/// `onBeforeMove`, and by leaving the field, which cancels the action; it lasts two
+/// turns, past the action it locks in.
 pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
     if battle.state.pokemon(user).hp() == 0 || battle.state.position(user).is_none() {
         return Ok(());

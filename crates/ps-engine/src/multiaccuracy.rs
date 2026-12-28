@@ -74,7 +74,9 @@ fn roll(
         return Ok(true);
     };
     // Showdown's floating point gives what `chance` does only for some accuracies, such
-    // as 90, every such move's; not for 85 (`tests` below).
+    // as 90, every such move's; not for 85 (`tests` below). Champions' only moves that
+    // check accuracy for each hit, Triple Axel and Population Bomb, have 90 in every
+    // patch's data, so no battle reaches the error.
     if accuracy != 90 {
         return Err(StepError::Unported(Cow::Borrowed(
             "an accuracy checked for each hit, other than 90",
