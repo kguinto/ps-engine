@@ -21,7 +21,8 @@
 //! listed and how each is aimed, what the Pokémon is locked into, and whether it can Mega
 //! Evolve. A locked Pokémon, which has to recharge (`recharge.rs`) or strike with a
 //! two-turn move (`two_turn.rs`), can choose only that, as its first move with no target;
-//! a two-turn move strikes where it was aimed as it charged. A Pokémon offered only
+//! a two-turn move strikes where it was aimed as it charged, and another locked move, as
+//! Outrage is, is aimed where it was last. A Pokémon offered only
 //! Struggle can choose only it the same way.
 //!
 //! Two things come from the battle itself, as in Showdown, because the request can hide
@@ -192,8 +193,14 @@ fn read_slot(
     if let Some(locked) = options.locked {
         let (id, target) = match locked {
             Locked::Recharge => (Chosen::Recharge, None),
-            // It strikes where it was aimed as it charged.
-            Locked::Move(id) => (Chosen::Move(id), two_turn::aimed_at(pokemon)),
+            // It strikes where it was aimed as it charged, and any other locked move is
+            // aimed where it was last, as Showdown's `chooseMove` reads the lock's
+            // `targetLoc` or else `lastMoveTargetLoc`. A move aimed at random, as
+            // Outrage is, only keeps it if its user has Stalwart (`targets.rs`).
+            Locked::Move(id) => (
+                Chosen::Move(id),
+                two_turn::aimed_at(pokemon).or(pokemon.last_move_target()),
+            ),
         };
         return read_locked(position, user, id, target, choice);
     }

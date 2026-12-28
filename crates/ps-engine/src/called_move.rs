@@ -49,7 +49,7 @@ pub(crate) fn use_from(
     battle.start_active_move(user, id);
     let next_use = battle.next_use(position, Effect::Move(id).name());
     let aim = targets::aim_called(battle, user, id, next_use)?;
-    let (usable, _) = use_move::use_inner(battle, usable, user, position, aim, None, false)?;
+    let (usable, _) = use_move::use_inner(battle, usable, user, position, aim, false)?;
     // Unless Magic Bounce sent it back, whose move is then Showdown's active move
     // (`bounced_move.rs`).
     battle.used_inside.get_or_insert(usable);

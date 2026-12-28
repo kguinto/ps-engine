@@ -78,7 +78,7 @@ pub(crate) fn bounce(
         battle.take_start_order(true);
     }
     let aim = aim(battle, holder, id, user);
-    let (bounced, _) = use_move::use_inner(battle, bounced, holder, position, aim, None, false)?;
+    let (bounced, _) = use_move::use_inner(battle, bounced, holder, position, aim, false)?;
     battle.used_inside = Some(bounced);
     Ok(())
 }

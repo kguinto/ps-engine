@@ -53,6 +53,17 @@
 //! its user's own position fails, as Showdown's `getTarget` aims it at nobody, unless it
 //! lands in a later turn, which is then aimed at its user.
 //!
+//! A move aimed at random, as Outrage is, picks a foe each time it's used, the roll
+//! `t1:p1a:outrage:target`, unless it keeps its target, as it does for a user with
+//! Stalwart, which Showdown's `getTarget` asks for by name before anything changes the
+//! move. Then a locked move strikes the Pokémon now where it was aimed last, if it can be
+//! aimed at, even one that replaced a foe that fainted, and a move chosen afresh picks a
+//! foe once it's sure to be used ([`aimed_late`]).
+//!
+//! A move's own `onModifyMove` can make it a move aimed at random, as Curse's does for a
+//! Ghost type aimed at its partner. Showdown then picks a foe for it in `useMoveInner`,
+//! after the checks that can stop it ([`aim_again_at_random`]).
+//!
 //! A move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed as
 //! `scripted_target.rs` says.
 //!
@@ -77,6 +88,7 @@ pub(crate) use crate::random_target::{on_the_left, pick, random_target, reachabl
 use crate::scripted_target;
 use crate::smart_target;
 use crate::spread_target;
+use crate::swap_position;
 use crate::{
     AbilityId, EffectMoment, GameType, Moment, MoveId, MoveTarget, PokemonId, Position, Question,
     RollId, StepError,
@@ -140,11 +152,12 @@ pub(crate) const fn spread(kind: MoveTarget) -> bool {
 
 /// Whether a move is aimed only once its user is sure to use it, after the checks that
 /// can stop it, as sleep and a flinch can: in doubles, one aimed its own way
-/// (`scripted_target.rs`), or one aimed at a single Pokémon that the automatic choice
-/// left without a target. Showdown picks a foe for either as the choice is made, and
-/// picks again as the move starts only if that foe has fainted. The harness names the
-/// first pick only if the move is used, so a move stopped before then picks no foe
-/// here, where Showdown's pick changes nothing.
+/// (`scripted_target.rs`), one aimed at a single Pokémon that the automatic choice
+/// left without a target, or one aimed at random, as Outrage is, chosen afresh by a user
+/// with Stalwart, which keeps its target ([`kept_target`]). Showdown picks a foe for each
+/// as the choice is made, and picks again as the move starts only if that foe has
+/// fainted. The harness names the first pick only if the move is used, so a move stopped
+/// before then picks no foe here, where Showdown's pick changes nothing.
 pub(crate) fn aimed_late(
     battle: &Battle<'_>,
     user: PokemonId,
@@ -157,6 +170,9 @@ pub(crate) fn aimed_late(
     match moves::target_type(battle.patch, battle.state.pokemon(user), id) {
         MoveTarget::Scripted => true,
         MoveTarget::Normal | MoveTarget::Any | MoveTarget::AdjacentFoe => chosen.is_none(),
+        MoveTarget::RandomNormal => {
+            chosen.is_none() && swap_position::keeps_target(battle, user, id)
+        }
         _ => false,
     }
 }
@@ -219,18 +235,8 @@ fn aim_as(
     if kind == MoveTarget::Allies {
         return Ok(allies(battle, user));
     }
-    let roll = |battle: &Battle<'_>, question| RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(EffectMoment {
-            user: position,
-            effect: crate::Effect::Move(id).name(),
-            target: None,
-            hit: None,
-            stage: None,
-        }),
-        occurrence,
-        question,
-    };
+    let roll =
+        |battle: &Battle<'_>, question| roll_name(battle, position, id, occurrence, question);
     // Showdown aims a move at the foes' side at a foe picked as for a spread move, which
     // the `move` line names, and sets it on that foe's side.
     if kind == MoveTarget::FoeSide {
@@ -246,9 +252,12 @@ fn aim_as(
     }
     let smart = smart_target::is(battle.patch.moves[id.as_str()]);
     // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
-    // whatever was chosen.
+    // whatever was chosen, unless it keeps its target and that one is still there.
     let target = if kind == MoveTarget::RandomNormal {
-        random_target(battle, user, kind, name)?
+        match kept_target(battle, user, id, chosen) {
+            Some(kept) => Some(kept),
+            None => random_target(battle, user, kind, name)?,
+        }
     } else if smart {
         smart_target::aimed_at(battle, user, kind, chosen, name)?
     } else {
@@ -265,6 +274,83 @@ fn aim_as(
         smart,
     });
     Ok(aim)
+}
+
+/// The name of a roll in aiming the `occurrence`th use this turn of the move `id` by the
+/// Pokémon at `position`, as `t1:p1a:bodyslam:target`.
+fn roll_name(
+    battle: &Battle<'_>,
+    position: Position,
+    id: MoveId,
+    occurrence: u8,
+    question: Question,
+) -> RollId {
+    RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect: crate::Effect::Move(id).name(),
+            target: None,
+            hit: None,
+            stage: None,
+        }),
+        occurrence,
+        question,
+    }
+}
+
+/// Aims a move again, at a foe at random, once its own `onModifyMove` has made it a move
+/// aimed at random, as Curse's does for a Ghost type aimed at its partner: Showdown's
+/// `useMoveInner` calls `getRandomTarget` then, after the checks that can stop the move,
+/// the roll `t1:p1a:curse:target`. `occurrence` is which use of the move this is in the
+/// turn.
+///
+/// # Errors
+///
+/// If a roll can't be made.
+pub(crate) fn aim_again_at_random(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    occurrence: u8,
+) -> Result<Aim, StepError> {
+    let position = battle
+        .state
+        .position(user)
+        .expect("its user is on the field");
+    let kind = MoveTarget::RandomNormal;
+    let name = roll_name(battle, position, id, occurrence, Question::Target);
+    let target = random_target(battle, user, kind, name)?;
+    let mut aim = land_aimed(battle, id, target);
+    aim.undrawn = target.map(|target| Undrawn {
+        aimed: kind,
+        target,
+        fainted_partner: false,
+        smart: false,
+    });
+    Ok(aim)
+}
+
+/// The target a move aimed at random keeps, with no pick: the Pokémon at `chosen`, the
+/// position a locked move such as Outrage was aimed at last (`turn_choice.rs`), if the
+/// move keeps its target, as it does for a user with Stalwart, and that Pokémon can still
+/// be aimed at. Showdown's `getTarget` keeps the action's `originalTarget` then: whoever
+/// was in that position as the turn began, such as a foe that replaced one that fainted.
+/// The engine reads the position as the move is used, which differs only if a Pokémon
+/// switched in there during the turn, as after U-turn, when Showdown picks at random.
+fn kept_target(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    chosen: Option<Position>,
+) -> Option<PokemonId> {
+    if !swap_position::keeps_target(battle, user, id) {
+        return None;
+    }
+    battle
+        .state
+        .at(chosen?)
+        .filter(|&target| !commanding::out_of_reach(battle, target))
 }
 
 /// Whom a move aimed at its user and its partners, as Howl is, hits: each of them on the

@@ -10,7 +10,7 @@ use super::Usable;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::status_guards::Refusal;
-use crate::{MoveId, PokemonId, Position, StepError};
+use crate::{MoveId, PokemonId, StepError};
 
 /// What an attack does to a target on hitting it, given its user and the target.
 pub(crate) type OnHit = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
@@ -58,8 +58,8 @@ pub(crate) struct AttackHooks {
     /// What it does to its user when it reaches none of its targets, as Showdown's
     /// `onMoveFail`.
     pub move_fail: Option<MoveFail>,
-    /// Whether it goes on once its `move` line is written, given its user, its id and
-    /// the position it was aimed at, as Showdown's `onTryMove`. A two-turn move stops
+    /// Whether it goes on once its `move` line is written, given its user, the move and
+    /// the Pokémon it's aimed at, as Showdown's `onTryMove`. A two-turn move stops
     /// there as it charges (`two_turn.rs`).
     pub try_move: Option<TryMove>,
     /// Whether it can be used at all, as Showdown's `onTry`, called with its user once
@@ -100,7 +100,6 @@ pub(crate) type TryMove = fn(
     &mut Battle<'_>,
     PokemonId,
     &mut Usable,
-    Option<Position>,
     Option<PokemonId>,
 ) -> Result<Option<crate::MoveResult>, StepError>;
 

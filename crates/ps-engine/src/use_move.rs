@@ -74,7 +74,7 @@ use crate::trace::Bearer;
 use crate::try_move;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveResult,
-    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
+    MoveTarget, PokemonId, Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -181,8 +181,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         usable.source = moved_up.by;
         battle.inherit_ignored_abilities(moved_up.ignores_abilities);
     }
-    let (usable, occurrence) =
-        use_inner(battle, usable, user, position, aim, action.target, locked)?;
+    let (usable, occurrence) = use_inner(battle, usable, user, position, aim, locked)?;
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
     // The `AfterMove` event is about the move used last, Showdown's active move, which
     // is one used from inside this one, as by Sleep Talk, if there was one
@@ -202,16 +201,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
 
 /// Uses a move once it's sure to be used, from its `ModifyMove` to its hits: Showdown's
 /// `useMoveInner` from there on, which a move used from inside another goes through too
-/// (`called_move.rs`). `aim` is whom it's aimed at, `target` the position its user chose,
-/// if any, and `locked` whether it's a locked move, as a two-turn move's strike is. Gives
-/// the move as it ended up, and which use of it this is in the turn.
+/// (`called_move.rs`). `aim` is whom it's aimed at, and `locked` whether it's a locked
+/// move, as a two-turn move's strike is. Gives the move as it ended up, and which use of
+/// it this is in the turn.
 pub(crate) fn use_inner(
     battle: &mut Battle<'_>,
     mut usable: Usable,
     user: PokemonId,
     position: Position,
     mut aim: targets::Aim,
-    target: Option<Position>,
     locked: bool,
 ) -> Result<(Usable, u8), StepError> {
     let id = usable.id;
@@ -225,9 +223,12 @@ pub(crate) fn use_inner(
     if !goes_on {
         return Ok((usable, occurrence));
     }
-    // A move its own `onModifyMove` made a spread move is aimed again.
+    // A move its own `onModifyMove` made a spread move, or a move aimed at random, is
+    // aimed again.
     if usable.target != usable.data.target && targets::spread(usable.target) {
         aim = spread_target::aim_again(battle, user, id, usable.target, occurrence)?;
+    } else if usable.target != usable.data.target && usable.target == MoveTarget::RandomNormal {
+        aim = targets::aim_again_at_random(battle, user, id, occurrence)?;
     }
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.
@@ -240,7 +241,7 @@ pub(crate) fn use_inner(
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
     // the like make their user faint before anything is hit.
-    let stopped = stopped_on_try(battle, &mut usable, user, &aim, target, try_move_name)?;
+    let stopped = stopped_on_try(battle, &mut usable, user, &aim, try_move_name)?;
     if let Some(result) = stopped {
         move_result::finish(battle, user, result);
         moves::steelbeam::stopped(battle);
@@ -299,7 +300,6 @@ fn stopped_on_try(
     usable: &mut Usable,
     user: PokemonId,
     aim: &targets::Aim,
-    target: Option<Position>,
     try_move_name: RollId,
 ) -> Result<Option<MoveResult>, StepError> {
     if aim.shown.is_none() {
@@ -314,7 +314,7 @@ fn stopped_on_try(
             Effect::Move(id),
             Bearer::Pokemon(user),
             Handler::TryMove,
-            |battle| try_move(battle, user, usable, target, aimed_at),
+            |battle| try_move(battle, user, usable, aimed_at),
         )?;
         if stopped.is_some() {
             return Ok(stopped);

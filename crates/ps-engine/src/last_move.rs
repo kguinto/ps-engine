@@ -4,7 +4,8 @@
 //! A Pokémon's last move is written once a chosen move has taken its PP, or would have
 //! for a locked move, as Showdown's `moveUsed`, which a move used from inside another
 //! skips (`called_move.rs`). With it goes where the move was aimed, Showdown's
-//! `lastMoveTargetLoc`, which Instruct aims the move at again (`moves/instruct.rs`): the
+//! `lastMoveTargetLoc`, which Instruct aims the move at again (`moves/instruct.rs`), as do
+//! a locked move (`turn_choice.rs`) and a two-turn move as it charges (`two_turn.rs`): the
 //! position chosen for it, or for a move aimed at one Pokémon with none chosen, the one
 //! it was aimed at. Showdown keeps the position its user chose, or that was picked for it
 //! as the choice was made, even when the move went elsewhere; a move aimed at its user, a
