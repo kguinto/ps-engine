@@ -283,6 +283,7 @@ fn read_slot(
         moved_up: None,
         quashed: false,
         original_target: None,
+        picked_from: None,
     })
 }
 
@@ -296,10 +297,9 @@ fn read_slot(
 ///   fainted, Showdown picks nobody: this gives `None`, and `random_target` finds nobody
 ///   as the move is used, so it fails with no target.
 /// - `Normal`, `Any` and `AdjacentFoe`: left without a target here, and aimed at a foe at
-///   random once the move is sure to be used (`targets.rs`). That gives Showdown's
-///   result and the name the harness gives its pick: Showdown aims again as the move is
-///   used if the foe it picked has fainted, and the foes left then are among those it
-///   picked from, in the same positions.
+///   random once the move is sure to be used, among the foes there now, which the action
+///   notes (`first_pick.rs`). That gives Showdown's result and the names the harness
+///   gives its picks, including the pick Showdown makes again if that foe has fainted.
 /// - `AdjacentAllyOrSelf`, such as Acupressure: left without a target here, and aimed at
 ///   its user as the move is used, as Showdown aims it, with no roll.
 fn automatic_target(
@@ -332,6 +332,7 @@ fn struggle(user: PokemonId) -> MoveAction {
         moved_up: None,
         quashed: false,
         original_target: None,
+        picked_from: None,
     }
 }
 
@@ -363,6 +364,7 @@ fn read_locked(
             moved_up: None,
             quashed: false,
             original_target: None,
+            picked_from: None,
         }),
         SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
         SlotChoice::Pass => Err(invalid("it can't pass while it can act".to_owned())),

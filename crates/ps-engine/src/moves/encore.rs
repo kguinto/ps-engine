@@ -200,10 +200,16 @@ fn change_action(
         battle.charges_to_come.push((target, encored));
     }
     let fraction = move_priority::fractional(battle, target, Chosen::Move(encored))?;
+    // Showdown's `changeAction` picks a foe for the new action now, as it has no target.
+    let mut changed = battle.queue[place].0;
+    changed.id = Chosen::Move(encored);
+    changed.target = None;
+    let picked_from = crate::first_pick::foes_for(battle, &changed);
     let (action, old_fraction) = &mut battle.queue[place];
     action.id = Chosen::Move(encored);
     action.target = None;
     action.original_target = None;
+    action.picked_from = picked_from;
     action.mega = false;
     action.moved_up = None;
     // A new action, as Showdown's `changeAction` makes, with no mark from Quash.

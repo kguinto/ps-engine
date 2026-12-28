@@ -153,8 +153,9 @@ fn own(id: MoveId) -> (Volatile, Option<u8>) {
 ///
 /// It strikes where it was aimed as it charged: the position its user's last move was
 /// aimed at, Showdown's `lastMoveTargetLoc` (`last_move.rs`), which is the one chosen, or
-/// for a move chosen with none, as by the automatic choice or Encore, the one it was
-/// aimed at once picked. A move called by another keeps no such position, so it's
+/// for a move chosen with none, as by the automatic choice or Encore, the foe picked for
+/// it as the choice was made, even if that one fainted and it charged at another
+/// (`first_pick.rs`). A move called by another keeps no such position, so it's
 /// worked out apart ([`called_target`]).
 pub(crate) fn try_move(
     battle: &mut Battle<'_>,

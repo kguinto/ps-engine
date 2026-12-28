@@ -31,11 +31,11 @@
 //! target. Showdown aims it as the choice is made, with `getRandomTarget`: at the user if
 //! it can be, and otherwise at a foe that hasn't fainted, at random. The engine makes
 //! that pick once the move is sure to be used, after the checks that can stop it, the
-//! roll `t1:p1a:bodyslam:target`, among the foes left then. That gives Showdown's result,
-//! as Showdown picks again if the foe it picked has fainted, and the harness names
-//! Showdown's last pick, but only for a move that's used: a move stopped by sleep or a
-//! flinch picks nobody. A move aimed at a partner is aimed at it as the choice is made
-//! (`turn_choice.rs`).
+//! roll `t1:p1a:bodyslam:target`, among the foes there as the choice was made, and picks
+//! again if that foe has fainted, the roll `t1:p1a:bodyslam:retarget` (`first_pick.rs`).
+//! The harness names Showdown's picks only for a move that's used: a move stopped by
+//! sleep or a flinch picks nobody. A move aimed at a partner is aimed at it as the choice
+//! is made (`turn_choice.rs`).
 //!
 //! In doubles, a foe's Follow Me or Rage Powder draws a move aimed at one Pokémon to its
 //! user, and Lightning Rod and Storm Drain draw a move of their type to their holder,
@@ -58,7 +58,7 @@
 //! Stalwart, which Showdown's `getTarget` asks for by name before anything changes the
 //! move. Then a locked move strikes the Pokémon now where it was aimed last, if it can be
 //! aimed at, even one that replaced a foe that fainted, and a move chosen afresh picks a
-//! foe once it's sure to be used ([`aimed_late`]).
+//! foe once it's sure to be used ([`aimed_late`]), as a move with no target chosen does.
 //!
 //! A move's own `onModifyMove` can make it a move aimed at random, as Curse's does for a
 //! Ghost type aimed at its partner. Showdown then picks a foe for it in `useMoveInner`,
@@ -78,14 +78,14 @@
 //! foe is aimed at another foe at random, one aimed at it as a partner fails, and no
 //! random pick, spread move or move aimed at its user and partners includes it.
 
-use ps_data::MoveFlag;
-
 use crate::battle::Battle;
 use crate::conditions::commanding;
 use crate::move_drawing::Undrawn;
 use crate::moves;
 pub(crate) use crate::random_target::{on_the_left, pick, random_target, reachable_foes};
 use crate::scripted_target;
+pub(crate) use crate::single_target::land;
+use crate::single_target::{aimed, land_aimed};
 use crate::smart_target;
 use crate::spread_target;
 use crate::swap_position;
@@ -124,7 +124,7 @@ impl Aim {
     }
 
     /// Named on the `move` line, if anyone, but with nobody to hit.
-    const fn nobody(shown: Option<PokemonId>) -> Self {
+    pub(crate) const fn nobody(shown: Option<PokemonId>) -> Self {
         Self {
             shown,
             targets: Vec::new(),
@@ -156,8 +156,9 @@ pub(crate) const fn spread(kind: MoveTarget) -> bool {
 /// left without a target, or one aimed at random, as Outrage is, chosen afresh by a user
 /// with Stalwart, which keeps its target ([`kept_target`]). Showdown picks a foe for each
 /// as the choice is made, and picks again as the move starts only if that foe has
-/// fainted. The harness names the first pick only if the move is used, so a move stopped
-/// before then picks no foe here, where Showdown's pick changes nothing.
+/// fainted or left (`first_pick.rs`). The harness names the first pick only if the move
+/// is used, so a move stopped before then picks no foe here, where Showdown's pick
+/// changes nothing.
 pub(crate) fn aimed_late(
     battle: &Battle<'_>,
     user: PokemonId,
@@ -195,7 +196,46 @@ pub(crate) fn aim(
     original: Option<PokemonId>,
     occurrence: u8,
 ) -> Result<Aim, StepError> {
-    aim_as(battle, user, id, chosen, original, occurrence, false)
+    aim_as(
+        battle,
+        user,
+        id,
+        chosen,
+        original,
+        occurrence,
+        Aiming::Chosen,
+    )
+}
+
+/// Who a move whose target was picked as the choice was made is aimed at
+/// (`first_pick.rs`): as a move aimed at `chosen`, where the foe `original` was, but if
+/// that foe can't be had, the foe picked again is the roll `t1:p1a:bodyslam:retarget`.
+///
+/// # Errors
+///
+/// If a roll can't be made.
+pub(crate) fn aim_picked(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    chosen: Option<Position>,
+    original: PokemonId,
+    occurrence: u8,
+) -> Result<Aim, StepError> {
+    let aiming = Aiming::Picked;
+    aim_as(battle, user, id, chosen, Some(original), occurrence, aiming)
+}
+
+/// How a move came to be aimed, which decides how it's aimed its own way and what its
+/// random target is named.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Aiming {
+    /// As chosen.
+    Chosen,
+    /// From inside another move.
+    Called,
+    /// At a foe picked as the choice was made, so a foe picked now is picked again.
+    Picked,
 }
 
 /// Who a move used from inside another is aimed at (`called_move.rs`): as a move chosen
@@ -212,10 +252,10 @@ pub(crate) fn aim_called(
     id: MoveId,
     occurrence: u8,
 ) -> Result<Aim, StepError> {
-    aim_as(battle, user, id, None, None, occurrence, true)
+    aim_as(battle, user, id, None, None, occurrence, Aiming::Called)
 }
 
-/// Who a move is aimed at, `called` from inside another or not.
+/// Who a move is aimed at, `aiming` as it came to be.
 fn aim_as(
     battle: &mut Battle<'_>,
     user: PokemonId,
@@ -223,7 +263,7 @@ fn aim_as(
     chosen: Option<Position>,
     original: Option<PokemonId>,
     occurrence: u8,
-    called: bool,
+    aiming: Aiming,
 ) -> Result<Aim, StepError> {
     let position = battle
         .state
@@ -252,9 +292,14 @@ fn aim_as(
     if spread(kind) {
         return spread_target::spread_aim(battle, user, kind, roll(battle, Question::ShownTarget));
     }
-    let name = roll(battle, Question::Target);
+    let question = if aiming == Aiming::Picked {
+        Question::Retarget
+    } else {
+        Question::Target
+    };
+    let name = roll(battle, question);
     if kind == MoveTarget::Scripted {
-        return scripted_target::aim(battle, user, id, name, !called);
+        return scripted_target::aim(battle, user, id, name, aiming != Aiming::Called);
     }
     let smart = smart_target::is(battle.patch.moves[id.as_str()]);
     // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
@@ -284,7 +329,7 @@ fn aim_as(
 
 /// The name of a roll in aiming the `occurrence`th use this turn of the move `id` by the
 /// Pokémon at `position`, as `t1:p1a:bodyslam:target`.
-fn roll_name(
+pub(crate) fn roll_name(
     battle: &Battle<'_>,
     position: Position,
     id: MoveId,
@@ -343,8 +388,8 @@ pub(crate) fn aim_again_at_random(
 /// be aimed at. Showdown's `getTarget` keeps the action's `originalTarget` then: whoever
 /// was in that position as the choice was made, `original`, such as a foe that replaced
 /// one that fainted at the end of the last turn. If another Pokémon has come in there
-/// since, as after U-turn or a switch the foe chose, the one Showdown aimed at isn't on
-/// the field, so it picks at random, and so does this.
+/// since, as after U-turn or a switch the foe chose, or that one has fainted, the one
+/// Showdown aimed at isn't on the field, so it picks at random, and so does this.
 fn kept_target(
     battle: &Battle<'_>,
     user: PokemonId,
@@ -359,6 +404,7 @@ fn kept_target(
         .state
         .at(chosen?)
         .filter(|&target| original.is_none_or(|original| original == target))
+        .filter(|&target| battle.state.pokemon(target).hp() > 0)
         .filter(|&target| !commanding::out_of_reach(battle, target))
 }
 
@@ -383,98 +429,5 @@ fn allies(battle: &Battle<'_>, user: PokemonId) -> Aim {
         drawn_by: None,
         smart: false,
         undrawn: None,
-    }
-}
-
-/// Whom a move aimed at one chosen Pokémon is aimed at: `Ok` with the target, before any
-/// ability draws it, or `Err` with the whole aim when that's settled already.
-fn aimed(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    id: MoveId,
-    kind: MoveTarget,
-    position: Position,
-    chosen: Option<Position>,
-    name: RollId,
-) -> Result<Result<Option<PokemonId>, Aim>, StepError> {
-    let aimed = match chosen {
-        // A swap, as Ally Switch makes, can leave a move aimed at its user's own place.
-        Some(at) if at == position && aimed_at_self_fails(battle, user, kind) => {
-            let future = battle.patch.moves[id.as_str()]
-                .flags
-                .contains(&MoveFlag::Futuremove);
-            return Ok(Err(if future {
-                Aim::at(user)
-            } else {
-                Aim::nobody(None)
-            }));
-        }
-        Some(at) if moves::valid_target(kind, position, at) => battle.state.at(at),
-        Some(_) => None,
-        // In doubles, only the automatic choice leaves a move without a target. Showdown
-        // aims it at random as the choice is made, and again here if that one has
-        // fainted: picking once, here, gives the same result (`turn_choice.rs`).
-        None if battle.state.game_type() == GameType::Doubles => None,
-        None => {
-            return random_target(battle, user, kind, name)
-                .map(|target| Err(land_aimed(battle, id, target)));
-        }
-    };
-    Ok(match aimed {
-        Some(target) if !commanding::out_of_reach(battle, target) => Ok(Some(target)),
-        // A partner that has fainted stays the target, so the move fails, unless
-        // Lightning Rod or Storm Drain draws it (`move_drawing.rs`), or it lands in a
-        // later turn, on the partner's slot.
-        Some(target) if target.side == user.side => {
-            let mut aim = if kind == MoveTarget::AdjacentAllyOrSelf {
-                Aim::at(user)
-            } else {
-                land_aimed(battle, id, Some(target))
-            };
-            aim.undrawn = Some(Undrawn {
-                aimed: kind,
-                target,
-                fainted_partner: true,
-                smart: false,
-            });
-            Err(aim)
-        }
-        _ => Ok(random_target(battle, user, kind, name)?),
-    })
-}
-
-/// Whether a move aimed this way (`kind`) at its user's own place fails, as it can be once
-/// a swap has put its user where its target was: Showdown's `getTarget` aims it at nobody
-/// if it's aimed at one Pokémon other than its user, unless it's a two-turn move's strike.
-fn aimed_at_self_fails(battle: &Battle<'_>, user: PokemonId, kind: MoveTarget) -> bool {
-    matches!(
-        kind,
-        MoveTarget::AdjacentAlly | MoveTarget::Any | MoveTarget::Normal
-    ) && !battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .contains("twoturnmove")
-}
-
-/// Who the move `id`, aimed at one Pokémon, hits: as [`land`], except that a move that
-/// lands in a later turn, as Future Sight does, keeps a target that has fainted, as
-/// Showdown's `getMoveTargets` does for a move with the `futuremove` flag.
-fn land_aimed(battle: &Battle<'_>, id: MoveId, target: Option<PokemonId>) -> Aim {
-    let future = battle.patch.moves[id.as_str()]
-        .flags
-        .contains(&MoveFlag::Futuremove);
-    match target {
-        Some(target) if future => Aim::at(target),
-        target => land(battle, target),
-    }
-}
-
-/// Who a move aimed at one Pokémon hits: nobody if it's aimed at nobody, or at a
-/// Pokémon that has fainted, as Showdown's `getMoveTargets`.
-pub(crate) fn land(battle: &Battle<'_>, target: Option<PokemonId>) -> Aim {
-    match target {
-        Some(target) if !commanding::out_of_reach(battle, target) => Aim::at(target),
-        shown => Aim::nobody(shown),
     }
 }
