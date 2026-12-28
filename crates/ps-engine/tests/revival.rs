@@ -302,13 +302,44 @@ fn nothing_but_a_pass_can_follow_the_revival_and_it_has_to_come() {
 }
 
 #[test]
-fn passing_on_the_revival_is_not_supported() {
-    // Red has no one on the bench, so Showdown lets the right slot pass, and the
-    // revival waits.
-    assert!(matches!(
-        answer(&[SlotChoice::Pass, SlotChoice::Pass]),
-        Err(StepError::Unported(_))
-    ));
+fn a_pass_on_the_revival_is_asked_again_after_each_later_action_until_the_turn_ends() {
+    use SlotChoice::Pass;
+    // Red has no one on the bench, so Showdown lets the right slot pass, and the user
+    // stays marked: Red is asked again after each of the three moves left.
+    let mut state = after_revival_blessing();
+    for _ in 0..3 {
+        state = step(
+            &state,
+            &Choices {
+                p1: Some(slots(&[Pass, Pass])),
+                p2: None,
+            },
+            Rolls::likeliest(),
+        )
+        .unwrap()
+        .state;
+        assert_eq!(state.turn(), 2);
+        assert_eq!(state.reviving(), Some(Position::P1B));
+        let Phase::Awaiting(requests) = state.phase() else {
+            panic!("the battle goes on");
+        };
+        assert!(matches!(&requests.p1, Request::Switch { slots, .. } if slots == &[false, true]));
+    }
+    // The end of the turn takes the mark off the slot, and Red isn't asked again.
+    let next = step(
+        &state,
+        &Choices {
+            p1: Some(slots(&[Pass, Pass])),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap()
+    .state;
+    assert_eq!(next.turn(), 3);
+    assert_eq!(next.reviving(), None);
+    assert!(next.side(SideId::P1).slot_conditions(Slot::B).is_empty());
+    assert_eq!(next.pokemon(red(0)).hp(), 0);
 }
 
 #[test]

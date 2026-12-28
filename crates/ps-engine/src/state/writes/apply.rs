@@ -76,6 +76,7 @@ impl BattleState {
                 swap(&mut self.side_mut(came_in.id.side).lineup, came_in.id, slot);
             }
             Change::LeftField { pokemon } => replay::left_field(self, pokemon.id),
+            Change::OffFieldInSlot { pokemon } => self.off_field_in_slot = Some(pokemon.id),
             Change::Lineup { side, lineup } => self.side_mut(*side).lineup.clone_from(lineup),
             Change::Forme { .. } => self.apply_forme(change),
             Change::Transformed { pokemon, moves } => {
