@@ -28,7 +28,10 @@
 //! times it was hit, which Rage Fist asks: each hit of a multi-hit move.
 //!
 //! A hit that affects none of its targets, as one become immune since the first hit,
-//! fails and ends the hits, uncounted, with no check for waiting effects after it.
+//! fails and ends the hits, uncounted, with no check for waiting effects after it. If
+//! it was the first hit, as one at a target revived and waiting in its slot, nothing
+//! that comes after the last hit happens either, not even the hit count, as Showdown's
+//! `hitStepMoveHitLoop` gives up then.
 //! Hits also stop early once every target is out of HP, once the user is if it has one
 //! target, or once the user has fallen asleep. A move such as Triple Axel checks its
 //! accuracy before each hit after the first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`,
@@ -179,37 +182,41 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
             }
         }
         hit_any = done > 0;
-        // The hits' knockouts are told now, before the hit count and recoil.
-        battle.resolve_hit_faints(attack.user)?;
-        // Whom the last hit reached, which the effects that act once it's done ask.
-        let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
-        let none_to_one = moves::struggle::costs_without_damage(battle, hit_any, &last);
-        // Then, as in Showdown, the targets keep their records, even one that fainted,
-        // and count the hits for Rage Fist: Dragon Darts aimed at two hit each once.
-        let times = if each_once { 1 } else { u16::from(done) };
-        keep_records(battle, attack.user, &last, times);
-        // Parental Bond says so only if it hit twice.
-        if (attack.usable.multihit.is_some() && !smart_move) || (bond && done > 1) {
-            let args = vec![
-                battle.pokemon_arg(attack.targets[0]),
-                Arg::Number(i32::from(done)),
-            ];
-            battle.add(LineKind::HitCount, args);
-        }
-        // Showdown takes it only when the hits did damage (`totalDamage`), or for Struggle
-        // when the last did none to a target: a hit that did none isn't a failed move. That
-        // has changed between patches (`moves/struggle.rs`).
-        drain_and_recoil::recoil(battle, attack.user, attack.usable, total, none_to_one)?;
-        // A one-hit knockout move says so once its target has fainted.
-        if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
-            battle.add(LineKind::Ohko, Vec::new());
-        }
-        battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
-        // Before 2026.9.9, Sheer Force stops both (`after_move_secondary.rs`).
-        if !after_move_secondary::suppressed(battle, attack) {
-            after_move_secondary::run(battle, attack, &reached, total)?;
-            let exits = emergency_exit::hits_damage(attack, hit_any, smart_last, total, &last);
-            emergency_exit::after_hits(battle, &exits)?;
+        // Showdown's `hitStepMoveHitLoop` gives up on an attack whose first hit affected
+        // nobody before anything below: no hit count, no records, no `Update`.
+        if hit_any {
+            // The hits' knockouts are told now, before the hit count and recoil.
+            battle.resolve_hit_faints(attack.user)?;
+            // Whom the last hit reached, which the effects that act once it's done ask.
+            let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
+            let none_to_one = moves::struggle::costs_without_damage(battle, hit_any, &last);
+            // Then, as in Showdown, the targets keep their records, even one that fainted,
+            // and count the hits for Rage Fist: Dragon Darts aimed at two hit each once.
+            let times = if each_once { 1 } else { u16::from(done) };
+            keep_records(battle, attack.user, &last, times);
+            // Parental Bond says so only if it hit twice.
+            if (attack.usable.multihit.is_some() && !smart_move) || (bond && done > 1) {
+                let args = vec![
+                    battle.pokemon_arg(attack.targets[0]),
+                    Arg::Number(i32::from(done)),
+                ];
+                battle.add(LineKind::HitCount, args);
+            }
+            // Showdown takes it only when the hits did damage (`totalDamage`), or for Struggle
+            // when the last did none to a target: a hit that did none isn't a failed move. That
+            // has changed between patches (`moves/struggle.rs`).
+            drain_and_recoil::recoil(battle, attack.user, attack.usable, total, none_to_one)?;
+            // A one-hit knockout move says so once its target has fainted.
+            if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
+                battle.add(LineKind::Ohko, Vec::new());
+            }
+            battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
+            // Before 2026.9.9, Sheer Force stops both (`after_move_secondary.rs`).
+            if !after_move_secondary::suppressed(battle, attack) {
+                after_move_secondary::run(battle, attack, &reached, total)?;
+                let exits = emergency_exit::hits_damage(attack, hit_any, smart_last, total, &last);
+                emergency_exit::after_hits(battle, &exits)?;
+            }
         }
     }
     // An attack whose first hit affected none of its targets reached none, as Showdown

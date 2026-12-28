@@ -37,7 +37,9 @@ pub(crate) struct Damages<'a> {
 
 /// Checks that the move can still affect each target not behind a substitute, then
 /// works out the damage to each that it can: Showdown's `getSpreadDamage`. Gives
-/// nothing if the hit affected none of its targets, having said it failed.
+/// nothing if the hit affected none of its targets, having said it failed (`-fail`)
+/// unless the move has effects on its user (`self`) or makes its user faint, as
+/// Showdown's `runMoveEffects` writes nothing for those.
 ///
 /// Showdown's damage calculation checks type immunity first. Every target passed that
 /// before the first hit, but a later hit can find one immune, as when Symbiosis has just
