@@ -127,6 +127,22 @@ pub(crate) fn start_unlinked(battle: &mut Battle<'_>, pokemon: PokemonId) -> boo
     true
 }
 
+// No Retreat's `trapped` and the moves' own Ghost check came in the same Showdown change,
+// and the code relies on it: [`start_unlinked`], which No Retreat calls from its patch,
+// skips the type chart's immunity, which is right only once the type chart keeps no type
+// off `trapped`. Were No Retreat's cut-off earlier, a Ghost type using it in between
+// would be trapped where Showdown leaves it free.
+const _: () = {
+    let ghosts = MOVES_CHECK_GHOSTS_FROM;
+    let no_retreat = crate::moves::noretreat::STARTS_TRAPPED_FROM;
+    assert!(
+        ghosts.year == no_retreat.year
+            && ghosts.month == no_retreat.month
+            && ghosts.day == no_retreat.day,
+        "No Retreat starts `trapped` from the patch moves check Ghost types themselves"
+    );
+};
+
 /// Whether a Pokémon is trapped by a move such as Mean Look, or by No Retreat.
 pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
     battle
