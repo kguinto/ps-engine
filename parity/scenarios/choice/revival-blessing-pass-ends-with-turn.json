@@ -1,7 +1,12 @@
 {
   "about": "A side with no one on its bench passes on Revival Blessing after it and after each later action, and the end of the turn takes the mark off its user's slot, so it isn't asked again then, and no one is revived",
+  "subjects": [
+    "move:revivalblessing"
+  ],
   "expect": [
-    "|turn|3"
+    "|move|p1a: Pawmot|Revival Blessing|p1a: Pawmot\n|\n|move|p2a: Garchomp|Swords Dance|p2a: Garchomp",
+    "|-boost|p2a: Garchomp|atk|2\n|\n|move|p2b: Snorlax|Amnesia|p2b: Snorlax",
+    "|-boost|p2b: Snorlax|spd|2\n|\n|\n|upkeep\n|turn|3\n|\n|move|p1a: Pawmot|Protect|p1a: Pawmot"
   ],
   "regulation": "M-D",
   "patch": null,

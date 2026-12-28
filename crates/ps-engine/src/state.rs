@@ -89,6 +89,12 @@ pub(crate) struct RestOfTurn {
     /// the Pokémon brought in next, after them, as Showdown's `runSwitch` gathers them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entering: Vec<PokemonId>,
+    /// The position of a Pokémon whose player passed on reviving anyone with Revival
+    /// Blessing, and is asked again whom to revive in this request, together with the
+    /// switches the rest of it asks for, as after a foe's U-turn (`switch_request.rs`).
+    /// When it's asked alone, `cause` names Revival Blessing instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviving: Option<Position>,
 }
 
 /// The actions of a turn still to come, in the order they'll go.
@@ -284,13 +290,15 @@ impl BattleState {
     }
 
     /// The position whose Pokémon used Revival Blessing, while its player is choosing
-    /// whom to revive: Showdown's slot condition for it, which lasts until then.
+    /// whom to revive, alone or together with switches the other side is asked for:
+    /// Showdown's slot condition for it, which lasts until then.
     #[must_use]
     pub fn reviving(&self) -> Option<Position> {
-        self.rest_of_turn
-            .as_ref()
-            .filter(|rest| rest.cause == SwitchCause::Move(crate::self_switch::revival_blessing()))
-            .map(|rest| rest.after)
+        let rest = self.rest_of_turn.as_ref()?;
+        if rest.cause == SwitchCause::Move(crate::self_switch::revival_blessing()) {
+            return Some(rest.after);
+        }
+        rest.reviving
     }
 
     /// One side of the battle.

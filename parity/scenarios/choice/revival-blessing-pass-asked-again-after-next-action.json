@@ -1,5 +1,8 @@
 {
   "about": "A side with no one on its bench passes on Revival Blessing, which leaves its user marked, so after the next action it's asked again whom to revive, and revives the partner that fainted on the field, which switches back in before the last move",
+  "subjects": [
+    "move:revivalblessing"
+  ],
   "expect": [
     "|-heal|p1: Latios"
   ],
