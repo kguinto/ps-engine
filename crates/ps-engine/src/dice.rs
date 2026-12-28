@@ -11,6 +11,8 @@
 //! starts from its own order rather than Showdown's, which it doesn't have, so the same
 //! numbers needn't give Showdown's order: the parity check gives ties by name instead.
 
+mod repeated_order;
+
 use std::collections::BTreeSet;
 
 use crate::arithmetic::{self, random};
@@ -46,7 +48,9 @@ impl<'a> Dice<'a> {
     }
 
     /// Puts each group of tied positions in order. Each group comes in the order the
-    /// likeliest result gives it, and has at least two positions.
+    /// likeliest result gives it, and has at least two positions. A group that names a
+    /// position more than once, one for each of its things in the tie, is ordered as a
+    /// sequence of positions (`dice/repeated_order.rs`).
     pub(crate) fn order(
         &mut self,
         id: RollId,
@@ -60,6 +64,12 @@ impl<'a> Dice<'a> {
             }
             None => None,
         };
+        if groups
+            .iter()
+            .any(|group| repeated_order::has_repeats(group))
+        {
+            return self.repeated_order(id, groups, chosen);
+        }
         let ordered = if let Some(order) = chosen {
             self.came_up.insert(id);
             groups

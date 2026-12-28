@@ -88,6 +88,7 @@ t3:start:switch-order
 t3:end:switch-order
 t3:after-p2a:revival-order
 t3:after-p2a#2:event-place
+t3:after-p1a:event-order
 t3:start:mega-order
 t3:start:charge-order
 t3:start:move-order
