@@ -111,8 +111,9 @@ impl Battle<'_> {
         });
     }
 
-    /// Whether the move being used, if there is one, gets past substitutes, screens and
-    /// Safeguard: Showdown's `move.infiltrates`.
+    /// Whether the move being used, if there is one, gets past substitutes and screens:
+    /// Showdown's `move.infiltrates`. Safeguard asks only what the move itself starts
+    /// (`moves/safeguard.rs`).
     pub(crate) fn move_infiltrates(&self) -> bool {
         self.active_move.is_some_and(|active| active.infiltrates)
     }

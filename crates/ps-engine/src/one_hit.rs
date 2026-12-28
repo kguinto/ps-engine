@@ -76,6 +76,7 @@ pub(crate) fn hit(
             occurrence: attack.occurrence,
             earlier_damage,
             smart: attack.smart,
+            effectiveness: None,
         })
         .collect();
     // The move's own `onTryHit`, which Champions' `spreadMoveHit` runs alone at the
@@ -111,15 +112,11 @@ pub(crate) fn hit(
         immune,
         amounts,
         crits,
+        reached,
     }) = damage_each(battle, attack, &all, &behind, number)?
     else {
         return Ok(None);
     };
-    let reached: Vec<Hit<'_>> = all
-        .iter()
-        .zip(behind.iter().zip(&immune))
-        .filter_map(|(hit, (&behind, &immune))| (!behind && !immune).then_some(Hit { ..*hit }))
-        .collect();
     let data = attack.usable.data;
     let mut dealt = Vec::with_capacity(reached.len());
     for (hit, &amount) in reached.iter().zip(&amounts) {
@@ -220,7 +217,7 @@ fn after_hit(
 }
 
 /// What the damage calculation gives for each target of a hit.
-struct Damages {
+struct Damages<'a> {
     /// Which targets were immune, of all of them.
     immune: Vec<bool>,
     /// The damage to each target neither behind a substitute nor immune, in order:
@@ -228,6 +225,9 @@ struct Damages {
     amounts: Vec<Option<u32>>,
     /// Whether each of those was a critical hit.
     crits: Vec<bool>,
+    /// Those targets' hits, each with its type effectiveness, if the calculation got that
+    /// far.
+    reached: Vec<Hit<'a>>,
 }
 
 /// Checks that the move can still affect each target not behind a substitute, then
@@ -237,17 +237,18 @@ struct Damages {
 /// Showdown's damage calculation checks type immunity first. Every target passed that
 /// before the first hit, but a later hit can find one immune, as when Symbiosis has just
 /// given it an Air Balloon.
-fn damage_each(
+fn damage_each<'a>(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
-    all: &[Hit<'_>],
+    all: &[Hit<'a>],
     behind: &[bool],
     number: Option<u8>,
-) -> Result<Option<Damages>, StepError> {
+) -> Result<Option<Damages<'a>>, StepError> {
     let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
     let mut immune = vec![false; all.len()];
     let mut amounts = Vec::with_capacity(all.len());
     let mut crits = Vec::with_capacity(all.len());
+    let mut reached = Vec::with_capacity(all.len());
     for ((hit, &behind), immune) in all.iter().zip(behind).zip(&mut immune) {
         if behind {
             continue;
@@ -259,20 +260,26 @@ fn damage_each(
         let powerless = hooks
             .powerless
             .is_some_and(|powerless| powerless(battle, attack.user, hit.target));
-        let (amount, crit) = if powerless {
-            (None, false)
+        let (amount, crit, steps) = if powerless {
+            (None, false, None)
         } else {
-            let (amount, crit) = damage::damage(battle, hit)?;
-            (Some(amount), crit)
+            let calculated = damage::damage(battle, hit)?;
+            let found = calculated.effectiveness;
+            (Some(calculated.amount), calculated.crit, found)
         };
         amounts.push(amount);
         crits.push(crit);
+        reached.push(Hit {
+            effectiveness: steps,
+            ..*hit
+        });
     }
     if !immune.iter().all(|&immune| immune) {
         return Ok(Some(Damages {
             immune,
             amounts,
             crits,
+            reached,
         }));
     }
     // Showdown gives up on the whole attack if its first hit affects none of its targets,
