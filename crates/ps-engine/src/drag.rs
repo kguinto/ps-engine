@@ -31,6 +31,14 @@
 //! (`switch_in.rs`). The Pokémon dragged out loses what lasts only on the field, as one
 //! switching out does, and its move this turn, if it hasn't moved, is canceled.
 //!
+//! A Pokémon revived with Revival Blessing where it fainted, waiting in its slot to switch
+//! back in (`Battle::inactive_in_slot`), can be marked too, as Showdown's `forceSwitch`
+//! asks only that it has HP: it's in its side's `active` list, though not active. It's
+//! dragged out like any other, but as it isn't active, its ability and item do nothing
+//! except its ability's `End`, which Showdown never suppresses. It goes to the bench with
+//! the HP its revival gave it. Showdown's `switchIn` cancels its actions as it leaves,
+//! its queued switch back in (`instaswitch`) among them, so it doesn't come back.
+//!
 //! A Red Card marks the attacker of its holder the same way, with its own roll name
 //! (`effects/items/redcard.rs`).
 
@@ -180,6 +188,11 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
         battle.pending.retain(|id| *id != out);
         let shown = battle.pokemon_ref(out);
         send_out::drag(battle, SwitchAction { user: out, target })?;
+        // Off the field now, its switch back in canceled.
+        battle.inactive_in_slot.retain(|id| *id != out);
+        if battle.inactive_in_slot.is_empty() {
+            battle.inactive_sorted_ahead = false;
+        }
         battle.trace_change(|battle| Change::Dragged {
             out: shown,
             came_in: battle.pokemon_ref(target),
