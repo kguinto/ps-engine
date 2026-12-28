@@ -97,11 +97,13 @@ pub(crate) struct Battle<'a> {
     /// Eject Pack a stat lowered. Nor can a Pokémon faint in it, so the battle can't end
     /// before they run.
     pub charges_to_come: Vec<(PokemonId, MoveId)>,
-    /// A Pokémon Revival Blessing brought back in the slot it fainted in, while the end of
-    /// the turn runs before it switches back in: Showdown keeps it there with HP but with
-    /// `isActive` false, so it's named without its position, its ability and item do
-    /// nothing, and nothing changes its HP or stats (`revival.rs`).
-    pub inactive_in_slot: Option<PokemonId>,
+    /// The Pokémon Revival Blessing brought back in the slots they fainted in, while
+    /// something runs before they switch back in, such as the end of the turn: Showdown
+    /// keeps each there with HP but with `isActive` false, so it's named without its
+    /// position, its ability and item do nothing, and nothing changes its HP or stats
+    /// (`revival.rs`). Two at most, one on each side, when both sides revive at once
+    /// (`both_revivals.rs`).
+    pub inactive_in_slot: Vec<PokemonId>,
     /// The Pokémon that used Revival Blessing this turn and whose players passed on
     /// reviving anyone, by sides, one for each at most, as when both pass in one request
     /// (`both_revivals.rs`): Showdown's `switchFlag`, which a pass leaves on it, so its
@@ -160,7 +162,7 @@ impl<'a> Battle<'a> {
             weather_suppression_ending: None,
             awaiting_switch_in: false,
             charges_to_come: Vec::new(),
-            inactive_in_slot: None,
+            inactive_in_slot: Vec::new(),
             revival_passed: Vec::new(),
             nothing_queued: false,
             herb_checks: Vec::new(),
@@ -214,7 +216,7 @@ impl<'a> Battle<'a> {
             position: self
                 .state
                 .position(id)
-                .filter(|_| !self.fainted(id) && self.inactive_in_slot != Some(id)),
+                .filter(|_| !self.fainted(id) && !self.inactive_in_slot.contains(&id)),
         }
     }
 

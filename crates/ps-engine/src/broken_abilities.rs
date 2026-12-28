@@ -152,7 +152,7 @@ impl Battle<'_> {
     pub(crate) fn ability_handler_ignored(&self, holder: PokemonId, ability: AbilityId) -> bool {
         self.state.position(holder).is_none()
             || self.ability_suppressed(holder)
-            || self.inactive_in_slot == Some(holder)
+            || self.inactive_in_slot.contains(&holder)
             || (self.suppressing_ability(holder)
                 && self.ability_has(ability, AbilityFlag::Breakable))
     }

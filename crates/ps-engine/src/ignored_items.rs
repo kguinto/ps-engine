@@ -29,7 +29,7 @@ impl Battle<'_> {
     /// Showdown's `ignoringItem`, which is the same for Fling's check.
     pub(crate) fn ignoring_item(&self, holder: PokemonId) -> bool {
         self.state.position(holder).is_none()
-            || self.inactive_in_slot == Some(holder)
+            || self.inactive_in_slot.contains(&holder)
             || crate::moves::magicroom::on(self)
             || self.ability_works(holder, "klutz")
     }

@@ -10,17 +10,19 @@
 //! effects (`Update`), and then for a switch request: a player who passed is still
 //! marked, and is asked again alone, as after any action. A Pokémon revived where it
 //! fainted switches back in once the revivals are over, before the moves left, or after
-//! the end of the turn (`revival.rs`).
+//! the end of the turn (`revival.rs`). If both revive one there, Showdown queues their
+//! switches in the order of the revivals. Before a move left, which can only be one of
+//! theirs, since they fainted before moving, it sorts them ahead of it by the revived
+//! Pokémon's Speed, with a tie settled by `t<turn>:after-p2a:switch-order`; with no move
+//! left, they come after the end of the turn, in the order of the revivals.
 //!
 //! If both pass, no action runs, and both users stay marked (`Battle::revival_passed`),
 //! so both are asked again in one request after the next action, while their slots keep
 //! the mark (`RestOfTurn::reviving_too`), and answer it the same way.
 //!
-//! Not supported, each an `Unported` error:
-//! - both reviving a Pokémon that fainted in its slot this turn, which leaves two waiting
-//!   to switch back in, while `Battle::inactive_in_slot` holds one;
-//! - one reviving a Pokémon where it fainted while the other passes, so that the player
-//!   who passed is asked again while that Pokémon waits to switch back in.
+//! Not supported, an `Unported` error: one reviving a Pokémon where it fainted while the
+//! other passes, so that the player who passed is asked again while that Pokémon waits
+//! to switch back in, as described at the error.
 
 use std::borrow::Cow;
 
@@ -75,11 +77,14 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         .map(|&(_, id)| id)
         .filter(|&id| battle.state.position(id).is_some())
         .collect();
-    if in_slot.len() > 1 {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "two Pokémon revived with Revival Blessing at once where they fainted",
-        )));
-    }
+    // Not ported. Showdown's `runAction` checks for a switch request before it sorts its
+    // queue, so the player who passed is asked again with the revived Pokémon's
+    // `instaswitch` still at the end of the queue. Its pass runs no action and sorts
+    // nothing, so the next move in the queue runs first, with the revived Pokémon in its
+    // slot but not active, and only then is the switch sorted ahead of the moves left.
+    // With no move left, it comes after the end of the turn. A port needs that wait kept
+    // in the saved state across the request (`BattleState::off_field_in_slot` holds it
+    // only for a switch request), and the revived Pokémon kept inactive through a move.
     if passed.is_some() && !in_slot.is_empty() {
         return Err(StepError::Unported(Cow::Borrowed(
             "a revival passed on again while a Pokémon revived with Revival Blessing waits to switch back in",
@@ -97,14 +102,20 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         return turn::play_moves(battle, rest.queue.moves, false);
     }
     battle.revival_passed.clear();
-    let returning = in_slot.first().copied();
+    // Those revived where they fainted, in the order of their revivals, as Showdown
+    // queues their switches back in.
+    let returning: Vec<PokemonId> = revived
+        .iter()
+        .map(|&(_, id)| id)
+        .filter(|id| in_slot.contains(id))
+        .collect();
     for &(at, id) in &revived {
         revival::revive(battle, at, id);
         // A Pokémon revived where it fainted is in its slot but not active until it
         // switches back in.
-        battle.inactive_in_slot = returning;
+        battle.inactive_in_slot.clone_from(&returning);
         let ended = battle.after_action();
-        battle.inactive_in_slot = None;
+        battle.inactive_in_slot.clear();
         if ended? {
             return Ok(());
         }
@@ -116,10 +127,10 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             return Ok(());
         }
     }
-    match returning {
-        Some(id) => revival::come_back_then_play(battle, rest.queue, id),
-        None => turn::play_moves(battle, rest.queue.moves, true),
+    if returning.is_empty() {
+        return turn::play_moves(battle, rest.queue.moves, true);
     }
+    revival::come_back_then_play(battle, rest.queue, &returning)
 }
 
 /// The revivals in the order Showdown's queue sorts them: by their users' Speed, with a

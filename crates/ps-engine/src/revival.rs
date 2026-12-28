@@ -16,7 +16,10 @@
 //! A Pokémon that fainted on the field this turn is still there, and can be revived.
 //! Showdown then queues it to switch back in to its own place, ahead of the moves left,
 //! and sorts the queue before it does, as it does before any move. The switch is like
-//! any chosen one, Pursuit's chance included, with its effects on coming in.
+//! any chosen one, Pursuit's chance included, with its effects on coming in, and cancels
+//! the move it had left if it fainted before moving. Two revived at once, one on each
+//! side (`both_revivals.rs`), are sorted by their Speed, and their effects on coming in
+//! run together after both switches.
 //!
 //! With no move left in the turn, Showdown's queued switch comes after the end of the
 //! turn, which runs with the Pokémon in its place but not active: it's named without
@@ -51,9 +54,12 @@
 //! moved up still to come, as by a Round whose user's Emergency Exit made the request,
 //! the engine refuses the revival or the pass (`waiting_switch_in.rs`).
 
+use std::borrow::Cow;
+
 use crate::battle::Battle;
 use crate::conditions::At;
 use crate::send_out::{self, SwitchAction};
+use crate::speed::{self, Precedence, Ranked};
 use crate::state::{Progress, TurnQueue};
 use crate::switch_request::{self, Ending};
 use crate::{
@@ -154,10 +160,10 @@ fn go_on(
     // Showdown queues the switch of one revived where it fainted at the end of its
     // queue, so the switches still to come, and the effects of those that came in
     // before the revival, go first, with it in its slot but not active.
-    battle.inactive_in_slot = position.map(|_| revived);
+    battle.inactive_in_slot = position.map(|_| revived).into_iter().collect();
     let mut queue = queue;
     let stopped = switch_then_run_entering(battle, &mut entering, pending, &mut queue);
-    battle.inactive_in_slot = None;
+    battle.inactive_in_slot.clear();
     if stopped? {
         // Their effects asked for a switch, as Emergency Exit does after hazards. Its
         // switch back in waits for that request, with the Pokémon in its slot but off
@@ -171,7 +177,7 @@ fn go_on(
         return Ok(());
     }
     match position {
-        Some(_) => come_back_then_play(battle, queue, revived),
+        Some(_) => come_back_then_play(battle, queue, &[revived]),
         None => turn::play_moves(battle, queue.moves, true),
     }
 }
@@ -198,26 +204,27 @@ pub(crate) fn revive(battle: &mut Battle<'_>, at: Position, revived: PokemonId) 
     battle.remove_condition(At::Slot(at, "revivalblessing"));
 }
 
-/// Switches a Pokémon revived where it fainted back in, then plays the moves left in
-/// `queue`: before them, or after the end of the turn if none are left, as Showdown's
-/// `instaswitch` for it comes at the end of its queue.
+/// Switches the Pokémon revived where they fainted back in, given in the order of their
+/// revivals, then plays the moves left in `queue`: before them, or after the end of the
+/// turn if none are left, as Showdown's `instaswitch` for each comes at the end of its
+/// queue.
 pub(crate) fn come_back_then_play(
     battle: &mut Battle<'_>,
     queue: TurnQueue,
-    revived: PokemonId,
+    returning: &[PokemonId],
 ) -> Result<(), StepError> {
-    let position = battle
-        .state
-        .position(revived)
-        .expect("a Pokémon revived where it fainted is in its slot");
     if queue.moves.is_empty() {
-        return come_back_after_turn(battle, revived, position);
+        return come_back_after_turn(battle, returning);
     }
-    come_back(battle, &queue, revived, position)?;
+    come_back(battle, &queue, returning)?;
     if battle.state.ended() {
         return Ok(());
     }
-    turn::play_moves(battle, queue.moves, true)
+    // Showdown's `switchIn` cancels the actions of a Pokémon switching out, which here is
+    // the revived Pokémon itself, still in its slot: the move it had left when it fainted.
+    let mut moves = queue.moves;
+    moves.retain(|(action, _)| !returning.contains(&action.user));
+    turn::play_moves(battle, moves, true)
 }
 
 /// Goes on with the turn after its player passed on reviving anyone, keeping the user
@@ -304,48 +311,74 @@ fn run_entering(
     emergency_exit::after_switch_in(battle, &before, Some(queue.clone()), None)
 }
 
-/// Switches a Pokémon revived where it fainted back in, as Showdown's queued
-/// `instaswitch` for it, with moves still to come. The queue is sorted first, as before
-/// any move, though the switch goes first whatever the order.
+/// Switches the Pokémon revived where they fainted back in, as Showdown's queued
+/// `instaswitch` for each, with moves still to come. The queue is sorted first, as before
+/// any move: the switches go ahead of the moves, by the revived Pokémon's Speed, with a
+/// tie settled by the `switch-order` roll, named after the last revival's user. The
+/// moves left can only be those of the revived Pokémon, which fainted before moving, and
+/// each is canceled as it switches in.
 fn come_back(
     battle: &mut Battle<'_>,
     queue: &TurnQueue,
-    revived: PokemonId,
-    position: Position,
+    returning: &[PokemonId],
 ) -> Result<(), StepError> {
     battle.update_speed()?;
-    battle.count_moment(Question::SwitchOrder);
+    let name = battle.count_moment(Question::SwitchOrder);
     turn::order(battle, &queue.moves)?;
-    switch_back(battle, revived, position)
+    let returning = if returning.len() < 2 {
+        returning.to_vec()
+    } else {
+        let mut keyed = Vec::new();
+        for &id in returning {
+            let speed = speed::action_speed(battle, id)?;
+            let position = battle
+                .state
+                .position(id)
+                .expect("a Pokémon revived where it fainted is in its slot");
+            keyed.push(Ranked::new(Precedence::speed(speed), position));
+        }
+        battle
+            .speed_sort(keyed, name)?
+            .into_iter()
+            .filter_map(|position| battle.state.at(position))
+            .collect()
+    };
+    switch_back(battle, &returning)
 }
 
-/// Plays the end of the turn, then switches a Pokémon revived where it fainted back in,
-/// when no move is left in the turn. Showdown's `addChoice` puts the `instaswitch` at the
-/// end of its queue, after the turn's `residual` action, and nothing sorts the queue,
-/// which Showdown does only before a move. The end of the turn runs with the Pokémon
-/// still in its slot, but not active (`Battle::inactive_in_slot`). Showdown resolves
-/// faints after it, with a check for a win, as after any end of the turn, so a Pokémon
-/// that Perish Song's end knocks out faints before the switch, and a win ends the battle
-/// before it. A battle won there ends with the revived Pokémon in its slot but off the
-/// field (`BattleState::off_field_in_slot`). Since an `instaswitch` comes next, Showdown
+/// Plays the end of the turn, then switches the Pokémon revived where they fainted back
+/// in, in the order of their revivals, when no move is left in the turn. Showdown's
+/// `addChoice` puts each `instaswitch` at the end of its queue, after the turn's
+/// `residual` action, and nothing sorts the queue, which Showdown does only before a
+/// move. The end of the turn runs with them still in their slots, but not active
+/// (`Battle::inactive_in_slot`). Showdown resolves faints after it, with a check for a
+/// win, as after any end of the turn, so a Pokémon that Perish Song's end knocks out
+/// faints before the switch, and a win ends the battle before it. A battle won there
+/// ends with the revived Pokémon in its slot but off the field
+/// (`BattleState::off_field_in_slot`). Since an `instaswitch` comes next, Showdown
 /// checks for neither waiting effects nor Emergency Exit after the end of the turn.
-fn come_back_after_turn(
-    battle: &mut Battle<'_>,
-    revived: PokemonId,
-    position: Position,
-) -> Result<(), StepError> {
-    battle.inactive_in_slot = Some(revived);
+///
+/// # Errors
+///
+/// `Unported` for a battle won there with two waiting, which the state can't hold.
+fn come_back_after_turn(battle: &mut Battle<'_>, returning: &[PokemonId]) -> Result<(), StepError> {
+    battle.inactive_in_slot = returning.to_vec();
     let ended = end_of_turn::run(battle);
-    battle.inactive_in_slot = None;
+    battle.inactive_in_slot.clear();
     ended?;
     if !battle.state.ended() {
         battle.resolve_faints(true, true)?;
     }
     if battle.state.ended() {
-        battle.write_off_field_in_slot(revived);
-        return Ok(());
+        if let &[revived] = returning {
+            battle.write_off_field_in_slot(revived);
+            return Ok(());
+        }
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a battle won at the end of the turn while two Pokémon revived with Revival Blessing wait to switch back in",
+        )));
     }
-    switch_back(battle, revived, position)?;
+    switch_back(battle, returning)?;
     if battle.state.ended() {
         return Ok(());
     }
@@ -356,22 +389,36 @@ fn come_back_after_turn(
     next_turn::begin(battle)
 }
 
-/// The switch of a Pokémon revived where it fainted, back in to its own place, like any
-/// chosen one, Pursuit's chance included, with its effects on coming in.
-fn switch_back(
-    battle: &mut Battle<'_>,
-    revived: PokemonId,
-    position: Position,
-) -> Result<(), StepError> {
-    battle.moment = Moment::After(position);
-    // Pursuit's chance, then the check for waiting effects after it.
-    battle.check_waiting()?;
-    battle.leave_field(revived);
-    send_out::come_in(battle, revived, send_out::Entry::Switch)?;
-    if battle.after_action()? {
-        return Ok(());
+/// The switches of the Pokémon revived where they fainted, each back in to its own
+/// place, in the order given, like any chosen one, Pursuit's chance included. Showdown
+/// checks for waiting effects (`Update`) only after the last, since an `instaswitch`
+/// follows each of the others, then runs the effects of all of them on coming in
+/// together, as one `runSwitch`.
+fn switch_back(battle: &mut Battle<'_>, returning: &[PokemonId]) -> Result<(), StepError> {
+    for (i, &revived) in returning.iter().enumerate() {
+        let position = battle
+            .state
+            .position(revived)
+            .expect("a Pokémon revived where it fainted is in its slot");
+        battle.moment = Moment::After(position);
+        // Pursuit's chance, then the check for waiting effects after it.
+        battle.check_waiting()?;
+        battle.leave_field(revived);
+        // The others are still in their slots, not active, until their own switches.
+        battle.inactive_in_slot = returning[i + 1..].to_vec();
+        let came = send_out::come_in(battle, revived, send_out::Entry::Switch);
+        battle.inactive_in_slot.clear();
+        came?;
+        if i + 1 < returning.len() {
+            battle.resolve_faints(true, true)?;
+            if battle.state.ended() {
+                return Ok(());
+            }
+        } else if battle.after_action()? {
+            return Ok(());
+        }
     }
-    switch_in::run(battle, &[revived])?;
+    switch_in::run(battle, returning)?;
     battle.resolve_faints(true, true)?;
     Ok(())
 }
