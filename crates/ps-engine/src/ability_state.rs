@@ -37,6 +37,11 @@ pub struct AbilityState {
     /// busted forme: Disguise's `busted`.
     #[serde(default)]
     pub busted: bool,
+    /// Whether a hit of the move in use has met Disguise, so that its later hits are
+    /// neutral too: Champions' `neutral` before patch 2026.6.17. It stays after the move,
+    /// until the next move's first hit wipes it.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub neutral: bool,
     /// The berry Cud Chew will eat again: Showdown's `berry`.
     #[serde(default)]
     pub berry: Option<ItemId>,
@@ -69,6 +74,7 @@ impl AbilityState {
         counter: 0,
         fallen: 0,
         busted: false,
+        neutral: false,
         berry: None,
         copied: None,
         berserk_waiting: false,

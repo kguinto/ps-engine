@@ -5,6 +5,8 @@
 //! rounded down, and Showdown's turn count, which starts at 0 and wraps at 256. It fails,
 //! `-fail` with `[still]`, if the slot has one already. A Wish used when the count is 255
 //! never heals, which a hint says, as it says when such a stuck Wish makes another fail.
+//! Before patch 2026.9.9, Showdown's condition has no `onRestart`, so the second hint
+//! isn't there.
 //!
 //! The condition acts at step 4 of the end of the turn, ordered by the Speed of whoever
 //! is in the slot. Once the count has passed the one it kept, it's taken away and heals
@@ -21,10 +23,17 @@ use crate::conditions::{
     At, ConditionHooks, ConditionKind, ConditionResidual, SlotCondition, Wish,
 };
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, LineKind, MoveId, Position, StepError, Tag};
+use crate::{Arg, Effect, Handler, LineKind, MoveId, PatchId, Position, StepError, Tag};
 
 /// Showdown's turn count, in 8 bits, at which a Wish never heals.
 const STUCK: u16 = 255;
+
+/// The first patch whose Showdown gives the condition an `onRestart`, with its hint.
+const RESTART_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
@@ -36,6 +45,9 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let bearer = Bearer::Slot(slot);
         let side = battle.state.side(slot.side);
         if let Some(waiting) = side.slot_conditions(slot.slot).get::<Wish>().copied() {
+            if battle.state.patch() < RESTART_FROM {
+                return Ok(false);
+            }
             battle.trace_handler(effect(), bearer, Handler::Restart);
             if waiting.starting_turn == STUCK {
                 hint(

@@ -29,6 +29,7 @@ use crate::after_set_status::StatusSet;
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Status};
 use crate::id::status_condition;
+use crate::moves::banefulbunker;
 use crate::status_guards::Refusal;
 use crate::status_immunity::{self, ImmunityTo};
 use crate::trace::Bearer;
@@ -89,13 +90,15 @@ pub(crate) fn move_data(battle: &Battle<'_>, effect: Effect) -> Option<&'static 
 /// `effect.effectType === 'Move' && !effect.secondaries`, which decides whether some
 /// effects that stop a status say so. A side's condition named after the move that set
 /// it, as Toxic Spikes poisoning a Pokémon coming in, is a condition to Showdown, not a
-/// move. Showdown asks the move in use, so side effects added to it count, as Fling's
-/// from the item it throws.
+/// move, nor is Baneful Bunker's condition poisoning before patch 2026.9.9
+/// (`moves/banefulbunker.rs`). Showdown asks the move in use, so side effects added to it
+/// count, as Fling's from the item it throws.
 pub(crate) fn plain_move(battle: &Battle<'_>, effect: Effect) -> bool {
     let added = battle
         .active_move
         .is_some_and(|active| active.secondaries_added && effect == Effect::Move(active.id));
     !added
+        && !banefulbunker::poisons_as_condition(battle, effect)
         && move_data(battle, effect).is_some_and(|data| {
             data.secondary.is_none() && data.secondaries.is_none() && data.side_condition.is_none()
         })

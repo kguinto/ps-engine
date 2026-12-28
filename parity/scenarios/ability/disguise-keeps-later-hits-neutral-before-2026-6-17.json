@@ -1,0 +1,113 @@
+{
+  "about": "Before patch 2026.6.17, Disguise keeps a multi-hit move's later hits neutral once its first has broken the disguise: Pin Missile's hits after the first aren't resisted by the busted Mimikyu",
+  "expect": [
+    "|-activate|p1a: Mimikyu|ability: Disguise",
+    "|detailschange|p1a: Mimikyu|Mimikyu-Busted",
+    "|-damage|p1a: Mimikyu|87/100|[from] pokemon: Mimikyu-Busted\n|split|p1"
+  ],
+  "regulation": "M-A",
+  "patch": "2026.4.11",
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "mimikyu",
+          "gender": "M",
+          "shiny": false,
+          "ability": "disguise",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "heracross",
+          "gender": "M",
+          "shiny": false,
+          "ability": "swarm",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "pinmissile"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sylveon",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 1, move 1"
+    }
+  ]
+}

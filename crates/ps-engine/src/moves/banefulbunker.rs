@@ -10,14 +10,20 @@
 //! as it is, without a word, as the move names no status of its own. A move that gets
 //! through, or that doesn't make contact, isn't punished.
 //!
+//! Before patch 2026.9.9, Showdown names no cause, so it takes the condition itself, which
+//! isn't a move ([`poisons_as_condition`]): an effect that stops the poison and says so
+//! only for a move with no side effects, as Safeguard on the attacker's side, then says
+//! nothing.
+//!
 //! It also holds the state struct [`BanefulBunker`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::{MoveHooks, protect};
+use crate::battle::Battle;
 use crate::conditions::Volatile;
 use crate::effects::Hooks;
 use crate::try_hit::TryHit;
-use crate::{Arg, Effect, MoveId, StatusId};
+use crate::{Arg, Effect, MoveId, PatchId, StatusId};
 use serde::{Deserialize, Serialize};
 
 /// What the condition does at the moments the event runner runs: it stops a move with
@@ -40,6 +46,20 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     ..Hooks::NONE
 };
+
+/// The first patch whose Showdown names the move as the cause of the poison, rather than
+/// its condition.
+const MOVE_AS_CAUSE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
+
+/// Whether `effect` is Baneful Bunker poisoning as its condition, not as a move, as before
+/// patch 2026.9.9: Showdown's `this.effect` with no cause named.
+pub(crate) fn poisons_as_condition(battle: &Battle<'_>, effect: Effect) -> bool {
+    effect == Effect::Move(id()) && battle.state.patch() < MOVE_AS_CAUSE_FROM
+}
 
 fn id() -> MoveId {
     MoveId::new("banefulbunker").expect("Baneful Bunker is a move")
