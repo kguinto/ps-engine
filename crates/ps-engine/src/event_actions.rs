@@ -3,15 +3,16 @@
 //! `WhiteHerb` event at order 99 after every move while its holder is on the field
 //! (`effects/items/whiteherb.rs`).
 //!
-//! Order 99 puts them ahead of every move and switch still to come, with the exceptions
-//! below, and behind a switch a player chooses partway through the turn (order 3): so they run once the
-//! move's action is over, with its faints, its check for waiting effects and any
-//! switch request it ends with, and after the switch lines of the Pokémon that request
-//! brings in, but before their effects of coming in, whose `runSwitch` action (order
-//! 101) is queued behind them (`replacements.rs`). Each action is followed by its own
-//! check for waiting effects (`Update`), a moment named after the holder
-//! (`t1:after-p2a`), and the moves still to come are sorted again only after the last
-//! of them, at that moment, as Showdown sorts its queue only when a move is next.
+//! Order 99 puts them ahead of every move and switch still to come, but behind a
+//! switch a player chooses partway through the turn (order 3) and the two actions
+//! below that go ahead of them. So they run once the move's action is over, with its
+//! faints, its check for waiting effects and any switch request it ends with, and
+//! after the switch lines of the Pokémon that request brings in, but before their
+//! effects of coming in, whose `runSwitch` action (order 101) is queued behind them
+//! (`replacements.rs`). Each action is followed by its own check for waiting effects
+//! (`Update`), a moment named after the holder (`t1:after-p2a`), and the moves still
+//! to come are sorted again only after the last of them, at that moment, as Showdown
+//! sorts its queue only when a move is next.
 //!
 //! Showdown's `insertChoice` puts each new action among those already queued by the
 //! holder's Speed at that time, fastest first, without sorting them again. One tied
@@ -36,8 +37,8 @@
 //! the one move Showdown runs outside an action of its own, so in the engine every
 //! check is queued inside a move's action in `turn.rs`, and runs right after it or after
 //! what goes ahead of it (below). If one is still queued as another move starts, other
-//! than one moved up, or as the turn ends, the engine stops with an
-//! error naming it, rather than run it in the wrong place.
+//! than one moved up, or as the turn ends, the engine stops with an error naming it,
+//! rather than run it in the wrong place.
 //!
 //! Two actions go ahead of them: a move moved up to go next (order 3, as after After You
 //! or Instruct), and Counter's or Mirror Coat's action of its own after Encore changes a

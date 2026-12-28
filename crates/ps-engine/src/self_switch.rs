@@ -42,6 +42,7 @@ use crate::battle::Battle;
 use crate::conditions::commanding;
 use crate::state::TurnQueue;
 use crate::switch_request::{self, Ending};
+use crate::turn;
 use crate::use_move::MoveAction;
 use crate::{MoveId, PokemonId, Position, StepError};
 
@@ -151,11 +152,7 @@ pub(crate) fn stop(
         // A move moved up to go next would go before the checks and the effects of the
         // Pokémon coming in, as Showdown's queue is sorted after the switch, and the
         // engine runs both right after the switch lines (`replacements.rs`).
-        if !battle.herb_checks.is_empty()
-            && actions
-                .iter()
-                .any(|(action, _)| action.moved_up.is_some() && !action.quashed)
-        {
+        if !battle.herb_checks.is_empty() && turn::moved_up_to_come(actions) {
             return Err(StepError::Unported(Cow::Borrowed(
                 "White Herb's queued check waiting through a switch request behind a move moved up, before 2026.6.17",
             )));

@@ -120,7 +120,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
 
 /// Whether a move moved up to go next, as After You's target, is among `actions`: one
 /// Quash sent to the back has lost its place.
-fn moved_up_to_come(actions: &[(MoveAction, i8)]) -> bool {
+pub(crate) fn moved_up_to_come(actions: &[(MoveAction, i8)]) -> bool {
     actions
         .iter()
         .any(|(action, _)| action.moved_up.is_some() && !action.quashed)
