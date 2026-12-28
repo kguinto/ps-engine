@@ -3,7 +3,9 @@
   "subjects": [
     "move:revivalblessing"
   ],
-  "expect": [],
+  "expect": [
+    "|-heal|p2: Staraptor|50/100y|[from] move: Revival Blessing\n|split|p2\n|switch|p2b: Staraptor|Staraptor, L50, M|80/160\n|switch|p2b: Staraptor|Staraptor, L50, M|50/100y\n|split|p1\n|switch|p1b: Pincurchin|Pincurchin, L50, M|61/123\n|switch|p1b: Pincurchin|Pincurchin, L50, M|49/100\n|\n|upkeep\n|turn|3"
+  ],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

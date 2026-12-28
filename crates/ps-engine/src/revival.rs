@@ -30,7 +30,8 @@
 //! its slot but off the field, as Showdown leaves it (`BattleState::off_field_in_slot`).
 //! It waits there too when the effects of a foe that came in before the revival ask for
 //! a switch, as Emergency Exit after Stealth Rock, until that request's switches and
-//! their effects are over (`replacements.rs`).
+//! their effects are over (`replacements.rs`), and while a foe who passed is asked again
+//! whom to revive, until its answer (`both_revivals.rs`).
 //!
 //! The side can pass instead only when it has no one on the bench to bring in, as in any
 //! switch request. Showdown's `pass` is no action: the user keeps its `switchFlag`, and
@@ -64,8 +65,8 @@ use crate::state::{Progress, TurnQueue};
 use crate::switch_request::{self, Ending};
 use crate::{
     Arg, Choices, Effect, LineKind, Moment, MoveId, PokemonId, Position, Question, StepError,
-    emergency_exit, end_of_turn, next_turn, replacements, revival_choice, self_switch, switch_in,
-    turn, waiting_switch_in,
+    both_revivals, emergency_exit, end_of_turn, next_turn, replacements, revival_choice,
+    self_switch, switch_in, turn, waiting_switch_in,
 };
 
 /// Whether the turn is waiting for whom to revive with Revival Blessing, and for nothing
@@ -93,9 +94,21 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             side.foe()
         )));
     }
-    let revived = revival_choice::read(battle, rest.after, choices.side(side))?;
+    // A foe's Pokémon revived where it fainted, waiting in its slot off the field to
+    // switch back in, after the foe revived it while this player passed
+    // (`both_revivals.rs`). It's in its slot but not active through this step until it
+    // switches back in. Taken without a `Change`: an error ends the step, and its state
+    // isn't used after.
+    let waiting = battle.state.off_field_in_slot.take();
+    battle.inactive_in_slot = waiting.into_iter().collect();
+    let read = revival_choice::read(battle, rest.after, choices.side(side));
+    battle.inactive_in_slot.clear();
+    let revived = read?;
     battle.state.rest_of_turn = None;
     battle.update_speed()?;
+    if let Some(waiting) = waiting {
+        return both_revivals::asked_again(battle, rest.after, rest.queue, revived, waiting);
+    }
     battle.add(LineKind::Spacer, Vec::new());
     go_on(
         battle,
@@ -323,6 +336,10 @@ fn come_back(
     returning: &[PokemonId],
 ) -> Result<(), StepError> {
     battle.update_speed()?;
+    // Counted even for one revival, which has no tie: the harness counts each question
+    // whose actions are in the queue every time Showdown sorts it, tie or not
+    // (`parity/harness/src/queue-ties.ts`), and the switch back in is in the queue here,
+    // so a later `switch-order` at this moment is numbered as the harness numbers it.
     let name = battle.count_moment(Question::SwitchOrder);
     turn::order(battle, &queue.moves)?;
     let returning = if returning.len() < 2 {
@@ -360,7 +377,8 @@ fn come_back(
 ///
 /// # Errors
 ///
-/// `Unported` for a battle won there with two waiting, which the state can't hold.
+/// `Unported` for a battle won there with two waiting, which the state can't hold, and
+/// which can't happen.
 fn come_back_after_turn(battle: &mut Battle<'_>, returning: &[PokemonId]) -> Result<(), StepError> {
     battle.inactive_in_slot = returning.to_vec();
     let ended = end_of_turn::run(battle);
@@ -374,6 +392,11 @@ fn come_back_after_turn(battle: &mut Battle<'_>, returning: &[PokemonId]) -> Res
             battle.write_off_field_in_slot(revived);
             return Ok(());
         }
+        // Can't happen: two wait only when both sides revived one, and a revived Pokémon
+        // keeps its HP until it's back in, since Showdown's damage refuses a Pokémon that
+        // isn't active, and fainting cleared the volatiles, such as Perish Song, that
+        // could knock it out directly. So each side still has a Pokémon left, and nobody
+        // wins at that end of the turn.
         return Err(StepError::Unported(Cow::Borrowed(
             "a battle won at the end of the turn while two Pokémon revived with Revival Blessing wait to switch back in",
         )));
