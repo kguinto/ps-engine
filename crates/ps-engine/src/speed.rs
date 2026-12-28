@@ -35,7 +35,7 @@ use crate::effects::Hooks;
 use crate::event_runner;
 use crate::{BoostStat, Handler, PokemonId, StepError};
 
-pub(crate) use crate::speed_sort::{Precedence, Ranked, has_tie};
+pub(crate) use crate::speed_sort::{Precedence, Ranked};
 
 /// Showdown's highest Speed.
 const MOST: u32 = 10_000;
