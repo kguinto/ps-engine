@@ -29,9 +29,11 @@
 //! others leave after the same action, as after a foe's U-turn, the request asks for
 //! that revival together with their switches (`RestOfTurn::reviving`), and
 //! `replacements.rs` plays both. After a foe's own Revival Blessing, it asks both
-//! sides whom to revive (`both_revivals.rs`). Not supported: asking for it together
-//! with the partner's revival, or with the user moved off its slot, as by Ally Switch,
-//! where Showdown throws.
+//! sides whom to revive (`both_revivals.rs`), and if both pass, both are asked again,
+//! alone, after each action that follows (`RestOfTurn::reviving_too`). Not supported:
+//! asking for it together with the partner's revival, both passed revivals together
+//! with switches, or with the user moved off its slot, as by Ally Switch, where
+//! Showdown throws.
 
 use std::borrow::Cow;
 
@@ -89,15 +91,21 @@ pub(crate) fn ask(
         return Ok(false);
     }
     // A revival passed on is asked for again, alone or together with the others' switches.
-    let reviver = battle
-        .revival_passed
-        .and_then(|user| leaving.iter().find(|&&(_, pokemon, _)| pokemon == user))
-        .map(|&(position, _, _)| position);
+    let revivers: Vec<Position> = leaving
+        .iter()
+        .filter(|&&(_, pokemon, _)| battle.revival_passed.contains(&pokemon))
+        .map(|&(position, _, _)| position)
+        .collect();
     let others: Vec<_> = leaving
         .iter()
         .copied()
-        .filter(|&(position, _, _)| Some(position) != reviver)
+        .filter(|&(position, _, _)| !revivers.contains(&position))
         .collect();
+    if let &[reviving, reviving_too] = revivers.as_slice() {
+        both_passed(battle, reviving, reviving_too, &others, ending, queue)?;
+        return Ok(true);
+    }
+    let reviver = revivers.first().copied();
     if reviver.is_some() && !others.is_empty() {
         // Can't happen. Showdown marks fainted Pokémon to be replaced (`checkFainted`)
         // only once its queue is empty, so after the turn's `residual` action, which
@@ -127,11 +135,7 @@ pub(crate) fn ask(
     }
     let mut slots = fainted.unwrap_or_default();
     for &(position, pokemon, _) in &leaving {
-        let slot = match position.slot {
-            Slot::A => 0,
-            Slot::B => 1,
-        };
-        slots[pokemon.side.index()][slot] = true;
+        slots[pokemon.side.index()][slot_index(position.slot)] = true;
     }
     let (after, cause) = match ending {
         // Asked again for a revival passed on, alone, as after Revival Blessing's own
@@ -160,6 +164,7 @@ pub(crate) fn ask(
         cause,
         entering: Vec::new(),
         reviving: reviver.filter(|_| !others.is_empty()),
+        reviving_too: None,
         switching: Vec::new(),
         revived: None,
     });
@@ -175,9 +180,23 @@ pub(crate) fn ask(
 ///
 /// If the user has moved off its marked slot, where Showdown throws.
 fn passed_revival(battle: &mut Battle<'_>) -> Result<(), StepError> {
-    let Some(user) = battle.revival_passed else {
-        return Ok(());
-    };
+    let passed = std::mem::take(&mut battle.revival_passed);
+    for user in passed {
+        if still_marked(battle, user)? {
+            battle.mark_switching_out(user, Some(revival_blessing()));
+            battle.revival_passed.push(user);
+        }
+    }
+    Ok(())
+}
+
+/// Whether a Pokémon whose player passed on Revival Blessing is on the field with HP,
+/// and its slot keeps the mark the move put there.
+///
+/// # Errors
+///
+/// If the user has moved off its marked slot, where Showdown throws.
+fn still_marked(battle: &Battle<'_>, user: PokemonId) -> Result<bool, StepError> {
     let marked = |position: Position| {
         battle
             .state
@@ -191,8 +210,7 @@ fn passed_revival(battle: &mut Battle<'_>) -> Result<(), StepError> {
         .position(user)
         .filter(|_| battle.state.pokemon(user).hp() > 0);
     if on_field.is_some_and(marked) {
-        battle.mark_switching_out(user, Some(revival_blessing()));
-        return Ok(());
+        return Ok(true);
     }
     let moved = on_field.is_some()
         && battle
@@ -213,8 +231,64 @@ fn passed_revival(battle: &mut Battle<'_>) -> Result<(), StepError> {
             "a Pokémon that passed on Revival Blessing moved off its slot, where Showdown throws",
         )));
     }
-    battle.revival_passed = None;
+    Ok(false)
+}
+
+/// Asks again, alone, both players who passed on Revival Blessing in one request
+/// (`both_revivals.rs`), at `reviving` and `reviving_too`, as Showdown's `runAction`
+/// finds both users still marked after `ending`'s action.
+///
+/// # Errors
+///
+/// If others leave after the same action too, which isn't supported.
+fn both_passed(
+    battle: &mut Battle<'_>,
+    reviving: Position,
+    reviving_too: Position,
+    others: &[(Position, PokemonId, Option<MoveId>)],
+    ending: Ending,
+    queue: Option<TurnQueue>,
+) -> Result<(), StepError> {
+    if !others.is_empty() {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "both players who passed on Revival Blessing asked again together with switches",
+        )));
+    }
+    let after = match ending {
+        Ending::Move(after) | Ending::SwitchIn(after) => after,
+        // Can't happen: the end of the turn takes the marks off before anyone is asked
+        // after it (`turn.rs`).
+        Ending::Turn => {
+            return Err(StepError::Unported(Cow::Borrowed(
+                "both players who passed on Revival Blessing asked again after the end of the turn",
+            )));
+        }
+    };
+    let mut slots = [[false; 2]; 2];
+    for at in [reviving, reviving_too] {
+        slots[at.side.index()][slot_index(at.slot)] = true;
+    }
+    battle.state.progress = Progress::Switch(slots);
+    battle.state.rest_of_turn = Some(RestOfTurn {
+        turn_ended: queue.is_none(),
+        queue: queue.unwrap_or_default(),
+        after,
+        cause: SwitchCause::Action,
+        entering: Vec::new(),
+        reviving: Some(reviving),
+        reviving_too: Some(reviving_too),
+        switching: Vec::new(),
+        revived: None,
+    });
     Ok(())
+}
+
+/// The index of a slot in a request's slots.
+const fn slot_index(slot: Slot) -> usize {
+    match slot {
+        Slot::A => 0,
+        Slot::B => 1,
+    }
 }
 
 /// The Pokémon marked to switch out that will: those still on the field with HP and,

@@ -1,6 +1,7 @@
 //! Revival Blessing asked of both sides in one request, after a player who passed on
 //! it is asked again with the foe's own: the cases the engine doesn't support yet, each
-//! refused with a named `Unported` error.
+//! refused with a named `Unported` error, and both players passing, asked again
+//! together in a request that's saved and loaded.
 //!
 //! Red's fast Pawmot uses Revival Blessing first with no one on the bench, so Red passes,
 //! and is asked again after each action, until Blue's slower Pawmot uses its own. The
@@ -167,13 +168,39 @@ fn snorlax() -> (PokemonSet, SlotChoice) {
 }
 
 #[test]
-fn both_players_passing_at_once_is_not_supported() {
+fn both_players_passing_are_asked_again_together() {
     // Blue's Glimmora fainted on the first turn, so Blue has no one to bring in either,
-    // and can pass.
+    // and can pass. Red's Snorlax, the slowest, moves next, after which both are asked
+    // again, in one request that survives saving and loading.
     let state = both_asked(snorlax(), true);
-    assert_eq!(
-        unported(&state, SlotChoice::Pass, SlotChoice::Pass),
-        "both players passing on Revival Blessing at once"
+    let state = play(
+        &state,
+        Some(slots(&[SlotChoice::Pass])),
+        Some(slots(&[SlotChoice::Pass])),
+    );
+    let Phase::Awaiting(requests) = state.phase() else {
+        panic!("the battle goes on");
+    };
+    assert!(
+        matches!(
+            (&requests.p1, &requests.p2),
+            (Request::Switch { .. }, Request::Switch { .. })
+        ),
+        "both are asked whom to revive: {requests:?}"
+    );
+    let saved = serde_json::to_string(&state).unwrap();
+    let loaded: BattleState = serde_json::from_str(&saved).unwrap();
+    assert_eq!(loaded, state);
+    // Both revive their Glimmora, Red's faster Pawmot first, and the turn ends.
+    let next = play(
+        &loaded,
+        Some(slots(&[SlotChoice::Switch(2)])),
+        Some(slots(&[SlotChoice::Switch(2)])),
+    );
+    assert!(
+        matches!(next.phase(), Phase::Awaiting(requests) if matches!(requests.p1, Request::Move { .. })),
+        "the next turn starts: {:?}",
+        next.phase()
     );
 }
 

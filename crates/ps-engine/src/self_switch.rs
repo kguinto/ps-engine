@@ -129,7 +129,7 @@ pub(crate) fn stop(
     // and no Pokémon in regulation M-A, the one played then, has Revival Blessing, nor
     // can Copycat, the one move of M-A's that calls another's, copy it there.
     if !white_herb_checks.is_empty()
-        && (battle.revival_passed.is_some()
+        && (!battle.revival_passed.is_empty()
             || battle
                 .switching_out
                 .iter()

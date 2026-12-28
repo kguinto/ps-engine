@@ -119,7 +119,7 @@ pub(crate) fn after_switches(
     revived: Option<PokemonId>,
 ) -> Result<(), StepError> {
     if revived.is_none() {
-        battle.revival_passed = battle.state.at(at);
+        battle.revival_passed = battle.state.at(at).into_iter().collect();
         if switch_request::ask(battle, None, Ending::Move(at), Some(queue.clone()))? {
             let rest = battle.state.rest_of_turn.as_mut().expect("it asked");
             rest.entering = entering;
@@ -148,7 +148,7 @@ fn go_on(
     let Some(revived) = revived else {
         return pass(battle, at, queue, entering, pending);
     };
-    battle.revival_passed = None;
+    battle.revival_passed.clear();
     revive(battle, at, revived);
     let position = battle.state.position(revived);
     // Showdown queues the switch of one revived where it fainted at the end of its
@@ -242,7 +242,7 @@ fn pass(
         replacements::cancel_actions(&mut queue, pending);
         return after_switches(battle, at, queue, entering, Vec::new(), None);
     }
-    battle.revival_passed = battle.state.at(at);
+    battle.revival_passed = battle.state.at(at).into_iter().collect();
     if entering.is_empty() {
         return turn::play_moves(battle, queue.moves, false);
     }
