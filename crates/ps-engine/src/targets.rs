@@ -53,6 +53,17 @@
 //! its user's own position fails, as Showdown's `getTarget` aims it at nobody, unless it
 //! lands in a later turn, which is then aimed at its user.
 //!
+//! A move aimed at random, as Outrage is, picks a foe each time it's used, the roll
+//! `t1:p1a:outrage:target`, unless it keeps its target, as it does for a user with
+//! Stalwart, which Showdown's `getTarget` asks for by name before anything changes the
+//! move. Then a locked move strikes the Pokémon now where it was aimed last, if it can be
+//! aimed at, even one that replaced a foe that fainted, and a move chosen afresh picks a
+//! foe once it's sure to be used ([`aimed_late`]).
+//!
+//! A move's own `onModifyMove` can make it a move aimed at random, as Curse's does for a
+//! Ghost type aimed at its partner. Showdown then picks a foe for it in `useMoveInner`,
+//! after the checks that can stop it ([`aim_again_at_random`]).
+//!
 //! A move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed as
 //! `scripted_target.rs` says.
 //!
@@ -159,7 +170,9 @@ pub(crate) fn aimed_late(
     match moves::target_type(battle.patch, battle.state.pokemon(user), id) {
         MoveTarget::Scripted => true,
         MoveTarget::Normal | MoveTarget::Any | MoveTarget::AdjacentFoe => chosen.is_none(),
-        MoveTarget::RandomNormal => chosen.is_none() && swap_position::keeps_target(battle, user, id),
+        MoveTarget::RandomNormal => {
+            chosen.is_none() && swap_position::keeps_target(battle, user, id)
+        }
         _ => false,
     }
 }
@@ -222,7 +235,8 @@ fn aim_as(
     if kind == MoveTarget::Allies {
         return Ok(allies(battle, user));
     }
-    let roll = |battle: &Battle<'_>, question| roll_name(battle, position, id, occurrence, question);
+    let roll =
+        |battle: &Battle<'_>, question| roll_name(battle, position, id, occurrence, question);
     // Showdown aims a move at the foes' side at a foe picked as for a spread move, which
     // the `move` line names, and sets it on that foe's side.
     if kind == MoveTarget::FoeSide {

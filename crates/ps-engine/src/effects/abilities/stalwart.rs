@@ -11,7 +11,8 @@
 //!
 //! Showdown's `getTarget` also asks for the ability by name, before the move is changed:
 //! a move aimed at a Pokémon that has since swapped places, as by Ally Switch, follows
-//! it (`swap_position.rs`).
+//! it (`swap_position.rs`), and a move aimed at random, as Outrage is, keeps the
+//! Pokémon it was aimed at, with no pick, if it can still be aimed at (`targets.rs`).
 
 use crate::effects::Hooks;
 use crate::modify_move::ModifyMove;
