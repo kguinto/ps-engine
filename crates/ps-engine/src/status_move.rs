@@ -110,6 +110,7 @@ pub(crate) fn run(
         occurrence,
         earlier_damage: 0,
         smart: false,
+        effectiveness: None,
     };
     // Showdown's `TryPrimaryHit`, target by target, where a substitute makes the move
     // fail at its holder.

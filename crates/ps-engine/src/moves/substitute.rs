@@ -234,7 +234,7 @@ fn take_hit(
             "a move whose target behind a substitute has become immune to it",
         )));
     }
-    let (damage, _) = damage::damage(battle, hit)?;
+    let damage = damage::damage(battle, hit)?.amount;
     let taken = take(battle, hit.target, damage, data.ohko.is_some());
     if drain_and_recoil::taken_from_substitute(battle, usable) {
         drain_and_recoil::recoil(battle, hit.user, usable, taken, false)?;
