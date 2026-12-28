@@ -12,7 +12,8 @@
 //! a status Synchronize passes on.
 //!
 //! A foe's move that `infiltrates`, as its user's Infiltrator makes it, gets through it
-//! (`effects/abilities/infiltrator.rs`).
+//! (`effects/abilities/infiltrator.rs`), but only with what the move itself starts, not
+//! with what something else starts during it, such as Baneful Bunker's poison.
 
 use super::MoveHooks;
 use crate::Visibility;
@@ -51,11 +52,16 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 
 /// Whether Safeguard on the target's side would stop what's starting: anything someone
 /// else starts, unless it's a foe's move that `infiltrates`.
+///
+/// Showdown asks the effect that starts it, not the move in use, so only the move in use
+/// itself gets through: Baneful Bunker's poison on an attacker with Infiltrator is
+/// stopped, as is a status from an ability, such as Flame Body's, which isn't a move.
 fn stops(battle: &Battle<'_>, attempt: &Attempt) -> bool {
     let (target, source) = (attempt.target, attempt.source);
     let side = battle.state.side(target.side).conditions();
-    let infiltrates = matches!(attempt.effect, Effect::Move(_))
-        && battle.move_infiltrates()
+    let infiltrates = battle
+        .active_move
+        .is_some_and(|active| active.infiltrates && attempt.effect == Effect::Move(active.id))
         && source.side != target.side;
     side.get::<Safeguard>().is_some() && source != target && !infiltrates
 }
