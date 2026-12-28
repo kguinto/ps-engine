@@ -1,10 +1,12 @@
 //! The effects of a Pokémon that came in partway through the turn, waiting behind a move
 //! moved up: what the engine refuses while they wait.
 //!
-//! In each, Red's Jolteon uses Round on Blue's Milotic, which moves Red's slower Round
+//! In most, Red's Jolteon uses Round on Blue's Milotic, which moves Red's slower Round
 //! up, and Milotic's Eject Button asks Blue for a switch. The Pokémon Blue brings in
-//! waits for its effects until the Round moved up has gone. Whether the engine does the
-//! rest as Showdown does is checked against recordings of Showdown, in `parity/`.
+//! waits for its effects until the Round moved up has gone. In the last, Emergency Exit
+//! asks for the switch, after Round, and Red revives a Pokémon with Revival Blessing in
+//! the same request. Whether the engine does the rest as Showdown does is checked
+//! against recordings of Showdown, in `parity/`.
 
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, Gender, ItemId, MoveId, NatureId, PlayerSpec,
@@ -171,4 +173,95 @@ fn commander_on_the_field_while_they_wait_is_unported() {
         set("tatsugiri", "commander", None, &["dragonpulse"]),
     );
     assert_eq!(error, unported("a Pokémon with Commander on the field"));
+}
+
+/// Plays the steps in `choices`, each with Red's and Blue's choices, and gives the
+/// result of the last.
+fn play(mut state: BattleState, choices: &[[Option<Vec<SlotChoice>>; 2]]) -> Result<(), StepError> {
+    let (last, before) = choices.split_last().expect("a step to play");
+    let side = |slots: &Option<Vec<SlotChoice>>| slots.clone().map(SideChoice::Slots);
+    for [p1, p2] in before {
+        let choices = Choices {
+            p1: side(p1),
+            p2: side(p2),
+        };
+        state = step(&state, &choices, Rolls::likeliest()).unwrap().state;
+    }
+    let [p1, p2] = last;
+    let choices = Choices {
+        p1: side(p1),
+        p2: side(p2),
+    };
+    step(&state, &choices, Rolls::likeliest())
+        .map(|_| ())
+        .map_err(|stopped| stopped.error)
+}
+
+#[test]
+fn a_revival_with_revival_blessing_before_them_is_unported() {
+    // Red's Pawmot halves Golisopod's HP with Super Fang, and Cofagrigus faints from
+    // Memento, staying in its slot. Next turn Pawmot uses Revival Blessing and Red passes.
+    // Golisopod's Round moves Snorlax's up, and its Life Orb takes it to half HP, so
+    // Emergency Exit asks Blue for a switch, and Red is asked again whom to revive. In
+    // Showdown, Gyarados comes in, Cofagrigus revives, Snorlax's Round goes before
+    // Cofagrigus, the slower, switches back in, and only then does Intimidate act.
+    let pawmot = PokemonSet {
+        nature: NatureId::new("brave").unwrap(),
+        ..set(
+            "pawmot",
+            "voltabsorb",
+            None,
+            &["revivalblessing", "superfang"],
+        )
+    };
+    let cofagrigus = PokemonSet {
+        nature: NatureId::new("brave").unwrap(),
+        ..set("cofagrigus", "mummy", None, &["memento", "protect"])
+    };
+    let mut golisopod = set(
+        "golisopod",
+        "emergencyexit",
+        Some("lifeorb"),
+        &["round", "swordsdance"],
+    );
+    // 151 HP, so that Super Fang leaves it above half.
+    golisopod.stat_points.hp = 1;
+    let state = started(
+        vec![pawmot, cofagrigus],
+        vec![
+            golisopod,
+            set("snorlax", "thickfat", None, &["round", "amnesia"]),
+            gyarados(None),
+        ],
+    );
+    let moves = |first: SlotChoice, second: SlotChoice| Some(vec![first, second]);
+    let index = |index: u8, target: Option<Position>| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let result = play(
+        state,
+        &[
+            [
+                moves(index(1, Some(Position::P2A)), index(0, Some(Position::P2A))),
+                moves(index(1, None), index(1, None)),
+            ],
+            [
+                moves(index(0, None), SlotChoice::Pass),
+                moves(index(0, Some(Position::P1A)), index(0, Some(Position::P1A))),
+            ],
+            [Some(vec![SlotChoice::Pass]), None],
+            [
+                Some(vec![SlotChoice::Switch(1)]),
+                Some(vec![SlotChoice::Switch(2)]),
+            ],
+        ],
+    );
+    assert_eq!(
+        result,
+        Err(unported(
+            "a revival by Revival Blessing, or a pass on it, before them"
+        ))
+    );
 }

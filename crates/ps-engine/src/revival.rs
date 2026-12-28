@@ -47,7 +47,9 @@
 //! after them. A revival chosen with the switches waits, if the foe passed for a slot
 //! while a Pokémon with HP left another, until the foe has been asked again for that
 //! slot and its switch is made (`RestOfTurn::revived`). Asked again after the foe's own
-//! Revival Blessing, both sides choose in one request (`both_revivals.rs`).
+//! Revival Blessing, both sides choose in one request (`both_revivals.rs`). With a move
+//! moved up still to come, as by a Round whose user's Emergency Exit made the request,
+//! the engine refuses the revival or the pass (`waiting_switch_in.rs`).
 
 use crate::battle::Battle;
 use crate::conditions::At;
@@ -57,7 +59,7 @@ use crate::switch_request::{self, Ending};
 use crate::{
     Arg, Choices, Effect, LineKind, Moment, MoveId, PokemonId, Position, Question, StepError,
     emergency_exit, end_of_turn, next_turn, replacements, revival_choice, self_switch, switch_in,
-    turn,
+    turn, waiting_switch_in,
 };
 
 /// Whether the turn is waiting for whom to revive with Revival Blessing, and for nothing
@@ -139,6 +141,10 @@ fn go_on(
     pending: &[(SwitchAction, Option<MoveId>)],
     revived: Option<PokemonId>,
 ) -> Result<(), StepError> {
+    // A move moved up by the action that asked for the switch would go before the
+    // effects of those coming in, and Showdown sorts a Pokémon revived where it fainted
+    // against it (`waiting_switch_in.rs`).
+    waiting_switch_in::no_revival(&queue)?;
     let Some(revived) = revived else {
         return pass(battle, at, queue, entering, pending);
     };
