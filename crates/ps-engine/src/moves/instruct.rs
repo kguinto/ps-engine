@@ -13,7 +13,8 @@
 //! adds an action for the target to use that move, aimed where it was last aimed
 //! (`last_move.rs`), at the front of the turn's queue (`prioritized.rs`). The action is
 //! made as Showdown's `resolveAction` makes one as choices are made, so it gets its own
-//! fraction of priority, which may roll Quick Claw (`move_priority.rs`). It's then used as
+//! fraction of priority, which may roll Quick Claw (`move_priority.rs`), and notes the
+//! Pokémon it's aimed at now as its original target (`use_move.rs`). It's then used as
 //! a chosen move is, from nothing (`use_move.rs`): it counts as a move action, takes PP,
 //! and can be stopped before it's used. A target that hadn't moved yet still has its own
 //! move to come. Its rolls are named as another use of the move in the turn:
@@ -63,7 +64,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             mega: false,
             moved_up: None,
             quashed: false,
-            original_target: None,
+            original_target: aimed.and_then(|at| battle.state.at(at)),
         };
         battle.move_up_new(action, fraction);
         Ok(true)
