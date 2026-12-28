@@ -65,6 +65,8 @@ export interface Pokemon {
   moveSlots: { id: string; pp: number; maxpp: number; disabled: boolean | string }[];
   set: object;
   getSlot(): string;
+  /** Whoever is at a position given relative to this Pokémon, as an action's `targetLoc`. */
+  getAtLoc(targetLoc: number): Pokemon | undefined;
 }
 
 /** What a request offers for one Pokémon on the field. */
