@@ -39,9 +39,16 @@ pub(crate) fn aimed(
         }
         Some(at) if moves::valid_target(kind, position, at) => battle.state.at(at),
         Some(_) => None,
-        // In doubles, only the automatic choice leaves a move without a target. Showdown
-        // aims it at random as the choice is made, and again here if that one has
-        // fainted: picking once, here, gives the same result (`turn_choice.rs`).
+        // A move left without a target whose action noted the foes it could be picked
+        // from (`MoveAction::picked_from`) is aimed at its first pick instead
+        // (`first_pick.rs`), so this is reached only with no foes noted: a move used
+        // from inside another, as Sleep Talk's, which Showdown aims once, with
+        // `getRandomTarget` in `useMove`; one aimed at its user or a partner, such as
+        // Acupressure, or Helping Hand with its partner fainted as the choice was made,
+        // which `getRandomTarget` aims at its user or among partners alone, both then
+        // and now, so its earlier pick can't differ; or one whose user had no foe to
+        // pick from as the choice was made, which Showdown aimed at the fainted foe on
+        // the left with no roll, so the pick it makes again now is the only roll.
         None if battle.state.game_type() == GameType::Doubles => None,
         None => {
             return random_target(battle, user, kind, name)
