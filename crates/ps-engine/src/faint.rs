@@ -39,6 +39,8 @@
 //! Pokémon on the field to be replaced, and its status becomes `fnt`
 //! (`replacements.rs` brings the new ones in). A side with no one left to bring in
 //! carries on with the slot empty in all but name: the fainted Pokémon stays there.
+//! Before patch 2026.9.9, Showdown's `checkFainted` gave that side's fainted Pokémon the
+//! status `fnt` too, though none is replaced.
 
 use std::ops::ControlFlow;
 
@@ -46,7 +48,17 @@ use crate::battle::Battle;
 use crate::event_runner;
 use crate::moves::Usable;
 use crate::state::{MOST_ACTIVE_PER_SIDE, Progress};
-use crate::{Arg, BattleResult, Handler, LineKind, PokemonId, Position, SideId, StepError};
+use crate::{
+    Arg, BattleResult, Handler, LineKind, PatchId, PokemonId, Position, SideId, StepError,
+};
+
+/// The first patch whose Showdown marks the fainted only on a side that has someone to
+/// bring in.
+const MARKED_ONLY_IF_REPLACED_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 /// What an effect does as its holder's ally faints: Showdown's `onAllyFaint`, called with
 /// the holder and the Pokémon that fainted.
@@ -295,11 +307,13 @@ impl Battle<'_> {
     }
 
     /// Showdown's `checkFainted`: marks the fainted Pokémon on the field of each side that
-    /// has someone to bring in, and gives the slots that have to be replaced, if any.
+    /// has someone to bring in (of every side, before patch 2026.9.9), and gives the
+    /// slots that have to be replaced, if any.
     pub(crate) fn mark_for_replacement(&mut self) -> Option<[[bool; 2]; 2]> {
         let mut slots = [[false; MOST_ACTIVE_PER_SIDE]; 2];
         for side in SideId::ALL {
-            if !self.can_bring_in(side) {
+            let replaced = self.can_bring_in(side);
+            if !replaced && self.state.patch() >= MARKED_ONLY_IF_REPLACED_FROM {
                 continue;
             }
             for (i, &slot) in self.state.slots().iter().enumerate() {
@@ -308,7 +322,7 @@ impl Battle<'_> {
                 };
                 if self.fainted(id) {
                     self.write_marked_fainted(id, true);
-                    slots[side.index()][i] = true;
+                    slots[side.index()][i] = replaced;
                 }
             }
         }
