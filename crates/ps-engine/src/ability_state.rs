@@ -55,8 +55,8 @@ pub struct AbilityState {
     #[serde(default)]
     pub changed_type: bool,
     /// Who Illusion disguises its holder as, while it does: Showdown's `illusion`, which
-    /// it keeps on the Pokémon, but which lasts no longer than the ability's state
-    /// (`illusion.rs`).
+    /// it keeps on the Pokémon, but which lasts no longer than the ability's state, except
+    /// off the field before patch 2026.12.2 (`illusion.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub illusion: Option<PokemonId>,
 }

@@ -218,10 +218,13 @@ impl Battle<'_> {
 
     /// Takes a Pokémon off the field, as Showdown's `clearVolatile`: first the conditions
     /// linked to it end, on it and on the others they link it to (`trapped.rs`), then it
-    /// loses the rest of what lasts only while it's on the field (`Pokemon::leave_field`).
+    /// loses the rest of what lasts only while it's on the field (`Pokemon::leave_field`),
+    /// except an Illusion disguise on a patch that kept it (`illusion.rs`).
     pub(crate) fn leave_field(&mut self, pokemon: PokemonId) {
+        let disguise = self.disguise_kept_off_field(pokemon);
         super::trapped::unlink(self, pokemon);
         self.write_left_field(pokemon, Writer::new());
+        self.keep_disguise_off_field(pokemon, disguise);
     }
 
     /// Changes the state of a condition on a Pokémon, if it's there, as Confusion counts

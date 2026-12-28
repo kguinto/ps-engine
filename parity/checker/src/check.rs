@@ -39,6 +39,13 @@ use crate::shown_steps::{Progress, Shown};
 use crate::starting_pokemon::{self, StartingPokemon};
 use crate::verdict::{Difference, Failure, Mismatch, Part, Place, Verdict};
 
+/// The first patch whose Showdown reads a team choice in brackets, such as `team [1, 2]`.
+const TEAM_IN_BRACKETS_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
+
 /// How a scenario went, and how far it got.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Outcome {
@@ -414,6 +421,13 @@ pub(crate) fn read_choices(
             Phase::NotStarted | Phase::Ended(_) => None,
         };
         let listed = text.strip_prefix("team ").and_then(choice::bracketed);
+        // Showdown before 2026.6.17 reads no brackets in a team choice: it reads `[1` as a
+        // place, which isn't a number, and refuses the choice as invalid.
+        if listed.is_some() && state.patch() < TEAM_IN_BRACKETS_FROM {
+            return Err(format!(
+                "{text:?} is in brackets, which Showdown doesn't read yet"
+            ));
+        }
         if let (Some(listed), Some(bring)) = (listed, bring)
             && listed.split(',').count() > bring
         {
