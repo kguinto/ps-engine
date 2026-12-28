@@ -1,0 +1,73 @@
+{
+  "about": "Before patch 2026.9.9, Wish and Strength Sap have 10 PP, not 5",
+  "expect": [
+    "|move|p1a: Clefable|Wish|p1a: Clefable",
+    "|move|p2a: Victreebel|Strength Sap|p1a: Clefable"
+  ],
+  "regulation": "M-A",
+  "game_type": "singles",
+  "patch": "2026.4.11",
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "F",
+          "shiny": false,
+          "ability": "magicguard",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "wish"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "victreebel",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "strengthsap"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    }
+  ]
+}

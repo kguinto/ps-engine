@@ -13,7 +13,12 @@
 //! it's shiny, with its own level and HP. That's [`Battle::pokemon_ref`]'s
 //! `looks_like`. Its player's request still shows it as itself, as Showdown's does.
 //! The disguise is kept in the ability's state (`AbilityState::illusion`), since it lasts
-//! no longer: leaving the field, fainting or a change of ability ends both. A holder
+//! no longer: leaving the field, fainting or a change of ability ends both. Before
+//! patch 2026.12.2, Showdown's `clearVolatile` left the disguise in place as its holder
+//! left the field, and `onBeforeSwitchIn` dropped it as the holder came back in, so a
+//! line naming the holder while it's off the field, as Heal Bell's `-curestatus` does,
+//! names the one it looked like: on those patches the disguise is kept through leaving
+//! the field ([`Battle::leave_field`]). A holder
 //! that is disguised, or one disguised as the target, makes Transform fail
 //! (`transform.rs`). Elsewhere what the foe is shown counts for what it's told: a foe's
 //! trap is warned of by the species it looks like (`trap_warning.rs`), its real types
@@ -24,7 +29,14 @@
 //! that one is Ogerpon or Terapagos; Champions has neither, nor Terastallization.
 
 use crate::battle::Battle;
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId};
+use crate::{AbilityId, Arg, Effect, LineKind, PatchId, PokemonId};
+
+/// The first patch whose Showdown drops the disguise as its holder leaves the field.
+const DROPPED_ON_LEAVING_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 12,
+    day: 2,
+};
 
 impl Battle<'_> {
     /// Who a Pokémon looks like while Illusion disguises it, or `None` if it isn't
@@ -40,6 +52,8 @@ impl Battle<'_> {
         if !self.ability_works(pokemon, "illusion") {
             return;
         }
+        // Before 2026.12.2 a disguise kept off the field is dropped only now.
+        self.drop_disguise(pokemon);
         let lineup = self.state.side(pokemon.side).lineup();
         let Some(place) = lineup.iter().position(|&index| index == pokemon.index) else {
             return;
@@ -73,6 +87,25 @@ impl Battle<'_> {
         let illusion = Effect::Ability(AbilityId::new("illusion").expect("an ability"));
         let args = vec![Arg::Pokemon(shown), Arg::BareEffect(illusion)];
         self.add(LineKind::VolatileEnd, args);
+    }
+
+    /// The disguise a Pokémon leaving the field keeps while it's off it: none from patch
+    /// 2026.12.2, its disguise before then. [`Battle::leave_field`] takes it before the
+    /// Pokémon loses its ability's state, and gives it back afterwards with
+    /// [`Battle::keep_disguise_off_field`].
+    pub(crate) fn disguise_kept_off_field(&self, pokemon: PokemonId) -> Option<PokemonId> {
+        if self.state.patch() >= DROPPED_ON_LEAVING_FROM {
+            return None;
+        }
+        self.disguise(pokemon)
+    }
+
+    /// Gives a Pokémon that has left the field back the disguise it keeps off it, if any
+    /// ([`Battle::disguise_kept_off_field`]).
+    pub(crate) fn keep_disguise_off_field(&mut self, pokemon: PokemonId, look: Option<PokemonId>) {
+        if let Some(look) = look {
+            self.update_ability_state(pokemon, |state| state.illusion = Some(look));
+        }
     }
 
     /// Drops a Pokémon's disguise without a word, as it faints: Illusion's `onFaint`,
