@@ -203,6 +203,7 @@ fn change_action(
     let (action, old_fraction) = &mut battle.queue[place];
     action.id = Chosen::Move(encored);
     action.target = None;
+    action.original_target = None;
     action.mega = false;
     action.moved_up = None;
     // A new action, as Showdown's `changeAction` makes, with no mark from Quash.

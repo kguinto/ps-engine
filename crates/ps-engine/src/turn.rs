@@ -66,7 +66,12 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     let mut switches = Vec::new();
     for action in chosen {
         match action {
-            TurnAction::Move(action) => actions.push(action),
+            TurnAction::Move(mut action) => {
+                // Showdown's `resolveAction` notes who's at the move's target as choices
+                // are made, before anyone switches.
+                action.original_target = action.target.and_then(|at| battle.state.at(at));
+                actions.push(action);
+            }
             TurnAction::Switch(action) => switches.push(action),
         }
     }

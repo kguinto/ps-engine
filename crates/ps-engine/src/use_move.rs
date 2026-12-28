@@ -93,10 +93,12 @@ pub(crate) struct MoveAction {
     /// Quash sent it to the back of the turn's queue (`quashed.rs`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub quashed: bool,
-    /// The Pokémon that was at `target` when the move was chosen, noted only once a swap
-    /// has put someone else there, as Ally Switch does (`swap_position.rs`): a move that
-    /// keeps its target goes to it, if it's still on the field. Showdown's
-    /// `originalTarget`.
+    /// The Pokémon that was at `target` when the move was chosen, Showdown's
+    /// `originalTarget`, noted as the turn's choices are made (`turn.rs`), or as a move
+    /// adds an action (`moves/instruct.rs`). A move that keeps its target goes to it, if
+    /// it's still on the field, even after a swap, as Ally Switch makes
+    /// (`swap_position.rs`). One aimed at random, as Outrage is, picks a foe at random if
+    /// it isn't (`targets.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original_target: Option<PokemonId>,
 }
@@ -139,10 +141,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let name = Effect::Move(id).name();
     let next_use = battle.next_use(position, name);
     let chosen = swap_position::chosen_target(battle, user, id, &action);
+    let original = action.original_target;
     // Most moves are aimed now; some only once they're sure to be used.
     let late = targets::aimed_late(battle, user, id, chosen);
     let aimed = (!late)
-        .then(|| targets::aim(battle, user, id, chosen, next_use))
+        .then(|| targets::aim(battle, user, id, chosen, original, next_use))
         .transpose()?;
     if move_checks::stopped_before(battle, user, position, id)? {
         move_aborted::run(battle, user, position, id)?;
@@ -151,7 +154,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.clear_active_move();
         return Ok(());
     }
-    let aim = aimed.map_or_else(|| targets::aim(battle, user, id, chosen, next_use), Ok)?;
+    let aim = aimed.map_or_else(
+        || targets::aim(battle, user, id, chosen, original, next_use),
+        Ok,
+    )?;
     // The move's own last check, as Focus Punch's: it fails, with no `MoveAborted`.
     if moves::stopped_by_own_check(battle, user, id) {
         battle.clear_active_move();

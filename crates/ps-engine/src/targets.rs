@@ -177,20 +177,25 @@ pub(crate) fn aimed_late(
     }
 }
 
-/// Who a move is aimed at. `occurrence` is which use of the move this will be this
-/// turn, for the names of its rolls.
+/// Who a move is aimed at. `original` is the Pokémon that was at the chosen position as
+/// the choice was made, if the action notes one ([`MoveAction::original_target`]).
+/// `occurrence` is which use of the move this will be this turn, for the names of its
+/// rolls.
 ///
 /// # Errors
 ///
 /// If a roll can't be made.
+///
+/// [`MoveAction::original_target`]: crate::use_move::MoveAction::original_target
 pub(crate) fn aim(
     battle: &mut Battle<'_>,
     user: PokemonId,
     id: MoveId,
     chosen: Option<Position>,
+    original: Option<PokemonId>,
     occurrence: u8,
 ) -> Result<Aim, StepError> {
-    aim_as(battle, user, id, chosen, occurrence, false)
+    aim_as(battle, user, id, chosen, original, occurrence, false)
 }
 
 /// Who a move used from inside another is aimed at (`called_move.rs`): as a move chosen
@@ -207,7 +212,7 @@ pub(crate) fn aim_called(
     id: MoveId,
     occurrence: u8,
 ) -> Result<Aim, StepError> {
-    aim_as(battle, user, id, None, occurrence, true)
+    aim_as(battle, user, id, None, None, occurrence, true)
 }
 
 /// Who a move is aimed at, `called` from inside another or not.
@@ -216,6 +221,7 @@ fn aim_as(
     user: PokemonId,
     id: MoveId,
     chosen: Option<Position>,
+    original: Option<PokemonId>,
     occurrence: u8,
     called: bool,
 ) -> Result<Aim, StepError> {
@@ -254,7 +260,7 @@ fn aim_as(
     // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
     // whatever was chosen, unless it keeps its target and that one is still there.
     let target = if kind == MoveTarget::RandomNormal {
-        match kept_target(battle, user, id, chosen) {
+        match kept_target(battle, user, id, chosen, original) {
             Some(kept) => Some(kept),
             None => random_target(battle, user, kind, name)?,
         }
@@ -335,14 +341,16 @@ pub(crate) fn aim_again_at_random(
 /// position a locked move such as Outrage was aimed at last (`turn_choice.rs`), if the
 /// move keeps its target, as it does for a user with Stalwart, and that Pokémon can still
 /// be aimed at. Showdown's `getTarget` keeps the action's `originalTarget` then: whoever
-/// was in that position as the turn began, such as a foe that replaced one that fainted.
-/// The engine reads the position as the move is used, which differs only if a Pokémon
-/// switched in there during the turn, as after U-turn, when Showdown picks at random.
+/// was in that position as the choice was made, `original`, such as a foe that replaced
+/// one that fainted at the end of the last turn. If another Pokémon has come in there
+/// since, as after U-turn or a switch the foe chose, the one Showdown aimed at isn't on
+/// the field, so it picks at random, and so does this.
 fn kept_target(
     battle: &Battle<'_>,
     user: PokemonId,
     id: MoveId,
     chosen: Option<Position>,
+    original: Option<PokemonId>,
 ) -> Option<PokemonId> {
     if !swap_position::keeps_target(battle, user, id) {
         return None;
@@ -350,6 +358,7 @@ fn kept_target(
     battle
         .state
         .at(chosen?)
+        .filter(|&target| original.is_none_or(|original| original == target))
         .filter(|&target| !commanding::out_of_reach(battle, target))
 }
 
