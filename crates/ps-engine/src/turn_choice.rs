@@ -38,16 +38,16 @@
 //! choice. Showdown checks those last, after the move itself, and takes a locked
 //! Pokémon's or Struggle's choice before them, leaving the Mega Evolution out.
 //!
-//! A switch is read as `switch_choice.rs` says.
+//! A switch is read as `chosen_switch.rs` says.
 
 use crate::battle::Battle;
+use crate::chosen_switch;
 use crate::conditions::commanding;
 use crate::moves;
 use crate::options;
 use crate::pokemon::MoveSlot;
 use crate::reveal;
 use crate::send_out::SwitchAction;
-use crate::switch_choice;
 use crate::two_turn;
 use crate::use_move::{Chosen, MoveAction};
 use crate::{
@@ -135,8 +135,8 @@ fn read_side(
         };
         let action = match slot {
             SlotChoice::Switch(place) => {
-                let target = switch_choice::read_switch(battle, position, place, &switching_in)?;
-                switch_choice::refuse_if_trapped(battle, position)?;
+                let target = chosen_switch::read_switch(battle, position, place, &switching_in)?;
+                chosen_switch::refuse_if_trapped(battle, position)?;
                 switching_in.push(place);
                 TurnAction::Switch(SwitchAction {
                     user: battle.state.at(position).expect("it's on the field"),

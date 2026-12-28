@@ -1,4 +1,6 @@
-//! Reading a choice to switch, for a turn or to replace a Pokémon that fainted.
+//! The checks on one slot's chosen switch, shared by a turn's choices (`turn_choice.rs`)
+//! and a switch request's (`replacement_choice.rs`), which read the rest of each side's
+//! choice.
 //!
 //! A switch is refused as invalid if there's no Pokémon in that place, it's already on
 //! the field, it has fainted, or the side's other slot chose it too. Then, for a switch

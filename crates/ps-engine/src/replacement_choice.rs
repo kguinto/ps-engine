@@ -6,9 +6,9 @@
 //! as many as it has Pokémon to bring in: the rest pass. Its choices are read slot by
 //! slot from the left, as Showdown reads them, so a slot that doesn't need replacing is
 //! passed over without being named, and `pass` is accepted only for a slot that can't
-//! be filled. A switch is refused as in a turn (`switch_choice.rs`). `default` fills each
-//! slot with the first Pokémon that can come in. A Pokémon that a switch still to come
-//! will bring in can't be chosen.
+//! be filled. Each switch is checked as in a turn (`chosen_switch.rs`). `default` fills
+//! each slot with the first Pokémon that can come in. A Pokémon that a switch still to
+//! come will bring in can't be chosen.
 //!
 //! A side asked whom to revive with Revival Blessing in the same request is read
 //! elsewhere (`revival_choice.rs`).
@@ -17,7 +17,7 @@ use crate::battle::Battle;
 use crate::send_out::SwitchAction;
 use crate::state::RestOfTurn;
 use crate::{
-    Choices, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError, switch_choice,
+    Choices, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError, chosen_switch,
 };
 
 /// Every side's replacements, but for the side of the Pokémon at `reviving`, if any,
@@ -184,7 +184,7 @@ impl Chooser<'_, '_> {
                 .find(|place| !self.chosen.contains(place))
                 .ok_or_else(|| self.invalid("it has nobody left to bring in"))?,
         };
-        let target = switch_choice::read_switch(self.battle, position, place, &self.chosen)?;
+        let target = chosen_switch::read_switch(self.battle, position, place, &self.chosen)?;
         if self.switches_left == 0 {
             return Err(self.invalid("it chose more switches than it has Pokémon to bring in"));
         }
