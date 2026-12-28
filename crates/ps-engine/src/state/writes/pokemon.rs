@@ -308,6 +308,16 @@ impl Battle<'_> {
         }
     }
 
+    /// Leaves a Pokémon in its slot but off the field, as the battle ends before it
+    /// switches back in (`BattleState::off_field_in_slot`).
+    pub(crate) fn write_off_field_in_slot(&mut self, pokemon: PokemonId) {
+        self.state.off_field_in_slot = Some(pokemon);
+        if self.tracing() {
+            let pokemon = self.pokemon_ref(pokemon);
+            self.trace_change(|_| Change::OffFieldInSlot { pokemon });
+        }
+    }
+
     /// Sets how many moves a Pokémon has set out to use since it came in.
     pub(crate) fn write_active_move_actions(&mut self, pokemon: PokemonId, to: u16) {
         let from = self.state.pokemon(pokemon).active_move_actions();

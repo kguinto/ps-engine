@@ -60,6 +60,12 @@ pub struct BattleState {
     /// `battle.lastMove` (`last_move.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) last_move: Option<MoveId>,
+    /// A Pokémon in a slot but off the field, once the battle is over: one Revival
+    /// Blessing brought back where it fainted, as the turn's last move, when the end of
+    /// that turn won the battle before it could switch back in. Showdown leaves it in its
+    /// place, but not active (`revival.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) off_field_in_slot: Option<PokemonId>,
 }
 
 /// What's left of a turn that stopped partway for a switch: Showdown's queue, which
@@ -206,6 +212,7 @@ impl BattleState {
             counts: TurnCounts::default(),
             rest_of_turn: None,
             last_move: None,
+            off_field_in_slot: None,
         })
     }
 
@@ -381,10 +388,10 @@ impl BattleState {
             .iter()
             .position(|i| *i == id.index)?;
         let slot = *self.slots().get(place)?;
-        Some(Position::new(id.side, slot))
+        (self.off_field_in_slot != Some(id)).then(|| Position::new(id.side, slot))
     }
 
-    /// Who is in a position, if anyone.
+    /// Who is on the field in a position, if anyone.
     #[must_use]
     pub fn at(&self, position: Position) -> Option<PokemonId> {
         if !self.started() {
@@ -392,10 +399,11 @@ impl BattleState {
         }
         let place = self.slots().iter().position(|s| *s == position.slot)?;
         let index = *self.side(position.side).lineup.get(place)?;
-        Some(PokemonId {
+        let id = PokemonId {
             side: position.side,
             index,
-        })
+        };
+        (self.off_field_in_slot != Some(id)).then_some(id)
     }
 
     /// Everyone on the field, player 1's first, each side's from its left.

@@ -125,6 +125,7 @@ pub fn changes() -> Vec<Change> {
             came_in: foe,
         },
         Change::LeftField { pokemon },
+        Change::OffFieldInSlot { pokemon },
         Change::Lineup {
             side: SideId::P1,
             lineup: vec![0],

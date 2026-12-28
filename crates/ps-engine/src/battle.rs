@@ -102,6 +102,12 @@ pub(crate) struct Battle<'a> {
     /// `isActive` false, so it's named without its position, its ability and item do
     /// nothing, and nothing changes its HP or stats (`revival.rs`).
     pub inactive_in_slot: Option<PokemonId>,
+    /// The Pokémon that used Revival Blessing this turn and whose player passed on
+    /// reviving anyone: Showdown's `switchFlag`, which a pass leaves on it, so its player
+    /// is asked again after each action that follows while the mark is on its slot
+    /// (`revival.rs`). When the turn stops to ask again, the state keeps it as the turn
+    /// waiting for Revival Blessing (`RestOfTurn`), so it needs no place of its own there.
+    pub revival_passed: Option<PokemonId>,
     /// Pokémon are coming in with nothing of the turn left after them, at the start of
     /// the battle or as the last replacements come in at the end of a turn, so Showdown
     /// has no action left in its queue: see [`Battle::queue_empty`]. Set only while
@@ -145,6 +151,7 @@ impl<'a> Battle<'a> {
             awaiting_switch_in: false,
             charges_to_come: Vec::new(),
             inactive_in_slot: None,
+            revival_passed: None,
             nothing_queued: false,
         }
     }

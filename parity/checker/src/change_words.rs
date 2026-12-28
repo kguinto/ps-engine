@@ -119,6 +119,9 @@ fn known_change_words(change: &Change) -> Option<(String, String)> {
             (who(out), format!("switched out for {}", who(came_in)))
         }
         Change::LeftField { pokemon } => (who(pokemon), "left the field".to_owned()),
+        Change::OffFieldInSlot { pokemon } => {
+            (who(pokemon), "stayed in its slot, off the field".to_owned())
+        }
         Change::Lineup { side, lineup } => {
             let places: Vec<String> = lineup.iter().map(ToString::to_string).collect();
             (side.to_string(), format!("lineup {}", places.join(" ")))
