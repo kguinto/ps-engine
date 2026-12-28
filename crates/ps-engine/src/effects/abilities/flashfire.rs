@@ -16,8 +16,9 @@
 //! earlier patch is checked against has only the base game's: the boost needs its holder
 //! to have the ability working, as Showdown's `hasAbility`, and the ability's `onEnd`
 //! (`ability_end.rs`) ends the condition, saying `-end|…|ability: Flash Fire|[silent]`,
-//! whenever the ability ends, as its holder switches out or faints too. Mold Breaker
-//! would ignore the ability, but isn't ported.
+//! whenever the ability ends, as its holder switches out too, but not as it faints, since
+//! Showdown's `removeVolatile` does nothing to a Pokémon with no HP. Mold Breaker would
+//! ignore the ability, but isn't ported.
 //!
 //! It also holds the state struct [`FlashFire`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -59,7 +60,10 @@ pub(super) const HOOKS: Hooks = Hooks {
         },
     }),
     end: Some(|battle, holder, _| {
+        // Its `onEnd` ends the condition with `removeVolatile`, which leaves it on a
+        // holder that is fainting.
         if battle.state.patch() >= CHAMPIONS_FROM
+            || battle.state.pokemon(holder).hp() == 0
             || battle
                 .state
                 .pokemon(holder)

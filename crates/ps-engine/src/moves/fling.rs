@@ -131,6 +131,11 @@ pub(super) fn prepare_hit(
                 .added_secondaries
                 .push(side_effect(None, Some(volatile.clone())));
         }
+        if !usable.added_secondaries.is_empty()
+            && let Some(active) = &mut battle.active_move
+        {
+            active.secondaries_added = true;
+        }
     }
     if thrown(battle, user).is_none() {
         battle.start_volatile(user, Volatile::Fling(Fling { item }), None);
