@@ -57,7 +57,8 @@ use crate::{Arg, Effect, Handler, LineKind, PokemonId, Position, StepError, Tag}
 /// once one hit counts, and none if all failed. A target whose substitute made the move
 /// fail counts, as Showdown's `null` isn't a failure there. A move aimed at the field or
 /// a side gives back the Pokémon it's aimed at if it did something, and nobody if not.
-/// So the move worked if it gives back anyone (`move_result.rs`).
+/// It gives back nobody, too, if the move's own check ([`OwnTryHit`]) said no, loudly or
+/// quietly. So the move worked if it gives back anyone (`move_result.rs`).
 pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &Usable,
