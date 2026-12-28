@@ -55,7 +55,14 @@ pub fn record(names: &[&str]) -> Result<(), String> {
         coverage::write()?;
         // So that CI, which records everything, fails if the newest build's code isn't as
         // parity/showdown-code.txt says it was checked.
-        showdown_changes::check(None)?;
+        showdown_changes::check(None).map_err(|e| {
+            format!(
+                "{e}\nThe recording itself succeeded: only parity/showdown-code.txt is out of \
+                 date. `cargo xtask parity showdown-changes` shows what changed, and \
+                 `cargo xtask parity showdown-changes --write` accepts it once the port is \
+                 checked again."
+            )
+        })?;
     } else {
         println!("to update exercised.json too, run `cargo xtask parity coverage`");
     }

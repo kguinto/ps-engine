@@ -1,12 +1,14 @@
 //! Development commands, run as `cargo xtask <command>`.
 
 mod checker;
+mod code_changes;
 mod coverage;
 mod explore;
 mod harness;
 mod parity;
 mod showdown;
 mod showdown_changes;
+mod showdown_code;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
