@@ -5,11 +5,14 @@
 //! Red's fast Pawmot uses Revival Blessing first with no one on the bench, so Red passes,
 //! and is asked again after each action, until Blue's slower Pawmot uses its own. The
 //! supported cases are checked against recordings of Showdown, in `parity/`.
+//!
+//! Also here: Red asked again together with its own other Pokémon, which copied Revival
+//! Blessing with Copycat. The engine refuses it once that move is done, before asking.
 
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, Phase, PlayerSpec,
-    PokemonSet, Position, RegulationId, Request, Rolls, SideChoice, SlotChoice, SpeciesId,
-    StatsTable, StepError, TraceEvent, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, Gender, Line, LineKind, LogEntry,
+    MoveId, NatureId, Phase, PlayerSpec, PokemonSet, Position, RegulationId, Request, Rolls,
+    SideChoice, SlotChoice, SpeciesId, StatsTable, StepError, TraceEvent, step,
 };
 
 fn set(species: &str, moves: &[&str], spe: u16) -> PokemonSet {
@@ -191,4 +194,102 @@ fn passing_again_while_the_foe_revives_where_it_fainted_is_not_supported() {
         unported(&state, SlotChoice::Pass, SlotChoice::Switch(1)),
         "a revival passed on again while a Pokémon revived with Revival Blessing waits to switch back in"
     );
+}
+
+/// The moves named in a log's `move` lines, in order, with any other line as `None`.
+fn moves_logged(log: &[LogEntry]) -> Vec<Option<&str>> {
+    log.iter()
+        .filter(|entry| !matches!(entry, LogEntry::Line(line) if line.kind == LineKind::Spacer))
+        .map(|entry| match entry {
+            LogEntry::Line(Line {
+                kind: LineKind::Move,
+                args,
+            }) => match args.get(1) {
+                Some(Arg::Effect(Effect::Move(id))) => Some(id.as_str()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn reviving_together_with_the_partner_through_copycat_is_not_supported() {
+    // Red brings Pawmot, Glimmora and Jolteon, in order, against three slow Pokémon that
+    // only use Nasty Plot. On the first turn Red's Glimmora uses Memento and faints, and
+    // Jolteon takes its place. On the second, Pawmot, the fastest, uses Revival Blessing
+    // and Red passes. Jolteon, next, copies it with Copycat, so Red would be asked whom
+    // to revive for both slots at once.
+    let jolteon = set("jolteon", &["copycat"], 0);
+    let slow = |species| set(species, &["nastyplot"], 0);
+    let team = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        game_type: ps_engine::GameType::Doubles,
+        patch: None,
+        players: [
+            team(
+                "Red",
+                vec![
+                    set("pawmot", &["revivalblessing", "nastyplot"], 32),
+                    set("glimmora", &["memento"], 32),
+                    jolteon,
+                ],
+            ),
+            team(
+                "Blue",
+                vec![slow("pawmot"), slow("snorlax"), slow("glimmora")],
+            ),
+        ],
+    })
+    .unwrap();
+    let preview = play(&state, None, None);
+    let team = Some(SideChoice::Team(vec![0, 1, 2]));
+    let mut state = play(&preview, team.clone(), team);
+    let blue = Some(slots(&[using(0, None), using(0, None)]));
+    state = play(
+        &state,
+        Some(slots(&[using(1, None), using(0, Some(Position::P2A))])),
+        blue.clone(),
+    );
+    state = play(&state, Some(slots(&[SlotChoice::Switch(2)])), None);
+    state = play(&state, Some(slots(&[using(0, None), using(0, None)])), blue);
+    let Phase::Awaiting(requests) = state.phase() else {
+        panic!("the battle goes on");
+    };
+    assert!(
+        matches!(
+            (&requests.p1, &requests.p2),
+            (Request::Switch { .. }, Request::Wait { .. })
+        ),
+        "Red is asked whom to revive: {requests:?}"
+    );
+    let stopped = step(
+        &state,
+        &Choices {
+            p1: Some(slots(&[SlotChoice::Pass])),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .map(|_| ())
+    .unwrap_err();
+    // It stops once Jolteon's move is done, before Blue's Pokémon move or anyone is asked
+    // anything.
+    assert_eq!(
+        moves_logged(&stopped.log),
+        [Some("copycat"), Some("revivalblessing")],
+        "{:?}",
+        stopped.log
+    );
+    match stopped.error {
+        StepError::Unported(what) => assert_eq!(
+            what,
+            "a Pokémon asked whom to revive with Revival Blessing together with its partner"
+        ),
+        other => panic!("not supported yet: {other:?}"),
+    }
 }
