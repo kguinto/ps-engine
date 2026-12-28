@@ -136,6 +136,10 @@ impl Battle<'_> {
 
     fn refused(&mut self, attempt: &Attempt) -> Result<Option<Refusal>, StepError> {
         let target = attempt.target;
+        // No Champions battle gets here off the field: a status to a Pokémon off the field
+        // fails before this (`set_status.rs`), and a condition starts only on a move's
+        // user or targets, or on an attacker that's still in (Cute Charm, Cursed Body,
+        // Perish Body...).
         let Some(position) = self.state.position(target) else {
             return Err(StepError::Unported(Cow::Borrowed(
                 "a status or condition starting on a Pokémon not on the field",

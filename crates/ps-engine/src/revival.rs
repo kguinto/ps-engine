@@ -116,9 +116,13 @@ fn come_back(
 /// when no move is left in the turn. Showdown's `addChoice` puts the `instaswitch` at the
 /// end of its queue, after the turn's `residual` action, and nothing sorts the queue,
 /// which Showdown does only before a move. The end of the turn runs with the Pokémon
-/// still in its slot, but not active (`Battle::inactive_in_slot`). Since an
-/// `instaswitch` comes next, Showdown checks for neither waiting effects nor Emergency
-/// Exit after the end of the turn, only for faints once the Pokémon is back in.
+/// still in its slot, but not active (`Battle::inactive_in_slot`). Showdown resolves
+/// faints after it, with a check for a win, as after any end of the turn, so a Pokémon
+/// that Perish Song's end knocks out faints before the switch, and a win ends the battle
+/// before it. A battle won there ends with the revived Pokémon in its slot, which
+/// Showdown counts as off the field and the saved state can't yet tell from being on it
+/// (#540). Since an `instaswitch` comes next, Showdown checks for neither waiting effects
+/// nor Emergency Exit after the end of the turn.
 fn come_back_after_turn(
     battle: &mut Battle<'_>,
     revived: PokemonId,
@@ -128,6 +132,10 @@ fn come_back_after_turn(
     let ended = end_of_turn::run(battle);
     battle.inactive_in_slot = None;
     ended?;
+    if battle.state.ended() {
+        return Ok(());
+    }
+    battle.resolve_faints(true, true)?;
     if battle.state.ended() {
         return Ok(());
     }

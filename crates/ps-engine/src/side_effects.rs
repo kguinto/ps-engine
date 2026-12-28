@@ -238,6 +238,8 @@ fn apply(
         Some(sparklingaria::ID) => sparklingaria::start(battle, hit.target, hit.user)?,
         Some(moves::saltcure::ID) => moves::saltcure::start(battle, hit.target, hit.user)?,
         Some(moves::syrupbomb::ID) => moves::syrupbomb::start(battle, hit.target, hit.user)?,
+        // Unreachable in Champions: the arms above cover every `volatileStatus` in the
+        // side effects of ps-data's moves, for every patch.
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(
                 "a side effect's {other}"

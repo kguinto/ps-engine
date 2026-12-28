@@ -90,6 +90,10 @@ pub(crate) fn supported(
 ) -> Result<(), StepError> {
     let data = battle.patch.pokedex[species.data_id()];
     let now = battle.patch.pokedex[battle.state.pokemon(pokemon).species().data_id()];
+    // Unreachable in Champions: in ps-data, the only formes of one species with a
+    // different base HP are regional or set before battle (Hisuian formes, Gourgeist's
+    // sizes, Lycanroc's, Indeedee's, Floette-Eternal's), none of which a battle changes
+    // into; every forme a battle changes into, Mega Evolutions included, keeps its base HP.
     if lasts == FormeLasts::RestOfBattle && data.base_stats.hp != now.base_stats.hp {
         return Err(StepError::Unported(Cow::Owned(format!(
             "change of forme into {}, whose base HP differs",

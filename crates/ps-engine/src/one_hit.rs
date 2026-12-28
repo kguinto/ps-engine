@@ -95,7 +95,11 @@ pub(crate) fn hit(
         behind.push(match try_primary_hit::run(battle, hit)? {
             Struck::Target => false,
             Struck::Substitute => true,
-            // Only a status move fails at a substitute among the handlers ported.
+            // Only a status move fails at a substitute among the handlers ported, and no
+            // Champions battle makes an attack fail there: Showdown's Substitute fails
+            // one only when `getDamage` gives no damage, which takes an immune target
+            // (`moves/substitute.rs`) or a power of 0 (`damage/base_power.rs`), and its
+            // other `TryPrimaryHit` handlers, Aura Break's and Gulp Missile's, never fail.
             Struck::Failed => {
                 return Err(StepError::Unported(Cow::Borrowed(
                     "an attack that fails at a target in `TryPrimaryHit`",
@@ -272,7 +276,9 @@ fn damage_each(
         }));
     }
     // Showdown gives up on the whole attack if its first hit affects none of its targets,
-    // which can't happen when every target has just passed the same check.
+    // which can't happen when every target has just passed the same check: Showdown's
+    // `hitStepTypeImmunity` has just dropped every immune target, and nothing runs
+    // between it and the first hit.
     if number.is_none_or(|number| number == 1) {
         return Err(StepError::Unported(Cow::Borrowed(
             "a first hit that affects none of its targets",

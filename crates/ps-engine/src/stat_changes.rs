@@ -294,6 +294,10 @@ fn try_boost(
     target: PokemonId,
     attempt: &mut Attempt,
 ) -> Result<(), StepError> {
+    // Showdown's `boost` would do nothing (`!target.isActive`), but no Champions battle
+    // gets here: stats change only for Pokémon on the field (a move's user or targets,
+    // an ability's holder or the foes beside it, one coming in), and a Pokémon forced out
+    // in the middle of a move leaves only once the move is over.
     let Some(position) = battle.state.position(target) else {
         return Err(StepError::Unported(Cow::Borrowed(
             "stats changing on a Pokémon not on the field",
@@ -321,7 +325,8 @@ fn try_boost(
     }
     // Showdown asks the target's side and the field too, but no side or field condition
     // in Champions has an `onTryBoost` (Mist isn't in Champions), and none has an
-    // `onFoeTryBoost`, `onAnyTryBoost` or `onSourceTryBoost`.
+    // `onFoeTryBoost`, `onAnyTryBoost` or `onSourceTryBoost`, so no battle reaches the
+    // error below.
     let elsewhere = |hooks: &Hooks| hooks.try_boost.map(|hook| (hook.priority, ()));
     let side = event_runner::on_side(&battle.state, target.side, Handler::TryBoost, elsewhere);
     if !side.is_empty()

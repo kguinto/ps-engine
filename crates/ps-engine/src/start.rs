@@ -50,6 +50,7 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
         .regulation(regulation.as_str())
         .expect("the battle's regulation is played in its patch")
         .format();
+    // Unreachable for now: every regulation in ps-data (M-A to M-D) has this ruleset.
     if format.ruleset != RULESET {
         return Err(StepError::Unported(Cow::Owned(format!(
             "the rules of {}",

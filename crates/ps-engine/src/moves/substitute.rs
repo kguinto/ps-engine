@@ -219,6 +219,11 @@ fn take_hit(
     let data = usable.data;
     // Showdown's damage calculation checks type immunity first, which the first hit has
     // passed already; a later hit of a multi-hit move could find the target immune.
+    // No Champions battle reaches it: a hit on the substitute doesn't damage its holder,
+    // so nothing that reacts to damage runs between hits, and nothing else in Champions
+    // changes a target's types or grounding, or the move's type, in the middle of a move.
+    // Showdown's other way to fail here, `getDamage` giving no damage, needs a power of 0
+    // (`damage/base_power.rs`).
     if !hit_immunity::immunity(battle, usable, hit.target, true) {
         return Err(StepError::Unported(Cow::Borrowed(
             "a move whose target behind a substitute has become immune to it",
