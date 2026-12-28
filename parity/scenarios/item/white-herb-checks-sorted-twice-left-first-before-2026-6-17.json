@@ -1,0 +1,112 @@
+{
+  "about": "Before patch 2026.6.17, Lopunny's After You moves Aromatisse's After You up, which moves Incineroar's Bulldoze up in turn. Hatterene's and Aromatisse's White Herbs each queue a check after both After Yous, and none run until Bulldoze has gone. Showdown sorts its whole queue before each moved-up move, and the second time shuffles all four checks, tied in Speed: t1:after-p2a:event-order names each holder twice. Here one of Hatterene's goes first, so once Bulldoze lowers both holders' Speed, its herb is used before Aromatisse's",
+  "expect": [
+    "|-enditem|p1b: Hatterene|White Herb\n|-clearnegativeboost|p1b: Hatterene|[silent]\n|-enditem|p2a: Aromatisse|White Herb"
+  ],
+  "regulation": "M-A",
+  "game_type": "doubles",
+  "patch": "2026.4.11",
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "lopunny",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "afteryou"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hatterene",
+          "gender": "F",
+          "shiny": false,
+          "ability": "healer",
+          "item": "whiteherb",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "aromatisse",
+          "gender": "M",
+          "shiny": false,
+          "ability": "healer",
+          "item": "whiteherb",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "afteryou"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "incineroar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "blaze",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulldoze"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1 -2, move 1"
+    }
+  ]
+}

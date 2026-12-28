@@ -324,6 +324,11 @@ questions! {
     /// something only for White Herb's queued checks before 2026.6.17, as they run
     /// before the queue is sorted again (`event_actions.rs`). A number, from 0.
     EventPlace = "event-place",
+    /// Whose White Herb check goes first, of those queued before 2026.6.17 and tied in
+    /// Speed, when Showdown sorts its queue with them before a move moved up to go next
+    /// (`event_actions.rs`)? An order of positions, which names a holder once for each of
+    /// its checks.
+    EventOrder = "event-order",
     /// Who shows their charge-up message first?
     ChargeOrder = "charge-order",
     /// Who moves next?
