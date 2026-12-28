@@ -344,8 +344,11 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
             // A move's random target is given by name, as ties are. Other picks, such as
             // whose ability Trace copies, have no name in the recordings, and are compared
             // as samples. A target the recording should have named still differs then: its
-            // number isn't among the recording's rolls.
-            (RollValue::Pick(_), true) => {}
+            // number isn't among the recording's rolls. A number given by name, as where
+            // White Herb's queued check goes among those tied with it before 2026.6.17, is
+            // Showdown's draw for a tie: like a tie's order, it isn't among the recording's
+            // rolls, and a wrong one shows in what follows.
+            (RollValue::Pick(_) | RollValue::Number(_), true) => {}
             (RollValue::Pick(_), false) => {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));

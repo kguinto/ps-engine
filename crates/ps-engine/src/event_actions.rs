@@ -15,9 +15,12 @@
 //!
 //! Showdown's `insertChoice` puts each new action among those already queued by the
 //! holder's Speed at that time, fastest first, without sorting them again. One tied
-//! with another holder's goes at a random place among them; the harness doesn't name
-//! that pick, so the engine stops with an error naming it. Ties with the same holder's
-//! own actions, as when Dancer uses a move again in the action, change nothing.
+//! with another holder's goes at a random place among them, Showdown's
+//! `random(first, last + 1)`: the roll `t1:after-p1a#2:event-place`, named after the
+//! move's action and counted for every action queued, says how many of those tied go
+//! ahead of it, each number as likely, and by default none do. Ties with the same
+//! holder's own actions only, as when Dancer uses a move again in the action, change
+//! nothing and roll nothing.
 //!
 //! A holder that leaves the field before its action has the action taken away, as
 //! Showdown's `switchIn` cancels every action of the Pokémon going out. One that
@@ -46,7 +49,7 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::effects::white_herb_queued_check;
 use crate::state::TurnQueue;
-use crate::{Moment, PokemonId, StepError, speed};
+use crate::{Moment, PokemonId, Question, RollId, RollValue, StepError, speed};
 
 /// A queued White Herb check: its holder, and the holder's Speed for ordering when it
 /// was queued, which places the actions queued after it.
@@ -58,8 +61,11 @@ pub(crate) struct HerbCheck {
 
 impl Battle<'_> {
     /// Queues White Herb's check for `holder`, as Showdown's `insertChoice` places it
-    /// among the checks already queued.
+    /// among the checks already queued: after the faster ones, and at a random place among
+    /// those tied with it, named `event-place` after the moment, which is counted for
+    /// every check queued.
     pub(crate) fn queue_herb_check(&mut self, holder: PokemonId) -> Result<(), StepError> {
+        let name = self.count_moment(Question::EventPlace);
         let speed = speed::action_speed(self, holder)?;
         let first = self
             .herb_checks
@@ -71,15 +77,10 @@ impl Battle<'_> {
             .iter()
             .position(|queued| queued.speed < speed)
             .unwrap_or(self.herb_checks.len());
-        if self.herb_checks[first..last]
-            .iter()
-            .any(|queued| queued.holder != holder)
-        {
-            return Err(StepError::Unported(Cow::Borrowed(
-                "where White Herb's queued check goes among others tied with it, before 2026.6.17",
-            )));
-        }
-        self.herb_checks.insert(first, HerbCheck { holder, speed });
+        let tied = self.herb_checks[first..last].to_vec();
+        let ahead = place(self, name, holder, &tied)?;
+        self.herb_checks
+            .insert(first + ahead, HerbCheck { holder, speed });
         Ok(())
     }
 
@@ -89,6 +90,28 @@ impl Battle<'_> {
             .iter()
             .map(|queued| queued.holder)
             .collect()
+    }
+}
+
+/// How many of the checks `tied` with a new one for `holder` go ahead of it: Showdown's
+/// random place among them, the roll `name`, each place as likely, and by default none.
+/// Among only the holder's own checks, as after Dancer, the place changes nothing, and
+/// nothing is rolled, as the harness names the pick only when another holder's is tied.
+fn place(
+    battle: &mut Battle<'_>,
+    name: RollId,
+    holder: PokemonId,
+    tied: &[HerbCheck],
+) -> Result<usize, StepError> {
+    if tied.iter().all(|queued| queued.holder == holder) {
+        return Ok(0);
+    }
+    let places: Vec<RollValue> = (0..=tied.len())
+        .map(|n| RollValue::Number(u8::try_from(n).expect("a few checks are queued")))
+        .collect();
+    match battle.dice.sample(name, &places)? {
+        RollValue::Number(n) => Ok(usize::from(n)),
+        _ => unreachable!("a place is picked from numbers"),
     }
 }
 
@@ -150,4 +173,90 @@ fn run(battle: &mut Battle<'_>, holders: &[PokemonId]) -> Result<bool, StepError
         }
     }
     Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::{Position, Rest, RollRecord, Rolls, sample_battle};
+
+    /// Both Snorlax, tied in Speed: p1a's holds White Herb, and p2a's is given one.
+    fn holders(battle: &Battle<'_>) -> (PokemonId, PokemonId) {
+        let at = |position| battle.state.at(position).expect("on the field");
+        (at(Position::P1A), at(Position::P2A))
+    }
+
+    fn name(battle: &Battle<'_>, moment: &str) -> RollId {
+        format!("t{}:{moment}:event-place", battle.state.turn())
+            .parse()
+            .unwrap()
+    }
+
+    #[test]
+    fn a_check_tied_with_another_holders_takes_a_named_place() {
+        let state = sample_battle::holding("whiteherb");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        battle.moment = Moment::After(Position::P1A);
+        let (a, b) = holders(&battle);
+        battle.queue_herb_check(a).unwrap();
+        assert!(battle.dice.records().is_empty());
+        battle.queue_herb_check(b).unwrap();
+        // As after Dancer: p1a's again, tied with its own and p2a's, so three places.
+        battle.queue_herb_check(a).unwrap();
+        let records = battle.dice.records();
+        assert_eq!(records.len(), 2);
+        let places = |record: &RollRecord| {
+            record
+                .options
+                .iter()
+                .map(|option| (option.value.clone(), option.odds.denominator))
+                .collect::<Vec<_>>()
+        };
+        // Each place counts the moment, tied or not.
+        assert_eq!(records[0].id, name(&battle, "after-p1a#2"));
+        assert_eq!(
+            places(&records[0]),
+            vec![(RollValue::Number(0), 2), (RollValue::Number(1), 2)]
+        );
+        assert_eq!(records[1].id, name(&battle, "after-p1a#3"));
+        assert_eq!(places(&records[1]).len(), 3);
+        assert_eq!(records[1].default, RollValue::Number(0));
+        // By default each goes ahead of those tied with it.
+        assert_eq!(battle.queued_herb_checks(), vec![a, b, a]);
+    }
+
+    #[test]
+    fn a_chosen_place_puts_a_check_behind_those_tied_with_it() {
+        let state = sample_battle::holding("whiteherb");
+        let mut chosen = BTreeMap::new();
+        let id = format!("t{}:after-p1a#2:event-place", state.turn())
+            .parse()
+            .unwrap();
+        chosen.insert(id, RollValue::Number(1));
+        let rolls = Rolls {
+            chosen: &chosen,
+            rest: Rest::Likeliest,
+        };
+        let mut battle = Battle::new(&state, rolls, false);
+        battle.moment = Moment::After(Position::P1A);
+        let (a, b) = holders(&battle);
+        battle.queue_herb_check(a).unwrap();
+        battle.queue_herb_check(b).unwrap();
+        assert_eq!(battle.queued_herb_checks(), vec![a, b]);
+        assert!(battle.dice.records()[0].chosen);
+    }
+
+    #[test]
+    fn ties_among_one_holders_own_checks_roll_nothing() {
+        let state = sample_battle::holding("whiteherb");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        battle.moment = Moment::After(Position::P1A);
+        let (a, _) = holders(&battle);
+        battle.queue_herb_check(a).unwrap();
+        battle.queue_herb_check(a).unwrap();
+        assert!(battle.dice.records().is_empty());
+        assert_eq!(battle.queued_herb_checks(), vec![a, a]);
+    }
 }

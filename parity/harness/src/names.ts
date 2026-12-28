@@ -39,6 +39,12 @@
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
+// Where a new action goes among those it's tied with in the queue usually decides
+// nothing, as the queue is sorted again before the next move. White Herb's event actions
+// before 2026.6.17 aren't, so where one goes among another holder's is named after the
+// action's moment, counting each one queued: "t3:after-p1a#2:event-place", as how many of
+// those tied go ahead of it.
+//
 // An order of handlers leaves out those with no position, such as a terrain's or the
 // weather's, as the engine does: the field has no Speed, so its handlers never tie with a
 // Pokémon's or a side's. A tie between two of the field's own has no name.
@@ -777,19 +783,48 @@ export class Names {
     });
 
     // Where to put a new action among ones it's tied with. The queue is sorted again
-    // before the next move, so this decides nothing.
+    // before the next move, so this decides nothing, except for an event action, which
+    // only Champions' White Herb adds before 2026.6.17: those run before the queue is
+    // sorted again. Each one inserted counts its moment, "t1:after-p1a#2:event-place",
+    // and one tied with another Pokémon's is named there, as how many of those tied go
+    // ahead of it. Ties with the same Pokémon's own change nothing.
     let inserting = false;
-    wrap(battle.queue, 'insertChoice', run => {
-      const before = inserting;
+    let placing: { name: string; holder: Pokemon } | null = null;
+    wrap(battle.queue, 'insertChoice', (run, choices: never) => {
+      const before = { inserting, placing };
+      const choice = choices as Action | Action[];
       inserting = true;
+      placing =
+        !Array.isArray(choice) && choice.choice === 'event' && choice.pokemon
+          ? { name: this.#numbered(this.#moment, 'event-place'), holder: choice.pokemon }
+          : null;
 
       try {
         return run();
       } finally {
-        inserting = before;
+        ({ inserting, placing } = before);
       }
     });
-    wrap(battle, 'random', run => (inserting ? this.#from('tie', run) : run()));
+    wrap(battle, 'random', (run, from?: number, to?: number) => {
+      if (!inserting) {
+        return run();
+      }
+
+      const drawn = this.#from('tie', run) as number;
+
+      // `insertChoice` always draws with both bounds, `random(first, last + 1)`, with those
+      // tied from `first` up to `last`.
+      if (placing && from !== undefined && to !== undefined) {
+        const tied = battle.queue.list.slice(from, to - 1);
+        const { name, holder } = placing;
+
+        if (tied.some(action => action.pokemon !== holder)) {
+          this.#set(name, { number: drawn - from }, 'queue event', positionsOf(tied));
+        }
+      }
+
+      return drawn;
+    });
 
     wrap(battle.queue, 'resolveAction', (run, choice: never) => {
       // This makes real rolls, such as Quick Claw's, even while inserting.

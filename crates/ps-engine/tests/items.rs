@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, CalculationStep, Choices, Effect, GameType, Gender,
     ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Odds, PatchId, PlayerSpec, PokemonId,
-    PokemonSet, Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId,
-    SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, Tag, TraceEvent, step,
+    PokemonSet, Position, Question, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice,
+    SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, Tag, TraceEvent, step,
 };
 
 fn set(species: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -628,11 +628,11 @@ fn metronome_starts_counting_again_after_protect_blocks_the_move() {
 }
 
 #[test]
-fn white_herb_checks_tied_as_queued_before_2026_6_17_are_unported() {
+fn white_herb_checks_tied_as_queued_before_2026_6_17_take_a_named_place() {
     // Before 2026.6.17, Champions' White Herb queues its check after every move as an
     // action of the turn, placed among those already queued by its holder's Speed. Two
-    // Snorlax holding it tie, and Showdown picks a place for the second at random, which
-    // the harness doesn't name yet, so the first move stops the engine.
+    // Snorlax holding it tie, and Showdown picks a place for the second at random: after
+    // each move, the second check queued is named `event-place`, with two places.
     let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
         name: name.to_owned(),
         team,
@@ -681,16 +681,19 @@ fn white_herb_checks_tied_as_queued_before_2026_6_17_are_unported() {
         p1: Some(SideChoice::Slots(vec![slot(), slot()])),
         p2: Some(SideChoice::Slots(vec![slot(), slot()])),
     };
-    let error = step(&state, &choices, Rolls::likeliest())
-        .unwrap_err()
-        .error;
-    assert_eq!(
-        error,
-        StepError::Unported(
-            "where White Herb's queued check goes among others tied with it, before 2026.6.17"
-                .into()
-        )
-    );
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let places: Vec<_> = output
+        .rolls
+        .iter()
+        .filter(|record| record.id.question == Question::EventPlace)
+        .collect();
+    // One for each of the four moves.
+    assert_eq!(places.len(), 4);
+    for record in places {
+        assert_eq!(record.id.occurrence, 2);
+        assert_eq!(record.options.len(), 2);
+        assert_eq!(record.default, RollValue::Number(0));
+    }
 }
 
 #[test]
