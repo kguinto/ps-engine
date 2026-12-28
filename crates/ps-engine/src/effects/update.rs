@@ -144,6 +144,9 @@ fn holder_ties_itself(ranked: &[Ranked]) -> bool {
 
 /// Whether two Pokémon on the field have the same recorded speed, so that Showdown's sort
 /// of them, as the check starts, ties.
+///
+/// `speed::has_tie` can't tell this: it asks about the handlers' sort, where one
+/// Pokémon's own handlers can tie, while this asks about Showdown's sort of the Pokémon.
 fn pokemon_tie_on_speed(battle: &Battle<'_>) -> bool {
     let speeds: Vec<i32> = battle
         .state
@@ -183,8 +186,10 @@ mod tests {
     use crate::conditions::Volatile;
     use crate::moves::attract::Attract;
     use crate::moves::fling::Fling;
+    use crate::trace::{Holder, TraceEvent};
     use crate::{
-        EffectName, ItemId, MoveId, Position, RollValue, Rolls, SideId, Slot, sample_battle,
+        EffectName, ItemId, MoveId, PokemonId, Position, RollValue, Rolls, SideId, Slot,
+        sample_battle,
     };
 
     fn volatile(id: &str) -> Effect {
@@ -232,6 +237,85 @@ mod tests {
             panic!("one roll");
         };
         assert!(record.chosen);
+    }
+
+    #[test]
+    fn update_runs_two_pokemon_s_own_tied_handlers_in_the_order_set_by_name() {
+        // Both sides lead with Snorlax and Garchomp: give each its own recorded speed, so
+        // that only one Pokémon's own handlers tie, and both Snorlax Attract and Fling's
+        // condition.
+        let mut state = sample_battle::holding("ironball");
+        let item = ItemId::new("ironball").unwrap();
+        let active = state.active();
+        let at = |side, slot| {
+            active
+                .iter()
+                .find(|(position, _)| *position == Position::new(side, slot))
+                .unwrap()
+                .1
+        };
+        let (holder, foe) = (at(SideId::P1, Slot::A), at(SideId::P2, Slot::A));
+        let speeds = [
+            (holder, 100),
+            (foe, 50),
+            (at(SideId::P1, Slot::B), 200),
+            (at(SideId::P2, Slot::B), 150),
+        ];
+        for (id, speed) in speeds {
+            state.pokemon_for_test(id).set_recorded_speed(speed);
+        }
+        state.pokemon_for_test(foe).set_item(Some(item));
+        let started = |rolls| {
+            let mut battle = Battle::new(&state, rolls, true);
+            for (pokemon, source) in [(holder, foe), (foe, holder)] {
+                battle.start_volatile(pokemon, Volatile::Attract(Attract { source }), None);
+                battle.start_volatile(pokemon, Volatile::Fling(Fling { item }), None);
+            }
+            battle
+        };
+        let name = started(Rolls::likeliest()).count_moment(Question::EffectOrder);
+        let chosen = BTreeMap::from([(
+            name,
+            RollValue::EffectOrder(vec![
+                named(SideId::P1, "fling"),
+                named(SideId::P1, "attract"),
+                named(SideId::P2, "fling"),
+                named(SideId::P2, "attract"),
+            ]),
+        )]);
+        let rolls = Rolls {
+            chosen: &chosen,
+            ..Rolls::likeliest()
+        };
+        let mut battle = started(rolls);
+        assert_eq!(battle.count_moment(Question::EffectOrder), name);
+        update(&mut battle, name).unwrap();
+        let [record] = battle.dice.records() else {
+            panic!("one roll");
+        };
+        assert!(record.chosen);
+        let ran: Vec<(PokemonId, Effect)> = std::mem::take(&mut battle.recorder)
+            .finish()
+            .into_iter()
+            .filter_map(|event| match event {
+                TraceEvent::Handler {
+                    effect,
+                    holder: Holder::Pokemon(pokemon),
+                    handler: Handler::Update,
+                    ..
+                } => Some((pokemon.id, effect)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            ran,
+            vec![
+                (holder, volatile("fling")),
+                (holder, volatile("attract")),
+                (foe, volatile("fling")),
+                (foe, volatile("attract")),
+            ]
+        );
     }
 
     #[test]

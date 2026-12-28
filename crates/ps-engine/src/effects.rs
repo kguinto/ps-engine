@@ -213,6 +213,77 @@ fn item_unported(battle: &Battle<'_>, item: ItemId) -> Option<StepError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::conditions::{Burn, Paralysis, Status};
+    use crate::{ConditionId, MoveId, Position, Rolls, SideId, Slot, sample_battle};
+
+    #[test]
+    fn a_found_handler_still_acts_as_showdown_s_run_event_decides() {
+        // Side 1's Snorlax holds Leftovers; side 2's has Mold Breaker.
+        let mut state = sample_battle::holding("leftovers");
+        let at = |side| {
+            state
+                .active()
+                .into_iter()
+                .find(|(position, _)| *position == Position::new(side, Slot::A))
+                .unwrap()
+                .1
+        };
+        let (holder, foe) = (at(SideId::P1), at(SideId::P2));
+        let ability = |id| AbilityId::new(id).unwrap();
+        state
+            .pokemon_for_test(foe)
+            .set_ability(ability("moldbreaker"));
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+
+        // A status's handler runs only while its holder still has that status.
+        let burn = Effect::Condition(ConditionId::new("brn").unwrap());
+        battle.start_status(holder, Status::Burn(Burn::default()));
+        assert!(still_acts(&battle, holder, burn, Handler::Residual));
+        battle.start_status(holder, Status::Paralysis(Paralysis::default()));
+        assert!(!still_acts(&battle, holder, burn, Handler::Residual));
+
+        // A Mold Breaker move passes over a handler for its breakable ability, whatever
+        // ability its holder has now, and runs one for an ability that isn't breakable,
+        // even once its holder has a breakable one.
+        battle.start_active_move(foe, MoveId::new("bodyslam").unwrap());
+        let (sturdy, rough_skin) = (Effect::Ability(ability("sturdy")), ability("roughskin"));
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("roughskin"));
+        assert!(!still_acts(&battle, holder, sturdy, Handler::DamagingHit));
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("sturdy"));
+        let rough_skin = Effect::Ability(rough_skin);
+        assert!(still_acts(
+            &battle,
+            holder,
+            rough_skin,
+            Handler::DamagingHit
+        ));
+        // Nor on its own user's.
+        assert!(still_acts(&battle, foe, sturdy, Handler::DamagingHit));
+        battle.clear_active_move();
+        assert!(still_acts(&battle, holder, sturdy, Handler::DamagingHit));
+
+        // A holder that ignores its item, as Klutz's does, still runs the item's handlers
+        // for Start, SwitchIn and TakeItem, and no other.
+        let leftovers = Effect::Item(ItemId::new("leftovers").unwrap());
+        assert!(still_acts(&battle, holder, leftovers, Handler::Residual));
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("klutz"));
+        for handler in [Handler::Start, Handler::SwitchIn, Handler::TakeItem] {
+            assert!(
+                still_acts(&battle, holder, leftovers, handler),
+                "{handler:?}"
+            );
+        }
+        assert!(!still_acts(&battle, holder, leftovers, Handler::Residual));
+    }
 
     #[test]
     fn quiet_effects_exist_and_arent_ported_too() {
