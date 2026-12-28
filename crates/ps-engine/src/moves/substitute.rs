@@ -1,12 +1,13 @@
 //! Substitute: its user gives a quarter of its maximum HP to make a substitute, which
 //! takes the hits meant for it.
 //!
-//! It fails if its user has a substitute already (`-fail|p2a: Snorlax|move: Substitute`)
-//! or has no more than a quarter of its HP left (`…|[weak]`), saying so with no
-//! `[still]`, as its `onTryHit` returns `NOT_FAIL`. Otherwise it starts a condition on
-//! its user, with a quarter of its maximum HP rounded down as the substitute's own HP,
-//! saying `-start|p2a: Snorlax|Substitute`, then takes that much from its user with no
-//! cause, as Showdown's `directDamage`, which nothing can change.
+//! Its own check (`onTryHit`) fails it if its user has a substitute already
+//! (`-fail|p2a: Snorlax|move: Substitute`) or has no more than a quarter of its HP left
+//! (`…|[weak]`), saying so with no `[still]`, as it returns `NOT_FAIL`. The move still
+//! counts as failed, for Stomping Tantrum next turn (`move_result.rs`). Otherwise it
+//! starts a condition on its user, with a quarter of its maximum HP rounded down as the
+//! substitute's own HP, saying `-start|p2a: Snorlax|Substitute`, then takes that much
+//! from its user with no cause, as Showdown's `directDamage`, which nothing can change.
 //!
 //! The condition answers Showdown's `TryPrimaryHit` event (`onTryPrimaryHit`, priority
 //! -1, run by the event runner: `try_primary_hit.rs`) for a move from someone else that
@@ -38,7 +39,7 @@ use std::ops::ControlFlow;
 
 use ps_data::MoveCategory;
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile, partiallytrapped};
@@ -48,6 +49,7 @@ use crate::effects::Hooks;
 use crate::event_runner;
 use crate::hit_immunity;
 use crate::moves::{self, Usable};
+use crate::status_guards::Refusal;
 use crate::status_move;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{Struck, TryPrimaryHit};
@@ -68,8 +70,7 @@ fn effect() -> Effect {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: None,
-    hit: |battle, user, _| {
+    try_hit: Some(OwnTryHit::Act(|battle, user, _| {
         let pokemon = battle.state.pokemon(user);
         let max = pokemon.stats().hp;
         let has = pokemon.volatiles().get::<Substitute>().is_some();
@@ -80,8 +81,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 args.push(Arg::Tag(Tag::Weak, None));
             }
             battle.add(LineKind::Fail, args);
-            return Ok(true);
+            return Ok(Some(Refusal::Quiet));
         }
+        Ok(None)
+    })),
+    hit: |battle, user, _| {
+        let max = battle.state.pokemon(user).stats().hp;
         start(battle, user, false);
         direct_damage(battle, user, u32::from(max / 4));
         Ok(true)

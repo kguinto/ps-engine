@@ -33,7 +33,7 @@
 //! It also holds the state struct [`Curse`], which the matching variant of
 //! [`Volatile`] wraps.
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::targets;
@@ -89,7 +89,9 @@ fn cursed(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, target| !(ghost(battle, user) && cursed(battle, target))),
+    try_hit: Some(OwnTryHit::Check(|battle, user, target| {
+        !(ghost(battle, user) && cursed(battle, target))
+    })),
     hit: |battle, user, target| {
         if battle.state.patch() < CHAMPIONS_CURSE_FROM {
             return base_hit(battle, user, target);

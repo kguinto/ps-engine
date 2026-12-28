@@ -20,7 +20,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{MoveHooks, struggle};
+use super::{MoveHooks, OwnTryHit, struggle};
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::Hooks;
 use crate::modify_type::ModifyType;
@@ -37,9 +37,9 @@ fn effect() -> Effect {
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     // Showdown's `!willMove(target) && target.activeTurns` fails it.
-    try_hit: Some(|battle, _, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, _, target| {
         battle.will_move(target) || battle.state.pokemon(target).active_turns() == 0
-    }),
+    })),
     hit: |battle, user, target| {
         let pokemon = battle.state.pokemon(target);
         if pokemon.hp() == 0 || pokemon.volatiles().get::<Electrify>().is_some() {

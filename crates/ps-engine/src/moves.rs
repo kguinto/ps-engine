@@ -260,10 +260,24 @@ pub(crate) struct MoveHooks {
     /// Failing loudly writes `-fail` and marks the move `[still]`.
     pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
     /// Whether it can hit, as Showdown's `onTryHit`. If not, the move fails.
-    pub try_hit: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
+    pub try_hit: Option<OwnTryHit>,
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
     /// says whether it did anything.
     pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>,
+}
+
+/// A ported status move's own check that it can hit, Showdown's `onTryHit`, called with
+/// its user and first target. Whichever way it says no, the move failed, as Showdown's
+/// `spreadMoveHit` gives `false` for any falsy answer (`move_result.rs`).
+#[derive(Clone, Copy)]
+pub(crate) enum OwnTryHit {
+    /// A check that only looks, and fails the move loudly if it says no: Showdown's
+    /// `false`, so `-fail` and `[still]`.
+    Check(fn(&Battle<'_>, PokemonId, PokemonId) -> bool),
+    /// A check that can change things or say why the move fails itself: `None` if the
+    /// move hits, or how it failed. Failing quietly is Showdown's `null` or `NOT_FAIL`,
+    /// as a second Substitute's, which add nothing more.
+    Act(fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<Option<Refusal>, StepError>),
 }
 
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
