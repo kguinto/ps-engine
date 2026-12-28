@@ -21,7 +21,7 @@ use crate::{Arg, Effect, LineKind, MoveId, MoveResult, PokemonId, StepError, Tag
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     powerless: Some(|_, user, target| user.side == target.side),
-    try_move: Some(|battle, user, _, _, target| {
+    try_move: Some(|battle, user, _, target| {
         if target.is_none_or(|target| target.side != user.side) || !healblock::has(battle, user) {
             return Ok(None);
         }

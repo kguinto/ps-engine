@@ -160,7 +160,6 @@ pub(crate) fn try_move(
     battle: &mut Battle<'_>,
     user: PokemonId,
     usable: &mut Usable,
-    _: Option<Position>,
     defender: Option<PokemonId>,
 ) -> Result<Option<MoveResult>, StepError> {
     let id = usable.id;
@@ -191,6 +190,8 @@ pub(crate) fn try_move(
     let target = if usable.source.is_some() {
         called_target(battle, user, id, defender)?
     } else {
+        // Already this move's: it's written as the move takes its PP (`use_move.rs`),
+        // before the move is used, as Showdown's `moveUsed` comes before `useMove`.
         battle.state.pokemon(user).last_move_target()
     };
     let charging = TwoTurnMove {
