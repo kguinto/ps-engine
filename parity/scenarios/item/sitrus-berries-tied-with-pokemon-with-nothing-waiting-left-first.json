@@ -1,0 +1,115 @@
+{
+  "about": "All four Garchomp tie on Speed, and only the foes hold a Sitrus Berry. Breaking Swipe takes both foes below half, and the check for waiting effects after it shuffles all four Pokémon on the field, as Showdown sorts everyone on the field whether or not it has anything waiting. Here p2a's berry is eaten first",
+  "subjects": [
+    "item:sitrusberry"
+  ],
+  "expect": [
+    "|-enditem|p2a: Garchomp|Sitrus Berry|[eat]",
+    "|[from] item: Sitrus Berry\n|-enditem|p2b: Garchomp|Sitrus Berry|[eat]"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandveil",
+          "item": null,
+          "nature": "adamant",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "breakingswipe"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandveil",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sandveil",
+          "item": "sitrusberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sandveil",
+          "item": "sitrusberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}
