@@ -54,8 +54,8 @@ pub(crate) fn weather_skips(battle: &mut Battle<'_>, user: PokemonId, id: MoveId
 /// Whether `user` is about to charge with the move `id` rather than strike with it, as
 /// Showdown's `getMoveTargets` works it out before 2026.9.9 (`isCharging`): a move that
 /// charges, with no `twoturnmove` started last turn, and no weather to strike in at once.
-/// It asks for the weather without a message, and that Showdown's Mega Sol doesn't
-/// count for Electro Shot.
+/// It asks for the weather without a message, and, as Showdown's `effectiveWeather`
+/// does, leaves Mega Sol out for Electro Shot, so only rain lets Electro Shot strike.
 pub(crate) fn will_charge(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bool {
     let data = battle.patch.moves[id.as_str()];
     if !data.flags.contains(&MoveFlag::Charge)
