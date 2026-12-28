@@ -26,8 +26,8 @@
 // ported. A move with no function is never listed: the engine does what its data says, so
 // there's nothing to port.
 
-import { wrap } from './calculation.ts';
 import type { Callback } from './effects.ts';
+import { wrapMethod } from './method-wrap.ts';
 import type { Battle, Dex, Pokemon, Showdown } from './showdown.ts';
 
 /** The effects among `listed` that aren't in `callbacks`, such as `ability:levitate`. */
@@ -53,7 +53,7 @@ export function watchUses(
   };
 
   const watchQuestion = (pokemon: Pokemon, method: string, kind: 'ability' | 'item') => {
-    wrap(pokemon, method, (ask, args) => {
+    wrapMethod(pokemon, method, (ask, args) => {
       const answer = ask(...args);
 
       // It can be asked about several at once, or about having any item at all.
@@ -70,12 +70,12 @@ export function watchUses(
     watchQuestion(pokemon, 'hasItem', 'item');
   }
 
-  wrap(battle.actions, 'useMove', (useMove, args) => {
+  wrapMethod(battle.actions, 'useMove', (useMove, args) => {
     use(`move:${toID(args[0])}`);
     return useMove(...args);
   });
 
-  wrap(battle, 'findEventHandlers', (find, args) => {
+  wrapMethod(battle, 'findEventHandlers', (find, args) => {
     const handlers = find(...args) as {
       callback?: unknown;
       effect: { id: string; effectType: string };

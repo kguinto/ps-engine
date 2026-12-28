@@ -4,7 +4,8 @@
 // holder has several handlers in the list, or the engine settles that event by effect.
 // Handlers with no position, such as a terrain's or the weather's, are left out, as the
 // engine leaves them out: the field has no Speed, so they never tie with a Pokémon's or a
-// side's. A tie that can't be written as a value is described instead, for the unnamed ties.
+// side's, and a tie between two of the field's own has no name. A tie that can't be written
+// as a value is described instead, for the unnamed ties.
 //
 // These are plain functions of Showdown's objects, with no state of their own.
 

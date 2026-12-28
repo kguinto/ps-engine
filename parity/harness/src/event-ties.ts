@@ -4,23 +4,45 @@
 //
 // It wraps `eachEvent`, `fieldEvent` and `runEvent`, and works out a name for the sort each
 // is about to make before it runs, from the event and what it's run on, then hands
-// tie-sorting.ts a Sorting that records the order under that name. Most events in a move
-// are named after its use ("t3:p1a:explosion:try-move:effect-order"), those of one hit
-// after the use and the Pokémon hit ("t3:p1a:earthquake:p2b:power-order"), and others after
-// the Pokémon and what's happening to it, counted each time they come up
-// ("t3:p2a:sitrusberry:try-eat-item:effect-order"). The end of a turn (Residual) is named
-// step by step by end-of-turn-ties.ts.
+// tie-sorting.ts a Sorting that records the order under that name. The end of a turn
+// (Residual) is named step by step by end-of-turn-ties.ts. The rest are named so:
 //
-// The check for waiting effects (Update) sorts the Pokémon on the field, then each one's own
-// effects, which can tie too: those are named after the check with a question of their own,
-// "t3:p1b:fling:own-effect-order", and two Pokémon's own ties in one check share one value,
-// as the engine settles both with one roll.
+// - After a move's use, or the stage of it: as Damp checks whether it can be used,
+//   "t3:p1a:explosion:try-move:effect-order"; as Soundproof reacts to one aimed at a side,
+//   "t3:p1a:healbell:try-hit-side:effect-order"; once its hits are done,
+//   "t3:p1a:bulletseed:after-hits:effect-order". Those that may stop it before it's used, as
+//   a foe's Imprison does, are named after the use it would be:
+//   "t3:p1a:nastyplot:before-move:effect-order".
+// - After one hit, the use and the Pokémon hit, and the event: its power,
+//   "t3:p1a:earthquake:p2b:power-order", its final modifiers to damage, those that may take
+//   its side effects away, "t3:p1a:fakeout:p2a:secondaries-order", and its accuracy,
+//   "t3:p1a:rockslide:p2b:accuracy-order", with the hit for one checked again before a
+//   later hit: "t3:p1a:tripleaxel:p2b:hit2:accuracy-check-order".
+// - After a Pokémon and what's happening to it, counted each time they come up: the item
+//   just used, "t3:p2a:airballoon:after-use-item:effect-order"; the berry it may be stopped
+//   eating, "t3:p2a:sitrusberry:try-eat-item:effect-order"; what heals it, as those that may
+//   change how much, "t3:p1a:drain:try-heal:effect-order"; the status or condition that
+//   would start, "t3:p2a:slp:set-status:effect-order",
+//   "t3:p2a:confusion:try-add-volatile:effect-order"; and what caused a change to its stats,
+//   as Clear Body may stop it, "t3:p2a:charm:try-boost:effect-order", or Mirror Herb reacts
+//   once it's made, "t3:p2a:dragondance:after-boost:effect-order".
+// - After a Pokémon's position alone, counted the same way: the Damage event as it's about
+//   to lose HP, "t3:hp-loss-p2a#2:effect-order"; DisableMove as the turn starts, after the
+//   Pokémon whose moves are checked, "t3:disable-move-p1a:effect-order"; and TrapPokemon and
+//   MaybeTrapPokemon, after the Pokémon worked out for, "t3:trap-pokemon-p1a:effect-order",
+//   "t3:maybe-trap-pokemon-p1a:effect-order".
+//
+// The check for waiting effects (Update) sorts the Pokémon on the field, named as the check
+// is, "t3:p1b:fling:effect-order", by position, then each one's own effects, such as two
+// volatiles, which can tie too: those are named after the check with a question of their
+// own, "t3:p1b:fling:own-effect-order", by effect, so both can tie in one check. Two
+// Pokémon's own ties in one check share one value, as the engine settles both with one roll.
 //
 // It relies on moments.ts for the moment, step and use, which the queue's and the moves'
 // parts keep up to date.
 
 import { endOfTurnSorting } from './end-of-turn-ties.ts';
-import { wrap } from './method-wrap.ts';
+import { wrapCall } from './method-wrap.ts';
 import type { Moments } from './moments.ts';
 import { useName } from './moments.ts';
 import type { NamedRolls } from './named-rolls.ts';
@@ -108,7 +130,7 @@ export class EventTies {
   watch() {
     const battle = this.#battle;
     const moments = this.#moments;
-    wrap(battle, 'eachEvent', (run, event: string) => {
+    wrapCall(battle, 'eachEvent', (run, event: string) => {
       // Nothing in Champions uses this one, so it isn't a moment.
       if (event === 'BeforeTurn') {
         return this.#sorting.sortingWith(this.#sorting.pokemonSorting(null, event), run);
@@ -134,7 +156,7 @@ export class EventTies {
       }
     });
 
-    wrap(battle, 'fieldEvent', (run, event: string) => {
+    wrapCall(battle, 'fieldEvent', (run, event: string) => {
       if (event !== 'Residual') {
         return this.#sorting.sortingWith(this.#handlerSorting(event, null), run);
       }
@@ -148,7 +170,7 @@ export class EventTies {
       }
     });
 
-    wrap(
+    wrapCall(
       battle,
       'runEvent',
       (

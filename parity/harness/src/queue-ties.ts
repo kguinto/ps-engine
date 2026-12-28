@@ -11,15 +11,17 @@
 // as the queue is sorted again before the next move. White Herb's event actions before
 // 2026.6.17 aren't, so where one goes among another holder's is named after the action's
 // moment, counting each one queued: "t3:after-p1a#2:event-place", as how many of those tied
-// go ahead of it. Showdown picks the place with `random` inside `insertChoice`, so `random`
-// is wrapped to catch that draw; any other draw while inserting, such as Quick Claw's as an
-// action is resolved, is let through as a roll.
+// go ahead of it. When the queue is sorted with them, before a move moved up to go next,
+// their tie is named as the moves' is, as an order of positions: "t3:after-p1a:event-order".
+// Showdown picks the place with `random` inside `insertChoice`, so `random` is wrapped to
+// catch that draw; any other draw while inserting, such as Quick Claw's as an action is
+// resolved, is let through as a roll.
 //
 // Showdown's `resolveAction` and `runAction` are also where a random target is picked for a
 // choice and then used, so this wraps them for random-targets.ts too, calling its hooks, so
 // that each method has one wrapper.
 
-import { wrap } from './method-wrap.ts';
+import { wrapCall } from './method-wrap.ts';
 import type { Moments } from './moments.ts';
 import type { NamedRolls } from './named-rolls.ts';
 import type { RandomTargets } from './random-targets.ts';
@@ -93,7 +95,7 @@ export class QueueTies {
     const battle = this.#battle;
     const moments = this.#moments;
     const rolls = this.#rolls;
-    wrap(battle.queue, 'sort', sort => {
+    wrapCall(battle.queue, 'sort', sort => {
       const { list } = battle.queue;
       const names = new Map<string, string>();
 
@@ -136,7 +138,7 @@ export class QueueTies {
     // sorted again. Each one inserted counts its moment, "t1:after-p1a#2:event-place",
     // and one tied with another Pokémon's is named there, as how many of those tied go
     // ahead of it. Ties with the same Pokémon's own change nothing.
-    wrap(battle.queue, 'insertChoice', (run, choices: never) => {
+    wrapCall(battle.queue, 'insertChoice', (run, choices: never) => {
       const before = { inserting: this.#inserting, placing: this.#placing };
       const choice = choices as Action | Action[];
       this.#inserting = true;
@@ -152,7 +154,7 @@ export class QueueTies {
         this.#placing = before.placing;
       }
     });
-    wrap(battle, 'random', (run, from?: number, to?: number) => {
+    wrapCall(battle, 'random', (run, from?: number, to?: number) => {
       if (!this.#inserting) {
         return run();
       }
@@ -173,7 +175,7 @@ export class QueueTies {
       return drawn;
     });
 
-    wrap(battle.queue, 'resolveAction', (run, choice: Action) => {
+    wrapCall(battle.queue, 'resolveAction', (run, choice: Action) => {
       // This makes real rolls, such as Quick Claw's, even while inserting.
       const before = this.#inserting;
       this.#inserting = false;
@@ -185,7 +187,7 @@ export class QueueTies {
       }
     });
 
-    wrap(battle, 'commitChoices', run => {
+    wrapCall(battle, 'commitChoices', run => {
       if (!battle.midTurn) {
         moments.moment = 'start';
       }
@@ -194,7 +196,7 @@ export class QueueTies {
       return run();
     });
 
-    wrap(battle, 'runAction', (run, action: Action) => {
+    wrapCall(battle, 'runAction', (run, action: Action) => {
       if (action.choice === 'residual') {
         moments.moment = 'end';
       } else if (action.choice === 'beforeTurn') {
@@ -209,7 +211,7 @@ export class QueueTies {
       return run();
     });
 
-    wrap(battle.actions, 'runSwitch', run => {
+    wrapCall(battle.actions, 'runSwitch', run => {
       const before = moments.moment;
       moments.moment = 'switch-in';
       const name = moments.now('effect-order');

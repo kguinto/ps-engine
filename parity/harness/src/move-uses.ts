@@ -12,7 +12,7 @@
 // another use of the move by the position its user was in when it used it. Random targets
 // picked as a move is run or used are named by random-targets.ts, through its hooks.
 
-import { wrap } from './method-wrap.ts';
+import { wrapCall } from './method-wrap.ts';
 import type { Moments, Use } from './moments.ts';
 import { useName } from './moments.ts';
 import type { RandomTargets } from './random-targets.ts';
@@ -42,7 +42,7 @@ export class MoveUses {
   watch() {
     const battle = this.#battle;
     const moments = this.#moments;
-    wrap(battle.actions, 'runMove', (run, move: never, user: Pokemon, targetLoc: number) => {
+    wrapCall(battle.actions, 'runMove', (run, move: never, user: Pokemon, targetLoc: number) => {
       // A move can be used inside another one, through Dancer.
       const last = moments.lastUse;
       moments.lastUse = null;
@@ -54,7 +54,7 @@ export class MoveUses {
       }
     });
 
-    wrap(battle.actions, 'useMove', (run, move: never, user: Pokemon, options?: never) => {
+    wrapCall(battle.actions, 'useMove', (run, move: never, user: Pokemon, options?: never) => {
       const { id, target: kind } = battle.dex.moves.get(move);
       const slot = user.getSlot();
       const n = moments.count(`${slot}:${id}`);
@@ -72,7 +72,7 @@ export class MoveUses {
     // Future Sight lands at the end of a turn without being used. Its hit is named as a
     // use by the position its user was in when it used it, Showdown's `sourceSlot`, and
     // not after the end-of-turn step it lands in.
-    wrap(
+    wrapCall(
       battle.actions,
       'trySpreadMoveHit',
       (run, _targets: never, _user: never, move: never, notActive?: boolean) => {
@@ -91,7 +91,7 @@ export class MoveUses {
       },
     );
 
-    wrap(battle.actions, 'hitStepMoveHitLoop', run => {
+    wrapCall(battle.actions, 'hitStepMoveHitLoop', run => {
       const before = moments.hitLoop;
       const use = moments.use ?? null;
       moments.hitLoop = use;
@@ -107,7 +107,7 @@ export class MoveUses {
       }
     });
 
-    wrap(
+    wrapCall(
       battle.actions,
       'spreadMoveHit',
       (
@@ -139,7 +139,7 @@ export class MoveUses {
     );
 
     // Showdown checks for waiting effects after each hit, and once more after the last.
-    wrap(battle, 'eachEvent', (run, event: string) => {
+    wrapCall(battle, 'eachEvent', (run, event: string) => {
       const { use } = moments;
 
       if (event === 'Update' && use) {

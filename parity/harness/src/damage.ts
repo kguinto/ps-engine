@@ -12,9 +12,10 @@
 // name a step wrongly. `addsUp` catches that: every calculation's steps have to lead
 // from one to the next, to the damage `getDamage` gave.
 
+import { wrapMethod } from './method-wrap.ts';
 import type { CalculationStep, EffectTrace } from './scenario.ts';
 import type { Pokemon } from './showdown.ts';
-import { asNumber, in4096, wrap } from './calculation.ts';
+import { asNumber, in4096 } from './calculation.ts';
 import type { Tracing } from './calculation.ts';
 
 /** Events the calculation runs, and the step each makes. */
@@ -118,7 +119,7 @@ export function watchDamage(tracing: Tracing) {
     return frame && tracing.depth() === frame.depth ? frame : undefined;
   };
 
-  wrap(battle, 'runEvent', (run, args) => {
+  wrapMethod(battle, 'runEvent', (run, args) => {
     const [event, , , , relayed] = args as [string, unknown, unknown, unknown, unknown];
     const frame = direct();
     const name = DAMAGE_EVENTS[event];
@@ -154,7 +155,7 @@ export function watchDamage(tracing: Tracing) {
   });
 
   const actions = battle.actions as object;
-  wrap(actions, 'getDamage', (getDamage, args) => {
+  wrapMethod(actions, 'getDamage', (getDamage, args) => {
     const [user, target, move] = args as [
       Pokemon,
       Pokemon & { getMoveHitData(m: unknown): { crit?: boolean } },
@@ -188,7 +189,7 @@ export function watchDamage(tracing: Tracing) {
     return result;
   });
 
-  wrap(actions, 'modifyDamage', (modifyDamage, args) => {
+  wrapMethod(actions, 'modifyDamage', (modifyDamage, args) => {
     const frame = direct();
 
     if (frame) {
@@ -200,7 +201,7 @@ export function watchDamage(tracing: Tracing) {
     return modifyDamage(...args);
   });
 
-  wrap(battle, 'modify', (modify, args) => {
+  wrapMethod(battle, 'modify', (modify, args) => {
     const result = modify(...args) as number;
     const frame = direct();
     const name = frame?.after ? MODIFY_AFTER[frame.after] : undefined;
@@ -226,7 +227,7 @@ export function watchDamage(tracing: Tracing) {
     return result;
   });
 
-  wrap(battle, 'randomizer', (randomizer, args) => {
+  wrapMethod(battle, 'randomizer', (randomizer, args) => {
     const result = randomizer(...args) as number;
     const frame = direct();
 
@@ -255,7 +256,7 @@ export function watchDamage(tracing: Tracing) {
 
 /** Traces the steps of a calculation that a Pokémon's own methods make. */
 function watchPokemon(pokemon: Pokemon, direct: () => Frame | undefined) {
-  wrap(pokemon, 'calculateStat', (calculate, args) => {
+  wrapMethod(pokemon, 'calculateStat', (calculate, args) => {
     const result = calculate(...args) as number;
     const frame = direct();
 
@@ -272,7 +273,7 @@ function watchPokemon(pokemon: Pokemon, direct: () => Frame | undefined) {
     return result;
   });
 
-  wrap(pokemon, 'runEffectiveness', (run, args) => {
+  wrapMethod(pokemon, 'runEffectiveness', (run, args) => {
     const result = run(...args) as number;
     const frame = direct();
 
