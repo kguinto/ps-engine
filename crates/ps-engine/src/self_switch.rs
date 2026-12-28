@@ -123,7 +123,10 @@ pub(crate) fn stop(
     actions: &[(MoveAction, i8)],
 ) -> Result<bool, StepError> {
     let white_herb_checks = battle.queued_herb_checks();
-    // Revival Blessing's request goes on with the moves alone (`revival.rs`).
+    // Revival Blessing's request goes on with the moves alone (`revival.rs`). No
+    // Champions battle can reach this: White Herb queues checks only before 2026.6.17,
+    // and no Pokémon in regulation M-A, the one played then, has Revival Blessing, nor
+    // can Copycat, the one move of M-A's that calls another's, copy it there.
     if !white_herb_checks.is_empty()
         && (battle.revival_passed.is_some()
             || battle
@@ -145,6 +148,18 @@ pub(crate) fn stop(
     // the queue made here is thrown away, so they stay in `battle.herb_checks` and run
     // after this move as usual (`turn.rs`).
     if asked {
+        // A move moved up to go next would go before the checks and the effects of the
+        // Pokémon coming in, as Showdown's queue is sorted after the switch, and the
+        // engine runs both right after the switch lines (`replacements.rs`).
+        if !battle.herb_checks.is_empty()
+            && actions
+                .iter()
+                .any(|(action, _)| action.moved_up.is_some() && !action.quashed)
+        {
+            return Err(StepError::Unported(Cow::Borrowed(
+                "White Herb's queued check waiting through a switch request behind a move moved up, before 2026.6.17",
+            )));
+        }
         battle.herb_checks.clear();
     }
     Ok(asked)

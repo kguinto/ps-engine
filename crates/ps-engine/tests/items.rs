@@ -786,3 +786,113 @@ fn white_herb_checks_waiting_through_revival_blessings_request_are_unported() {
         )
     );
 }
+
+/// Starts a doubles battle on 2026.4.11, when White Herb queues its checks as actions,
+/// with each team's Pokémon brought in the order given and the first two leading.
+fn started_on_2026_4_11(red: Vec<PokemonSet>, blue: Vec<PokemonSet>) -> BattleState {
+    let order = |team: &[PokemonSet]| (0..team.len()).map(|i| u8::try_from(i).unwrap()).collect();
+    let teams = Choices {
+        p1: Some(SideChoice::Team(order(&red))),
+        p2: Some(SideChoice::Team(order(&blue))),
+    };
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-A").unwrap(),
+        patch: Some(PatchId {
+            year: 2026,
+            month: 4,
+            day: 11,
+        }),
+        game_type: GameType::Doubles,
+        players: [player("Red", red), player("Blue", blue)],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+fn aimed(target: Option<Position>) -> SlotChoice {
+    SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    }
+}
+
+#[test]
+fn white_herb_checks_of_holders_tied_as_the_queue_is_sorted_are_unported() {
+    // Lopunny's After You moves Red's Snorlax up, and both Snorlax hold White Herb, so
+    // both queue a check after it. Showdown sorts its whole queue before the move moved
+    // up, the checks with it, and puts the two tied in Speed in a random order that the
+    // harness doesn't name.
+    let state = started_on_2026_4_11(
+        vec![
+            set("lopunny", None, &["afteryou"]),
+            set("snorlax", Some("whiteherb"), &["amnesia"]),
+        ],
+        vec![
+            set("snorlax", Some("whiteherb"), &["amnesia"]),
+            set("pelipper", None, &["roost"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P1B)),
+            aimed(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
+    };
+    let error = step(&state, &choices, Rolls::likeliest())
+        .unwrap_err()
+        .error;
+    assert_eq!(
+        error,
+        StepError::Unported(
+            "White Herb's queued checks of two holders tied in Speed as the queue is sorted, before 2026.6.17"
+                .into()
+        )
+    );
+}
+
+#[test]
+fn white_herb_checks_waiting_through_a_switch_request_behind_a_move_moved_up_are_unported() {
+    // Lopunny's Round moves Snorlax's up, and hits Blue's Snorlax, whose Eject Button
+    // asks Blue for a switch, while Pelipper's White Herb has queued a check. Showdown
+    // would run the Round moved up before the check and the newcomer's effects. No
+    // Champions battle can reach this: regulation M-A, the one played on 2026.4.11, has
+    // no Eject Button, nor any other way to ask for a switch in the action of a move
+    // that moves another up.
+    let state = started_on_2026_4_11(
+        vec![
+            set("lopunny", None, &["round"]),
+            set("snorlax", None, &["round"]),
+        ],
+        vec![
+            set("snorlax", Some("ejectbutton"), &["amnesia"]),
+            set("pelipper", Some("whiteherb"), &["roost"]),
+            set("umbreon", None, &["amnesia"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P2A)),
+            aimed(Some(Position::P2A)),
+        ])),
+        p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
+    };
+    let error = step(&state, &choices, Rolls::likeliest())
+        .unwrap_err()
+        .error;
+    assert_eq!(
+        error,
+        StepError::Unported(
+            "White Herb's queued check waiting through a switch request behind a move moved up, before 2026.6.17"
+                .into()
+        )
+    );
+}

@@ -3,8 +3,8 @@
 //! `WhiteHerb` event at order 99 after every move while its holder is on the field
 //! (`effects/items/whiteherb.rs`).
 //!
-//! Order 99 puts them ahead of every move and switch still to come, but behind a
-//! switch a player chooses partway through the turn (order 3): so they run once the
+//! Order 99 puts them ahead of every move and switch still to come, with the exceptions
+//! below, and behind a switch a player chooses partway through the turn (order 3): so they run once the
 //! move's action is over, with its faints, its check for waiting effects and any
 //! switch request it ends with, and after the switch lines of the Pokémon that request
 //! brings in, but before their effects of coming in, whose `runSwitch` action (order
@@ -34,15 +34,28 @@
 //! Coat or Focus Punch (`beforeTurnMove` and `priorityChargeMove`), which run a callback
 //! and no move. Champions has no Pursuit (ps-data has no `data/moves/pursuit.json`),
 //! the one move Showdown runs outside an action of its own, so in the engine every
-//! check is queued inside a move's action in `turn.rs`, and runs right after it. If one
-//! is still queued as another move starts or as the turn ends, the engine stops with an
+//! check is queued inside a move's action in `turn.rs`, and runs right after it or after
+//! what goes ahead of it (below). If one is still queued as another move starts, other
+//! than one moved up, or as the turn ends, the engine stops with an
 //! error naming it, rather than run it in the wrong place.
 //!
+//! Two actions go ahead of them: a move moved up to go next (order 3, as after After You
+//! or Instruct), and Counter's or Mirror Coat's action of its own after Encore changes a
+//! move to it (`beforeTurnMove`, order 5). Behind a move moved up, the checks wait: the
+//! next move is one, so Showdown sorts its whole queue at the end of the action, the
+//! checks with it, by their holders' Speed then, and the moves are sorted at that moment
+//! as usual. The move moved up then goes, its own checks are placed among those waiting,
+//! by its holder's Speed, and they all run once its action is over. Counter's action goes
+//! before the checks, and since it isn't a move the queue isn't sorted after it
+//! (`turn.rs`).
+//!
 //! The actions still to come are kept in saved state when a switch request stops the
-//! turn (`TurnQueue`). Not ported, each stopping with an error naming it: actions queued
-//! behind a move moved up to go next (order 3, as after Instruct), or behind Counter's
-//! or Mirror Coat's action of its own after Encore (order 5), which both go first, and
-//! a switch request for Revival Blessing with actions waiting.
+//! turn (`TurnQueue`). Not ported, each stopping with an error naming it: two holders'
+//! checks tied in Speed as the queue is sorted with them, a random order the harness
+//! doesn't name; checks waiting through a switch request with a move moved up to go
+//! next, which would go before them and the effects of those coming in; and a switch
+//! request for Revival Blessing with checks waiting, which no Champions battle can reach
+//! before 2026.6.17, since no Pokémon in regulation M-A has the move (`self_switch.rs`).
 
 use std::borrow::Cow;
 
@@ -116,26 +129,50 @@ fn place(
 }
 
 /// Runs the White Herb checks queued after a move's action, each as an action of its own,
-/// then says whether the battle is over. `goes_first` is whether a move moved up to
-/// go next, or Counter's or Mirror Coat's own action after Encore, is waiting: those go
-/// first, which isn't ported.
-pub(crate) fn run_queued(battle: &mut Battle<'_>, goes_first: bool) -> Result<bool, StepError> {
+/// then says whether the battle is over. A move moved up to go next goes first, so the
+/// caller doesn't run them while one is waiting ([`sort_queued`]).
+pub(crate) fn run_queued(battle: &mut Battle<'_>) -> Result<bool, StepError> {
     if battle.herb_checks.is_empty() {
         return Ok(false);
-    }
-    if goes_first {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "White Herb's queued check behind an action that goes next, before 2026.6.17",
-        )));
     }
     let holders = battle.queued_herb_checks();
     battle.herb_checks.clear();
     run(battle, &holders)
 }
 
+/// Sorts the White Herb checks still queued, by their holders' Speed now, as Showdown
+/// sorts its whole queue before a move moved up to go next with checks waiting behind it.
+/// Showdown records each one's Speed again first, which places the checks the move moved
+/// up queues. Checks of holders no longer on the field were taken away as they left.
+///
+/// # Errors
+///
+/// Two holders' checks tied in Speed, which Showdown puts in a random order that the
+/// harness doesn't name: `Unported`.
+pub(crate) fn sort_queued(battle: &mut Battle<'_>) -> Result<(), StepError> {
+    let mut checks = std::mem::take(&mut battle.herb_checks);
+    checks.retain(|queued| battle.state.position(queued.holder).is_some());
+    for queued in &mut checks {
+        queued.speed = speed::action_speed(battle, queued.holder)?;
+    }
+    // Ties among one holder's own checks change nothing, so a stable sort will do.
+    checks.sort_by_key(|queued| std::cmp::Reverse(queued.speed));
+    let tied = checks
+        .windows(2)
+        .any(|pair| pair[0].speed == pair[1].speed && pair[0].holder != pair[1].holder);
+    battle.herb_checks = checks;
+    if tied {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "White Herb's queued checks of two holders tied in Speed as the queue is sorted, before 2026.6.17",
+        )));
+    }
+    Ok(())
+}
+
 /// Returns an error naming `place` if a White Herb check is still queued there, as when
 /// a move run outside the turn's move actions queued it: it would otherwise run after
-/// the next move, in the wrong place.
+/// the next move, in the wrong place. Only a move moved up to go next may start with
+/// checks waiting (`turn.rs`).
 pub(crate) fn none_queued(battle: &Battle<'_>, place: &'static str) -> Result<(), StepError> {
     if battle.herb_checks.is_empty() {
         Ok(())

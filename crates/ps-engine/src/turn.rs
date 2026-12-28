@@ -42,7 +42,8 @@
 //!
 //! Before 2026.6.17, White Herb adds an action of its own to the turn after every move
 //! while its holder is on the field, which runs once the move's action is over, ahead of
-//! the moves still to come, and those are sorted again only after it
+//! the moves still to come, and those are sorted again only after it, except a move
+//! moved up and Counter's own action after Encore, which go before it
 //! (`event_actions.rs`).
 //!
 //! After the turn's first event, and after each switch, Mega Evolution and move, Showdown
@@ -55,6 +56,7 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::conditions::commanding;
+use crate::moves::encore::Charges;
 use crate::send_out::{self, SwitchAction};
 use crate::speed::{Precedence, Ranked};
 use crate::state::{Progress, TurnQueue};
@@ -114,6 +116,14 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             white_herb_checks: Vec::new(),
         },
     )
+}
+
+/// Whether a move moved up to go next, as After You's target, is among `actions`: one
+/// Quash sent to the back has lost its place.
+fn moved_up_to_come(actions: &[(MoveAction, i8)]) -> bool {
+    actions
+        .iter()
+        .any(|(action, _)| action.moved_up.is_some() && !action.quashed)
 }
 
 /// The turn's moves and switches, apart. Each move notes who's at its target, as its
@@ -240,6 +250,10 @@ pub(crate) fn play_moves(
         if sort {
             battle.update_speed()?;
             actions = order(battle, &actions)?;
+            // White Herb's checks waiting behind a move moved up are sorted with it.
+            if !battle.herb_checks.is_empty() {
+                event_actions::sort_queued(battle)?;
+            }
         }
         sort = true;
         let (action, _) = actions.remove(0);
@@ -252,11 +266,21 @@ pub(crate) fn play_moves(
         // follows an action.
         if battle.state.pokemon(action.user).hp() == 0 {
             sort = false;
+            // White Herb's checks waiting behind it run next, each an action that the
+            // queue is sorted after.
+            if !battle.herb_checks.is_empty() && !moved_up_to_come(&actions) {
+                if event_actions::run_queued(battle)? {
+                    return Ok(());
+                }
+                sort = true;
+            }
             continue;
         }
         // The move may move up an action still to come, or add one (`prioritized.rs`).
         battle.queue = std::mem::take(&mut actions);
-        event_actions::none_queued(battle, "as the next move starts")?;
+        if action.moved_up.is_none() || action.quashed {
+            event_actions::none_queued(battle, "as the next move starts")?;
+        }
         use_move::run(battle, action)?;
         actions = std::mem::take(&mut battle.queue);
         drag::run(battle)?;
@@ -266,23 +290,17 @@ pub(crate) fn play_moves(
         if battle.after_action()? || self_switch::stop(battle, at, &actions)? {
             return Ok(());
         }
+        // Counter's or Mirror Coat's own action after Encore comes first (order 5), then
         // White Herb's checks queued by the move, before 2026.6.17, each an action of its
-        // own (`event_actions.rs`). A move moved up, or Counter's own action after Encore,
-        // would go before them.
-        let goes_first = actions
-            .iter()
-            .any(|(action, _)| action.moved_up.is_some() && !action.quashed)
-            || battle
-                .charges_to_come
-                .iter()
-                .any(|&(_, id)| moves::events(id).before_turn.is_some());
-        if event_actions::run_queued(battle, goes_first)? {
+        // own (order 99), then Focus Punch's (order 107). Neither return above can come
+        // after Encore's action, which flags no one to switch out and makes no one faint,
+        // so no action is lost (`Battle::charges_to_come`). A move moved up goes before
+        // them all: the checks wait until it has gone (`event_actions.rs`).
+        crate::moves::encore::run_charges(battle, Charges::BeforeTurn)?;
+        if !moved_up_to_come(&actions) && event_actions::run_queued(battle)? {
             return Ok(());
         }
-        // Encore may have given a move an action of its own to come first. Neither return
-        // above can come after Encore's action, which flags no one to switch out and
-        // makes no one faint, so none is lost (`Battle::charges_to_come`).
-        crate::moves::encore::run_charges(battle)?;
+        crate::moves::encore::run_charges(battle, Charges::PriorityCharge)?;
     }
 
     event_actions::none_queued(battle, "at the end of the turn")?;

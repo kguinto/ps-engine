@@ -212,19 +212,37 @@ fn change_action(
     Ok(())
 }
 
-/// Runs what the moves Encore changed to this action do before the turn's moves, as
-/// Showdown's `changeAction` does: its `resolveAction` gives the new move its
-/// `beforeTurnMove` or `priorityChargeMove` action as at the start of the turn, and
-/// `insertChoice` puts them, with the move, at the front of the queue, since their order
-/// comes before any move's. They run next, each followed by the check for waiting
+/// Which of the actions Encore brings with a move to run: Counter's and Mirror Coat's
+/// (`beforeTurnMove`, order 5), or Focus Punch's and the like (`priorityChargeMove`,
+/// order 107). White Herb's queued checks before 2026.6.17 (order 99) run between them
+/// (`turn.rs`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Charges {
+    /// Counter's and Mirror Coat's.
+    BeforeTurn,
+    /// Focus Punch's and the like.
+    PriorityCharge,
+}
+
+/// Runs what the moves Encore changed to this action do before the turn's moves, of the
+/// kind `which`, as Showdown's `changeAction` does: its `resolveAction` gives the new
+/// move its `beforeTurnMove` or `priorityChargeMove` action as at the start of the turn,
+/// and `insertChoice` puts them, with the move, at the front of the queue, since their
+/// order comes before any move's. They run next, each followed by the check for waiting
 /// effects, before the queue is sorted again for the next move (`before_turn.rs`,
 /// `priority_charge.rs`).
 ///
 /// # Errors
 ///
 /// If a waiting effect needs something that isn't ported.
-pub(crate) fn run_charges(battle: &mut Battle<'_>) -> Result<(), StepError> {
-    for (user, id) in std::mem::take(&mut battle.charges_to_come) {
+pub(crate) fn run_charges(battle: &mut Battle<'_>, which: Charges) -> Result<(), StepError> {
+    let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut battle.charges_to_come)
+        .into_iter()
+        .partition(|&(_, id)| {
+            (super::events(id).before_turn.is_some()) == (which == Charges::BeforeTurn)
+        });
+    battle.charges_to_come = later;
+    for (user, id) in now {
         if let Some(hook) = super::events(id).before_turn {
             crate::before_turn::run_one(battle, user, id, hook)?;
         } else if let Some(charge) = super::charge(id) {
