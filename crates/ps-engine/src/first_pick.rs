@@ -136,16 +136,24 @@ pub(crate) fn aim_late(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::{Rolls, SideId, Slot, sample_battle};
+    use std::collections::BTreeMap;
 
-    /// Side 1's Snorlax with Body Slam left without a target, and its first pick, which
-    /// takes the likeliest result, the foe on the left. With `faints`, that foe faints
-    /// after the choice.
-    fn aim_body_slam(faints: bool) -> (Vec<String>, Vec<PokemonId>, Option<Position>) {
+    use super::*;
+    use crate::{Rest, RollId, RollRecord, Rolls, SideId, Slot, sample_battle};
+
+    const LEFT: Position = Position::new(SideId::P2, Slot::A);
+    const RIGHT: Position = Position::new(SideId::P2, Slot::B);
+
+    /// Side 1's Snorlax with Body Slam left without a target, and its first pick: the foe
+    /// at `first`, if set, or else the likeliest result, the foe on the left. The foes at
+    /// `fainting` faint after the choice. Gives the rolls made, the aim, and the position
+    /// kept as where it was aimed.
+    fn aim_body_slam(
+        first: Option<Position>,
+        fainting: &[Position],
+    ) -> (Vec<RollRecord>, Aim, Option<Position>) {
         let mut state = sample_battle::holding("leftovers");
         let user = state.at(Position::new(SideId::P1, Slot::A)).unwrap();
-        let left = state.at(Position::new(SideId::P2, Slot::A)).unwrap();
         let mut action = MoveAction {
             user,
             id: Chosen::Move(MoveId::new("bodyslam").unwrap()),
@@ -162,40 +170,93 @@ mod tests {
                 .picked_from
                 .is_some_and(|foes| foes.iter().all(Option::is_some))
         );
-        if faints {
-            state.pokemon_for_test(left).set_hp(0);
+        for &at in fainting {
+            let foe = state.at(at).unwrap();
+            state.pokemon_for_test(foe).set_hp(0);
         }
-        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let mut chosen = BTreeMap::new();
+        if let Some(at) = first {
+            let name: RollId = "t1:p1a:bodyslam:target".parse().unwrap();
+            chosen.insert(name, RollValue::Pick(Pick::Position(at)));
+        }
+        let rolls = Rolls {
+            chosen: &chosen,
+            rest: Rest::Likeliest,
+        };
+        let mut battle = Battle::new(&state, rolls, false);
         let id = MoveId::new("bodyslam").unwrap();
         let (aim, picked) = aim_late(&mut battle, &action, id, None, 1).unwrap();
-        let names = battle
-            .dice
-            .records()
+        (battle.dice.records().to_vec(), aim, picked)
+    }
+
+    /// The names of `records`.
+    fn names(records: &[RollRecord]) -> Vec<String> {
+        records.iter().map(|record| record.id.to_string()).collect()
+    }
+
+    /// The positions a roll could have picked.
+    fn options(record: &RollRecord) -> Vec<RollValue> {
+        record
+            .options
             .iter()
-            .map(|record| record.id.to_string())
-            .collect();
-        (names, aim.targets, picked)
+            .map(|option| option.value.clone())
+            .collect()
+    }
+
+    /// A pick of `position`.
+    fn at(position: Position) -> RollValue {
+        RollValue::Pick(Pick::Position(position))
     }
 
     #[test]
     fn a_first_pick_still_there_is_the_only_one() {
-        let (names, targets, picked) = aim_body_slam(false);
-        assert_eq!(names, ["t1:p1a:bodyslam:target"]);
-        let left = Position::new(SideId::P2, Slot::A);
-        assert_eq!(picked, Some(left));
-        assert_eq!(targets.len(), 1);
+        let (records, aim, picked) = aim_body_slam(None, &[]);
+        assert_eq!(names(&records), ["t1:p1a:bodyslam:target"]);
+        assert_eq!(options(&records[0]), [at(LEFT), at(RIGHT)]);
+        assert_eq!(picked, Some(LEFT));
+        assert_eq!(aim.targets.len(), 1);
     }
 
     #[test]
     fn a_first_pick_that_fainted_is_picked_again_but_kept_as_where_it_was_aimed() {
-        let (names, targets, picked) = aim_body_slam(true);
+        let (records, aim, picked) = aim_body_slam(None, &[LEFT]);
         assert_eq!(
-            names,
+            names(&records),
             ["t1:p1a:bodyslam:target", "t1:p1a:bodyslam:retarget"]
         );
-        assert_eq!(picked, Some(Position::new(SideId::P2, Slot::A)));
+        assert_eq!(options(&records[1]), [at(RIGHT)]);
+        assert_eq!(picked, Some(LEFT));
         let state = sample_battle::holding("leftovers");
-        let right = state.at(Position::new(SideId::P2, Slot::B)).unwrap();
-        assert_eq!(targets, [right]);
+        assert_eq!(aim.targets, [state.at(RIGHT).unwrap()]);
+    }
+
+    #[test]
+    fn a_first_pick_on_the_right_that_fainted_is_picked_again_among_the_foes_left() {
+        let (records, aim, picked) = aim_body_slam(Some(RIGHT), &[RIGHT]);
+        assert_eq!(
+            names(&records),
+            ["t1:p1a:bodyslam:target", "t1:p1a:bodyslam:retarget"]
+        );
+        // The first pick is among the foes there as the choice was made, the second
+        // among those left, as Showdown's `randomFoe` leaves out a foe that has fainted.
+        assert_eq!(options(&records[0]), [at(LEFT), at(RIGHT)]);
+        assert_eq!(records[0].value, at(RIGHT));
+        assert_eq!(options(&records[1]), [at(LEFT)]);
+        assert_eq!(picked, Some(RIGHT));
+        let state = sample_battle::holding("leftovers");
+        assert_eq!(aim.targets, [state.at(LEFT).unwrap()]);
+    }
+
+    #[test]
+    fn with_both_foes_fainted_the_move_is_aimed_at_the_left_and_hits_nobody() {
+        // Showdown's `getTarget` asks `getRandomTarget` again, whose `randomFoe` finds
+        // nobody, so it makes no roll and gives the foe on the left. That one has
+        // fainted, so `getMoveTargets` finds nobody again, and the move has no target.
+        let (records, aim, picked) = aim_body_slam(Some(RIGHT), &[LEFT, RIGHT]);
+        assert_eq!(names(&records), ["t1:p1a:bodyslam:target"]);
+        assert_eq!(picked, Some(RIGHT));
+        let state = sample_battle::holding("leftovers");
+        assert_eq!(aim.shown, Some(state.at(LEFT).unwrap()));
+        assert!(aim.targets.is_empty());
     }
 }
