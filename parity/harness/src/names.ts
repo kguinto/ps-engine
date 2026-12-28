@@ -1010,7 +1010,10 @@ export class Names {
       const spread = SPREAD.has(kind);
 
       if (this.#resolving) {
-        this.#resolvedPick = target.getSlot();
+        // `resolveAction` aims the action with its first pick. Working out the action's
+        // priority asks `getTarget` again, which picks again for a move aimed at random:
+        // those don't change where the action is aimed.
+        this.#resolvedPick ??= target.getSlot();
         return target;
       }
 
