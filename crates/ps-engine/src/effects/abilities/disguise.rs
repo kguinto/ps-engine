@@ -17,6 +17,12 @@
 //! (`moves/substitute.rs`), nor to a move its types would be immune to, nor, for
 //! effectiveness, to a status move such as Stealth Rock's damage.
 //!
+//! Before patch 2026.6.17, Champions' own `onEffectiveness` also keeps a move's later hits
+//! neutral once one has met the disguise (`neutral` in its state), so a multi-hit move
+//! such as Pin Missile stays neutral after the first hit breaks it, where from 6.17 the
+//! busted forme takes the later hits as its types make them. Its first hit, which can't
+//! be anything but neutral, wipes the note.
+//!
 //! Each handler only acts while the holder's species is Mimikyu, or its Totem forme, so
 //! one that has the ability another way does nothing. The ability is breakable, so a move
 //! from a Pokémon with Mold Breaker ignores it (`broken_abilities.rs`). It can't be
@@ -31,7 +37,15 @@ use crate::effects::{Damage, Hook, Hooks};
 use crate::hit_immunity;
 use crate::hp_loss;
 use crate::moves::substitute;
-use crate::{AbilityId, Arg, Effect, FormeLasts, PokemonId, SpeciesId, forme_change};
+use crate::{AbilityId, Arg, Effect, FormeLasts, PatchId, PokemonId, SpeciesId, forme_change};
+
+/// The first patch whose Showdown takes the base game's `onEffectiveness`, which keeps no
+/// note of a hit that met the disguise.
+const NO_NEUTRAL_NOTE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
 
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
@@ -52,8 +66,27 @@ pub(super) const HOOKS: Hooks = Hooks {
     effectiveness: Some(Effectiveness {
         priority: 0,
         run: |battle, holder, _, hit, _| {
-            (hit.usable.category != MoveCategory::Status && takes_hit(battle, holder, hit))
-                .then_some(0)
+            if hit.usable.category == MoveCategory::Status {
+                return None;
+            }
+            let notes = battle.state.patch() < NO_NEUTRAL_NOTE_FROM;
+            if notes {
+                // Showdown's `move.hit === 1`: a move that hits once is always on its
+                // first.
+                if hit.moment.hit.is_none_or(|number| number == 1) {
+                    battle.update_ability_state(holder, |state| state.neutral = false);
+                }
+                if battle.state.pokemon(holder).ability_state.neutral {
+                    return Some(0);
+                }
+            }
+            if !takes_hit(battle, holder, hit) {
+                return None;
+            }
+            if notes {
+                battle.update_ability_state(holder, |state| state.neutral = true);
+            }
+            Some(0)
         },
     }),
     update: Some(Hook {

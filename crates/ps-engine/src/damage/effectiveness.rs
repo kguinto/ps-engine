@@ -40,8 +40,9 @@ pub(crate) struct Effectiveness {
     /// Showdown's `onEffectivenessPriority`.
     pub priority: i8,
     /// The effectiveness in steps it gives, given the holder, the type, the hit and the
-    /// effectiveness so far, or `None` to leave it.
-    pub run: fn(&Battle<'_>, PokemonId, TypeName, &Hit<'_>, i8) -> Option<i8>,
+    /// effectiveness so far, or `None` to leave it. It can note something in its holder's
+    /// state, as Disguise did before patch 2026.6.17.
+    pub run: fn(&mut Battle<'_>, PokemonId, TypeName, &Hit<'_>, i8) -> Option<i8>,
 }
 
 /// The hit's type effectiveness in steps, 1 for super effective and -1 for resisted:
