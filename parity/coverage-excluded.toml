@@ -2538,13 +2538,6 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "Showdown ignores the abilities and items of a Pokémon that has left the field, and switching clears its volatiles. Only Future Sight hits for a user that has left, and nothing it sets off heals the user"
-blocks = [
-  { effect = "engine:battle", callback = "heal", code = 'return false; (2)' },
-]
-
-[[excluded]]
-kind = "cant-happen"
 reason = "there's always a move line by then. Only `[still]` after an `-anim` line removes it, and the moves that add one (Solar Beam, Solar Blade and Electro Shot in sun or rain, and Dragon Darts' second hit) can't fail with `[still]` afterwards"
 blocks = [
   { effect = "engine:battle", callback = "attrLastMove", code = 'return;' },

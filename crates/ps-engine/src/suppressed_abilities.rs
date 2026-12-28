@@ -47,3 +47,23 @@ impl Battle<'_> {
             && !self.ability_suppressed(holder)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::battle::Battle;
+    use crate::{Position, Rolls, sample_battle};
+
+    // No Champions battle can show this yet: a waiting Pokémon's own ally is the one
+    // that revived it, and has moved, and a foe's check of its ability in place, as
+    // Parting Shot's for Mirror Armor, needs a bench to switch to that the waiting side
+    // has used up.
+    #[test]
+    fn an_ability_does_nothing_for_a_pokemon_waiting_in_its_slot() {
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let holder = battle.state.at(Position::P1B).expect("on the field");
+        assert!(battle.ability_works(holder, "honeygather"));
+        battle.inactive_in_slot = vec![holder];
+        assert!(!battle.ability_works(holder, "honeygather"));
+    }
+}

@@ -315,3 +315,50 @@ fn apply(
     }
     Ok(applied)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::moves::usable;
+    use crate::{LogEntry, MoveId, Rolls, sample_battle};
+
+    /// Life Dew from p1a on p1b, which has 1 HP left and may wait in its slot to switch
+    /// back in: what it did there, p1b's HP after, and the kinds of lines written.
+    fn life_dew_on_the_partner(waiting: bool) -> (Applied, u16, Vec<LineKind>) {
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let at = |position| state.at(position).expect("on the field");
+        let (user, partner) = (at(Position::P1A), at(Position::P1B));
+        battle.set_hp(partner, 1);
+        if waiting {
+            battle.inactive_in_slot = vec![partner];
+        }
+        let life_dew = usable(&battle, MoveId::new("lifedew").expect("a move")).unwrap();
+        let applied = apply(&mut battle, &life_dew, user, partner, 1, None).unwrap();
+        let hp = battle.state.pokemon(partner).hp();
+        let kinds = battle
+            .finish()
+            .log
+            .into_iter()
+            .map(|entry| match entry {
+                LogEntry::Line(line) | LogEntry::Split { secret: line, .. } => line.kind,
+            })
+            .collect();
+        (applied, hp, kinds)
+    }
+
+    // No Champions battle can show this: Life Dew is the only move with a heal in its
+    // data aimed at anyone but its user, and only at its user's side, where the waiting
+    // Pokémon's ally is the one that revived it, and has moved.
+    #[test]
+    fn a_heal_fails_at_a_pokemon_waiting_in_its_slot() {
+        let (applied, hp, kinds) = life_dew_on_the_partner(false);
+        assert_eq!(applied, Applied::Did);
+        assert!(hp > 1);
+        assert!(kinds.contains(&LineKind::Heal));
+        let (applied, hp, kinds) = life_dew_on_the_partner(true);
+        assert_eq!(applied, Applied::Quiet);
+        assert_eq!(hp, 1);
+        assert_eq!(kinds, vec![LineKind::Fail]);
+    }
+}

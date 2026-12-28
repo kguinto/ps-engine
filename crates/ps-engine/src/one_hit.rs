@@ -9,7 +9,7 @@
 //! (`moves/substitute.rs`). Such a target is left out of the rest of the hit, though its
 //! side effects still take their rolls. Then, target by target, the move is checked
 //! again for whether it can affect the target, and its damage is worked out
-//! (`hit_damages.rs`): a target become immune since the first hit, as when Symbiosis
+//! (`hit_damages.rs`): a target that became immune since the first hit, as when Symbiosis
 //! gives it an Air Balloon, or one revived in its slot that waits there to switch back
 //! in, which Showdown's `spreadDamage` refuses to hurt, is left out of the rest of the
 //! hit. A hit that affects none of its targets fails, and nothing else happens in it.
