@@ -48,6 +48,8 @@
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
+use std::borrow::Cow;
+
 use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
 
@@ -244,6 +246,18 @@ pub(crate) fn use_inner(
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.
     move_drawing::draw(battle, user, &usable, &mut aim)?;
+    // A Pokémon revived where it fainted, waiting in its slot through a move after a pass
+    // (`both_revivals.rs`), is in it but not active, and Showdown's `spreadDamage` fails
+    // against it, which the engine doesn't model.
+    if aim
+        .targets
+        .iter()
+        .any(|t| battle.inactive_in_slot.contains(t))
+    {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a move aimed at a Pokémon revived with Revival Blessing that waits in its slot to switch back in",
+        )));
+    }
     write_move_line(battle, user, &usable, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {

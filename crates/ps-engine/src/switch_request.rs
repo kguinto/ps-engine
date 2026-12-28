@@ -125,9 +125,14 @@ pub(crate) fn ask(
         // chosen, and each `revivalblessing` action adds one to the Pokémon the side has
         // left, so reviving one twice counts it twice, and writes its `-heal` twice. A
         // legal M-D battle reaches it: Jolteon learns Copycat, and Revival Blessing has
-        // no `failcopycat` flag. A port needs the side's count of Pokémon left kept in
-        // the saved state, since the engine counts them from their HP (`faint.rs`).
-        // `tests/both_revivals.rs` reaches this through Copycat.
+        // no `failcopycat` flag. Reviving one twice leaves the side's `pokemonLeft` one
+        // above the Pokémon it has with HP for the rest of the battle, and `faintMessages`
+        // takes only one off for each faint, so it never gets back to 0, and `checkWin`
+        // never ends the battle against that side. A port needs that count kept in the
+        // saved state, since the engine counts the Pokémon left from their HP
+        // (`Battle::left` in `faint.rs`), the win checks to read it, and a request asking
+        // one player for both slots, whose revivals `commitChoices` sorts by their users'
+        // Speed. `tests/both_revivals.rs` reaches this through Copycat.
         if others.iter().any(|&(position, _, by)| {
             by == Some(revival_blessing()) && Some(position.side) == reviver.map(|at| at.side)
         }) {

@@ -24,8 +24,11 @@
 //! player who passed again before it sorts its queue, so the revived Pokémon waits in its
 //! slot, not active, through that request, kept in the state
 //! (`BattleState::off_field_in_slot`), and switches back in after the answer
-//! ([`asked_again`]). Not supported, an `Unported` error: passing again with a move of a
-//! Pokémon on the field still to come, which would run while it waits.
+//! ([`asked_again`]). If the player passes again, the moves left run while it waits, and
+//! the player is asked again after each, until it revives someone or the end of the turn
+//! comes, after which the Pokémon switches back in. Not supported, an `Unported` error:
+//! a move aimed at the waiting Pokémon (`use_move.rs`), and any other switch request
+//! while it waits.
 
 use std::borrow::Cow;
 
@@ -168,16 +171,12 @@ fn order(
 /// `residual` action. If the player revives someone, that `revivalblessing` action runs,
 /// and the queue is sorted after it as after any action: the waiting Pokémon and one
 /// revived where it fainted switch back in as two revived at once do (`revival.rs`),
-/// the waiting one queued first. If the player passes again, no action runs and nothing
-/// sorts the queue, so the next action in it runs while the Pokémon waits. Its own move,
-/// and that of any Pokémon that fainted, is skipped, since Showdown's `runAction` runs a
-/// move only for a Pokémon that's active. With nothing else left, the end of the turn
-/// comes next, then the switch back in.
+/// the waiting one queued first. If the player passes again, the moves left run while
+/// the Pokémon waits ([`pass_while_waiting`]).
 ///
 /// # Errors
 ///
-/// `Unported` for a pass with the move of a Pokémon on the field still to come, which
-/// would run while the revived Pokémon waits in its slot.
+/// As [`pass_while_waiting`].
 pub(crate) fn asked_again(
     battle: &mut Battle<'_>,
     at: Position,
@@ -186,23 +185,8 @@ pub(crate) fn asked_again(
     waiting: PokemonId,
 ) -> Result<(), StepError> {
     let Some(revived) = revived else {
-        let acting = queue.moves.iter().any(|(action, _)| {
-            action.user != waiting && battle.state.pokemon(action.user).hp() > 0
-        });
-        if acting {
-            return Err(StepError::Unported(Cow::Borrowed(
-                "a move while a Pokémon revived with Revival Blessing waits in its slot to switch back in",
-            )));
-        }
         battle.add(LineKind::Spacer, Vec::new());
-        return revival::come_back_then_play(
-            battle,
-            TurnQueue {
-                moves: Vec::new(),
-                ..queue
-            },
-            &[waiting],
-        );
+        return pass_while_waiting(battle, at, queue, waiting);
     };
     battle.add(LineKind::Spacer, Vec::new());
     battle.revival_passed.clear();
@@ -219,4 +203,52 @@ pub(crate) fn asked_again(
         return Ok(());
     }
     revival::come_back_then_play(battle, queue, &returning)
+}
+
+/// Goes on after the player who passed passes again, while `waiting`, which the foe
+/// revived where it fainted, waits in its slot, not active, to switch back in.
+///
+/// Showdown runs no action for the pass, and nothing sorts its queue, so the moves left
+/// go in the order they had, and the switch back in (`instaswitch`) stays at the end,
+/// after the turn's `residual` action. Each move runs while the Pokémon waits, with it
+/// in its slot but not active, as at the end of the turn (`revival.rs`): its own move,
+/// and that of any Pokémon that fainted, is skipped, since `runAction` runs a move only
+/// for a Pokémon that's active. The player's user stays marked
+/// (`Battle::revival_passed`), so after each move the player is asked again, alone, with
+/// the Pokémon still waiting, kept in the state (`BattleState::off_field_in_slot`), and
+/// its answer comes back here or to [`asked_again`]'s revival. With no move left, the
+/// end of the turn comes, then the switch back in (`turn.rs`).
+///
+/// # Errors
+///
+/// `Unported` for any other switch request after one of those moves, as for an Eject
+/// Button, which `replacements.rs` would play as if the Pokémon came back once its
+/// switches were over.
+fn pass_while_waiting(
+    battle: &mut Battle<'_>,
+    at: Position,
+    queue: TurnQueue,
+    waiting: PokemonId,
+) -> Result<(), StepError> {
+    battle.revival_passed = battle.state.at(at).into_iter().collect();
+    let mut moves = queue.moves;
+    moves.retain(|(action, _)| action.user != waiting);
+    battle.inactive_in_slot = vec![waiting];
+    let played = turn::play_moves(battle, moves, false);
+    // The end of the turn takes it from there, to switch it back in.
+    let still_waiting = !battle.inactive_in_slot.is_empty();
+    battle.inactive_in_slot.clear();
+    played?;
+    if !still_waiting {
+        return Ok(());
+    }
+    if !battle.state.ended() && !revival::waiting(battle) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a switch request other than a passed revival's while a Pokémon revived with Revival Blessing waits in its slot to switch back in",
+        )));
+    }
+    // Stopped to ask the player again, or the battle is over, with the Pokémon still in
+    // its slot but off the field.
+    battle.write_off_field_in_slot(waiting);
+    Ok(())
 }

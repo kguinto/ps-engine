@@ -67,7 +67,7 @@ use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     Choices, Effect, LineKind, Moment, PokemonId, Position, Question, StepError, before_turn, drag,
     emergency_exit, end_of_turn, event_actions, mega, move_priority, moves, next_turn,
-    priority_charge, self_switch, speed, switch_in, waiting_switch_in,
+    priority_charge, revival, self_switch, speed, switch_in, waiting_switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -325,6 +325,13 @@ pub(crate) fn play_moves(
     }
 
     event_actions::none_queued(battle, "at the end of the turn")?;
+    // A Pokémon revived where it fainted that waited in its slot, not active, through the
+    // moves after a pass (`both_revivals.rs`) switches back in after the end of the turn,
+    // as Showdown's queued `instaswitch` comes after its `residual` action.
+    if !battle.inactive_in_slot.is_empty() {
+        let returning = std::mem::take(&mut battle.inactive_in_slot);
+        return revival::come_back_after_turn(battle, &returning);
+    }
     let before = emergency_exit::hp_of_active(battle);
     end_of_turn::run(battle)?;
     // The end of the turn takes the mark off the slot of a Pokémon whose player passed on

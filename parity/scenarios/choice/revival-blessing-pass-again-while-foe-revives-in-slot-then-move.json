@@ -1,0 +1,186 @@
+{
+  "about": "A side with no one on its bench passes on Revival Blessing. The foe's Staraptor uses Final Gambit on its slow Snorlax, which survives, and faints in its own slot, then the foe's slower Pawmot uses Revival Blessing, so one request asks both sides whom to revive. The side passes again while the foe revives Staraptor where it fainted, so Staraptor waits in its slot, not active, while the side is asked again. It passes once more, with Snorlax's Amnesia still to come. Nothing sorts the queue after a pass, so Amnesia runs next, with Staraptor still waiting, and the side is asked again after it, since its Pawmot is still marked. It passes again, so the end of the turn comes, and only then does Staraptor switch back in",
+  "subjects": [
+    "move:revivalblessing"
+  ],
+  "expect": [
+    "|move|p1b: Snorlax|Amnesia|p1b: Snorlax\n|-boost|p1b: Snorlax|spd|2",
+    "|\n|\n|upkeep\n|split|p2\n|switch|p2b: Staraptor|Staraptor, L50, M|80/160\n|switch|p2b: Staraptor|Staraptor, L50, M|50/100y\n|turn|3"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "revivalblessing",
+            "protect",
+            "helpinghand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia",
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "revivalblessing",
+            "protect",
+            "helpinghand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "staraptor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "reckless",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "finalgambit",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia",
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 3 -2, move 1 1",
+      "p2": "move 3 -2, move 2"
+    },
+    {
+      "p1": "switch 3"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1 2"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass",
+      "p2": "switch 2"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass"
+    }
+  ]
+}
