@@ -157,7 +157,9 @@ pub(crate) const fn staged(stat: i32, stage: i32) -> i32 {
 
 impl Battle<'_> {
     /// Records the Speed of everyone on the field who hasn't fainted again, as Showdown's
-    /// `updateSpeed`.
+    /// `updateSpeed`. That includes a Pokémon revived where it fainted, waiting in its
+    /// slot to switch back in (`Battle::inactive_in_slot`), at its stat with the field's
+    /// handlers only, as [`speed`] works it out.
     ///
     /// # Errors
     ///

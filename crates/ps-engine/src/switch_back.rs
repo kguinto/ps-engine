@@ -67,11 +67,30 @@ pub(crate) fn come_back_then_play(
 /// tie settled by the `switch-order` roll, named after the last revival's user. The
 /// moves left can only be those of the revived Pokémon, which fainted before moving, and
 /// each is canceled as it switches in.
+///
+/// The revived Pokémon are in their slots but not active while Showdown sorts, so their
+/// Speed is their stat with the field's handlers only (`speed.rs`): neither their own
+/// effects, such as a Choice Scarf, nor their side's, such as Tailwind, count. They are
+/// in [`Battle::inactive_in_slot`] for the sort, and the Speed recorded for them then
+/// stays until each switches in, as Showdown's `pokemon.speed` does.
 fn come_back(
     battle: &mut Battle<'_>,
     queue: &TurnQueue,
     returning: &[PokemonId],
 ) -> Result<(), StepError> {
+    let before = std::mem::replace(&mut battle.inactive_in_slot, returning.to_vec());
+    let sorted = sort_switches(battle, queue, returning);
+    battle.inactive_in_slot = before;
+    switch_back(battle, &sorted?)
+}
+
+/// The sort of [`come_back`], giving the order in which the revived Pokémon switch back
+/// in.
+fn sort_switches(
+    battle: &mut Battle<'_>,
+    queue: &TurnQueue,
+    returning: &[PokemonId],
+) -> Result<Vec<PokemonId>, StepError> {
     battle.update_speed()?;
     // Counted even for one revival, which has no tie: the harness counts each question
     // whose actions are in the queue every time Showdown sorts it, tie or not
@@ -79,25 +98,23 @@ fn come_back(
     // so a later `switch-order` at this moment is numbered as the harness numbers it.
     let name = battle.count_moment(Question::SwitchOrder);
     turn::order(battle, &queue.moves)?;
-    let returning = if returning.len() < 2 {
-        returning.to_vec()
-    } else {
-        let mut keyed = Vec::new();
-        for &id in returning {
-            let speed = speed::action_speed(battle, id)?;
-            let position = battle
-                .state
-                .position(id)
-                .expect("a Pokémon revived where it fainted is in its slot");
-            keyed.push(Ranked::new(Precedence::speed(speed), position));
-        }
-        battle
-            .speed_sort(keyed, name)?
-            .into_iter()
-            .filter_map(|position| battle.state.at(position))
-            .collect()
-    };
-    switch_back(battle, &returning)
+    if returning.len() < 2 {
+        return Ok(returning.to_vec());
+    }
+    let mut keyed = Vec::new();
+    for &id in returning {
+        let speed = speed::action_speed(battle, id)?;
+        let position = battle
+            .state
+            .position(id)
+            .expect("a Pokémon revived where it fainted is in its slot");
+        keyed.push(Ranked::new(Precedence::speed(speed), position));
+    }
+    Ok(battle
+        .speed_sort(keyed, name)?
+        .into_iter()
+        .filter_map(|position| battle.state.at(position))
+        .collect())
 }
 
 /// Plays the end of the turn, then switches the Pokémon revived where they fainted back
