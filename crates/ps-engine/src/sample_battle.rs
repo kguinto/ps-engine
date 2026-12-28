@@ -7,7 +7,8 @@
 
 use crate::{
     AbilityId, BattleSpec, BattleState, Choices, GameType, Gender, ItemId, MoveId, NatureId,
-    PlayerSpec, PokemonSet, RegulationId, Rolls, SideChoice, SpeciesId, StatsTable, step,
+    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice, SideId, Slot,
+    SpeciesId, StatsTable, step,
 };
 
 fn set(species: &str, item: Option<&str>) -> PokemonSet {
@@ -56,4 +57,29 @@ pub(crate) fn holding(item: &str) -> BattleState {
     step(&preview.state, &teams, Rolls::likeliest())
         .expect("the battle starts")
         .state
+}
+
+/// The battle [`holding`] gives, with p1a, p1b, p2a and p2b given the recorded speeds
+/// `speeds`, in that order, and the ids of the Pokémon in those places, for tests of how
+/// Pokémon tied on Speed are put in order.
+pub(crate) fn at_speeds(item: &str, speeds: [i32; 4]) -> (BattleState, [PokemonId; 4]) {
+    let mut state = holding(item);
+    let active = state.active();
+    let ids = [
+        Position::new(SideId::P1, Slot::A),
+        Position::new(SideId::P1, Slot::B),
+        Position::new(SideId::P2, Slot::A),
+        Position::new(SideId::P2, Slot::B),
+    ]
+    .map(|at| {
+        active
+            .iter()
+            .find(|(position, _)| *position == at)
+            .expect("both sides have two on the field")
+            .1
+    });
+    for (id, speed) in ids.into_iter().zip(speeds) {
+        state.pokemon_for_test(id).set_recorded_speed(speed);
+    }
+    (state, ids)
 }

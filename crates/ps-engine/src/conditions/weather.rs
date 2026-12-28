@@ -32,7 +32,7 @@ use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects::{self, Hooks};
-use crate::speed::{self, Precedence, Ranked};
+use crate::speed::{Precedence, Ranked};
 use crate::status_immunity::{self, Immunity, ImmunityTo};
 use crate::trace::Bearer;
 use crate::{
@@ -82,33 +82,44 @@ fn end(battle: &mut Battle<'_>, _: Bearer, _: Effect) {
 /// Pokémon the weather's own handler (sub-order 5) comes before its ability's (7) and
 /// item's (8), which never tie.
 ///
-/// While Cloud Nine suppresses the weather, Showdown still sorts everyone, but skips
-/// every handler (`effective_weather.rs`), so nobody reacts.
+/// Showdown sorts every active Pokémon that hasn't fainted, whether or not it reacts, so
+/// once anyone reacts they're all sorted here too: the roll then lists every order of
+/// each tied group, with Showdown's odds, and takes as many numbers from a list as
+/// Showdown's shuffle does, though where a Pokémon that doesn't react goes changes
+/// nothing. When nobody reacts, no order can change anything, so the ties are only
+/// traced. While Cloud Nine suppresses the weather, Showdown still sorts everyone, but
+/// skips every handler (`effective_weather.rs`), so nobody reacts.
 fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), StepError> {
     let sand = weather == Weather::Sandstorm;
     let suppressed = battle.suppressing_weather();
-    let reacting: Vec<_> = battle
-        .state
-        .active()
-        .into_iter()
-        .filter(|_| !suppressed)
-        .filter(|(_, id)| {
-            let own = effects::of(battle, *id)
-                .iter()
-                .any(|(_, hooks)| hooks.weather.is_some());
-            battle.state.pokemon(*id).hp() > 0 && ((sand && hurt_ahead(battle, *id)) || own)
-        })
-        .map(|(position, id)| {
-            let speed = battle.state.pokemon(id).recorded_speed();
-            Ranked::new(Precedence::speed(speed), position)
-        })
-        .collect();
-    // Showdown sorts everyone on the field, so it meets ties between those that don't
-    // react too.
-    if !speed::has_tie(&reacting) {
-        battle.trace_field_ties(name);
+    // Everyone on the field that hasn't fainted, by recorded speed, as Showdown sorts
+    // them whether or not they react, and those that react, found before anyone does.
+    let mut reacting = Vec::new();
+    let mut field = Vec::new();
+    for (position, id) in battle.state.active() {
+        if battle.fainted(id) {
+            continue;
+        }
+        let own = effects::of(battle, id)
+            .iter()
+            .any(|(_, hooks)| hooks.weather.is_some());
+        if !suppressed
+            && battle.state.pokemon(id).hp() > 0
+            && ((sand && hurt_ahead(battle, id)) || own)
+        {
+            reacting.push(position);
+        }
+        let speed = battle.state.pokemon(id).recorded_speed();
+        field.push(Ranked::new(Precedence::speed(speed), position));
     }
-    for position in battle.speed_sort(reacting, name)? {
+    if reacting.is_empty() {
+        battle.trace_field_ties(name);
+        return Ok(());
+    }
+    for position in battle.speed_sort(field, name)? {
+        if !reacting.contains(&position) {
+            continue;
+        }
         let id = battle.state.at(position).expect("it's on the field");
         if sand && hurt_by_sandstorm(battle, id)? {
             sandstorm_hurts(battle, id)?;
@@ -177,4 +188,187 @@ fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) -> Result<(), StepErr
     let max = battle.state.pokemon(id).stats().hp;
     battle.damage_by_weather(id, hp_share(max, 1, 16), Weather::Sandstorm.effect())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::state::BattleState;
+    use crate::trace::{Holder, TraceEvent};
+    use crate::{
+        AbilityId, Odds, Position, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle,
+    };
+
+    /// The sample battle, with p1a, p1b, p2a and p2b given the recorded speeds `speeds`,
+    /// in that order, and each of `holders` given Ice Body, and the ids of the Pokémon in
+    /// those places.
+    fn field_at(speeds: [i32; 4], holders: &[usize]) -> (BattleState, [PokemonId; 4]) {
+        let (mut state, ids) = sample_battle::at_speeds("leftovers", speeds);
+        let ice_body = AbilityId::new("icebody").unwrap();
+        for &holder in holders {
+            state.pokemon_for_test(ids[holder]).set_ability(ice_body);
+        }
+        (state, ids)
+    }
+
+    /// The position of `side` and `slot`.
+    fn at(side: SideId, slot: Slot) -> Position {
+        Position::new(side, slot)
+    }
+
+    /// A tie traced: the groups tied, and whether it was rolled.
+    type Tie = (Vec<Vec<Position>>, bool);
+
+    /// Everyone on the field reacts to `weather` on `state`, with their order set to
+    /// `chosen`, if given. Gives back the Pokémon whose handlers ran, in order, the rolls
+    /// taken, the ties traced, each with whether it was rolled, and the state after.
+    fn react_to(
+        state: &BattleState,
+        weather: Weather,
+        chosen: Option<RollValue>,
+    ) -> (Vec<PokemonId>, Vec<RollRecord>, Vec<Tie>, BattleState) {
+        let name =
+            Battle::new(state, Rolls::likeliest(), false).count_moment(Question::EffectOrder);
+        let chosen: BTreeMap<_, _> = chosen.map(|value| (name, value)).into_iter().collect();
+        let rolls = Rolls {
+            chosen: &chosen,
+            ..Rolls::likeliest()
+        };
+        let mut battle = Battle::new(state, rolls, true);
+        battle.start_weather(weather, 5);
+        assert_eq!(battle.count_moment(Question::EffectOrder), name);
+        react(&mut battle, weather, name).unwrap();
+        assert!(battle.dice.records().iter().all(|record| record.chosen));
+        let rolled = battle.dice.records().to_vec();
+        let mut ran = Vec::new();
+        let mut ties = Vec::new();
+        for event in std::mem::take(&mut battle.recorder).finish() {
+            match event {
+                TraceEvent::Handler {
+                    holder: Holder::Pokemon(pokemon),
+                    handler: Handler::Weather,
+                    ..
+                } => ran.push(pokemon.id),
+                TraceEvent::Tie {
+                    name: tied_at,
+                    tied,
+                    rolled,
+                    ..
+                } if tied_at == name => ties.push((tied, rolled)),
+                _ => {}
+            }
+        }
+        (ran, rolled, ties, battle.state.clone())
+    }
+
+    #[test]
+    fn everyone_on_the_field_is_sorted_though_only_some_react() {
+        // All four tie on Speed, and only p1a and p2b have Ice Body: Showdown shuffles
+        // all four, so the roll lists every order of the four, and the order set by name
+        // puts p2b first.
+        let (state, [p1a, _, _, p2b]) = field_at([100; 4], &[0, 3]);
+        let order = vec![
+            at(SideId::P2, Slot::B),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::A),
+        ];
+        let chosen = Some(RollValue::Order(order.clone()));
+        let (ran, rolled, _, _) = react_to(&state, Weather::Snowscape, chosen);
+        assert_eq!(ran, vec![p2b, p1a]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(
+            record.default,
+            RollValue::Order(vec![
+                at(SideId::P1, Slot::A),
+                at(SideId::P1, Slot::B),
+                at(SideId::P2, Slot::A),
+                at(SideId::P2, Slot::B),
+            ])
+        );
+        assert_eq!(record.options.len(), 24);
+        let odds = Odds {
+            numerator: 1,
+            denominator: 24,
+        };
+        assert!(record.options.iter().all(|option| option.odds == odds));
+        // One number for each place but the last, as Showdown's shuffle of four takes.
+        assert_eq!(record.numbers.len(), 3);
+    }
+
+    #[test]
+    fn a_tie_only_among_those_that_dont_react_is_rolled_too() {
+        // p1a has Ice Body and is fastest; the other three tie on Speed: Showdown still
+        // shuffles them, so the roll is made, with every order of the three, and a value
+        // naming them is taken.
+        let (state, [p1a, ..]) = field_at([200, 100, 100, 100], &[0]);
+        let order = vec![
+            at(SideId::P2, Slot::B),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+        ];
+        let chosen = Some(RollValue::Order(order.clone()));
+        let (ran, rolled, ties, _) = react_to(&state, Weather::Snowscape, chosen);
+        assert_eq!(ran, vec![p1a]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(record.options.len(), 6);
+        assert_eq!(record.numbers.len(), 2);
+        let group = vec![
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P2, Slot::B),
+        ];
+        assert_eq!(ties, vec![(vec![group], true)]);
+    }
+
+    #[test]
+    fn pokemon_a_sandstorm_hurts_are_shuffled_with_those_it_doesnt() {
+        // All four tie on Speed, and the sandstorm hurts only the two Snorlax, as the
+        // Garchomp are Ground types: Showdown shuffles all four, and the order set by
+        // name has p2a hurt first.
+        let (state, [p1a, _, p2a, _]) = field_at([100; 4], &[]);
+        let order = vec![
+            at(SideId::P2, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::B),
+            at(SideId::P1, Slot::A),
+        ];
+        let chosen = Some(RollValue::Order(order.clone()));
+        let (_, rolled, _, after) = react_to(&state, Weather::Sandstorm, chosen);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(record.options.len(), 24);
+        assert_eq!(record.numbers.len(), 3);
+        for id in [p1a, p2a] {
+            let pokemon = after.pokemon(id);
+            assert!(pokemon.hp() < pokemon.stats().hp);
+        }
+    }
+
+    #[test]
+    fn a_tie_with_nobody_reacting_is_traced_but_not_rolled() {
+        // All four tie on Speed and nobody reacts to snow: no order can change anything,
+        // so the tie is only traced.
+        let (state, _) = field_at([100; 4], &[]);
+        let (ran, rolled, ties, _) = react_to(&state, Weather::Snowscape, None);
+        assert!(ran.is_empty());
+        assert!(rolled.is_empty());
+        let everyone = vec![
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P2, Slot::B),
+        ];
+        assert_eq!(ties, vec![(vec![everyone], false)]);
+    }
 }
