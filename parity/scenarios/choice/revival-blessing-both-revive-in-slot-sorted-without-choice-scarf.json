@@ -1,0 +1,184 @@
+{
+  "about": "As when both sides revive the Pokémon that fainted in their slots with one's move still in the queue, but the foe's Staraptor knocks out a Weavile holding a Choice Scarf, which waits to use Counter. Weavile's Speed is below Staraptor's, but its Choice Scarf takes it above. The two switches back in are sorted while neither is active, so Showdown leaves Weavile's item out of its Speed then, and Staraptor still comes back first",
+  "subjects": [
+    "move:revivalblessing",
+    "item:choicescarf"
+  ],
+  "expect": [
+    "|-heal|p2: Staraptor|50/100y|[from] move: Revival Blessing\n|split|p2\n|switch|p2b: Staraptor|Staraptor, L50, M|80/160\n|switch|p2b: Staraptor|Staraptor, L50, M|50/100y\n|split|p1\n|switch|p1b: Weavile|Weavile, L50, M|72/145"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "revivalblessing",
+            "protect",
+            "helpinghand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "weavile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "pressure",
+          "item": "choicescarf",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "counter",
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "revivalblessing",
+            "protect",
+            "helpinghand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "staraptor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "reckless",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "finalgambit",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia",
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 3 -2, move 1 1",
+      "p2": "move 3 -2, move 2"
+    },
+    {
+      "p1": "switch 3"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1 2"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "switch 2",
+      "p2": "switch 2"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 2, move 2"
+    }
+  ]
+}
