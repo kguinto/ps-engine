@@ -26,7 +26,7 @@
 //! It also holds the state struct [`Disable`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
@@ -50,13 +50,13 @@ fn id() -> MoveId {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, _, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, _, target| {
         battle
             .state
             .pokemon(target)
             .last_move()
             .is_some_and(|last| !super::struggle::is(last))
-    }),
+    })),
     hit: |battle, user, target| start(battle, target, user, Effect::Move(id())),
 };
 

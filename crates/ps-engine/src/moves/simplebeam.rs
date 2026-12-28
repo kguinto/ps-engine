@@ -6,16 +6,16 @@
 
 use ps_data::AbilityFlag;
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::{AbilityId, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, _, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, _, target| {
         let ability = battle.state.pokemon(target).ability();
         !battle.ability_has(ability, AbilityFlag::Cantsuppress)
             && !["simple", "truant"].contains(&ability.as_str())
-    }),
+    })),
     hit: |battle, _, target| {
         let simple = AbilityId::new("simple").expect("an ability");
         let effect = Effect::Move(MoveId::new("simplebeam").expect("a move"));

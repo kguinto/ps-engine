@@ -9,21 +9,21 @@
 //! Showdown marks the slot with a condition, `revivalblessing`, as the move hits, and
 //! takes it away once the Pokémon is revived. It lasts a turn, and has no handlers.
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::PokemonId;
 use crate::Visibility;
 use crate::conditions::{ConditionHooks, ConditionResidual, RevivalBlessing, SlotCondition};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, _| {
+    try_hit: Some(OwnTryHit::Check(|battle, user, _| {
         battle.state.side(user.side).lineup().iter().any(|&index| {
             battle.fainted(PokemonId {
                 side: user.side,
                 index,
             })
         })
-    }),
+    })),
     hit: |battle, user, _| {
         if let Some(position) = battle.state.position(user) {
             let slot = battle.state.side(user.side).slot_conditions(position.slot);

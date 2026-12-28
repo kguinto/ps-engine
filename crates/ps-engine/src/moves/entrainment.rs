@@ -8,12 +8,12 @@
 
 use ps_data::AbilityFlag;
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::{Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, user, target| {
         let mine = battle.state.pokemon(user).ability();
         let yours = battle.state.pokemon(target).ability();
         target != user
@@ -21,7 +21,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             && !battle.ability_has(yours, AbilityFlag::Cantsuppress)
             && yours.as_str() != "truant"
             && !battle.ability_has(mine, AbilityFlag::Noentrain)
-    }),
+    })),
     hit: |battle, user, target| {
         let ability = battle.state.pokemon(user).ability();
         let effect = Effect::Move(MoveId::new("entrainment").expect("a move"));
