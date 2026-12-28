@@ -2538,24 +2538,10 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "Showdown ignores the abilities and items of a Pokémon that has left the field, and switching clears its volatiles. Only Future Sight hits for a user that has left, and nothing it sets off heals the user"
-blocks = [
-  { effect = "engine:battle", callback = "heal", code = 'return false; (2)' },
-]
-
-[[excluded]]
-kind = "cant-happen"
 reason = "there's always a move line by then. Only `[still]` after an `-anim` line removes it, and the moves that add one (Solar Beam, Solar Blade and Electro Shot in sun or rain, and Dragon Darts' second hit) can't fail with `[still]` afterwards"
 blocks = [
   { effect = "engine:battle", callback = "attrLastMove", code = 'return;' },
   { effect = "engine:battle", callback = "retargetLastMove", code = 'return;' },
-]
-
-[[excluded]]
-kind = "cant-happen"
-reason = "a target is dropped before secondaries only when it becomes immune to a Ground move between hits, and no Ground move that hits more than once has a secondary effect: Bone Rush has none, and Parental Bond doesn't double Earthquake or Bulldoze while the target's ally is on the field"
-blocks = [
-  { effect = "engine:actions", callback = "secondaries", code = 'continue;' },
 ]
 
 [[excluded]]

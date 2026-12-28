@@ -37,11 +37,33 @@ impl Battle<'_> {
     }
 
     /// Whether a Pokémon has an ability and it isn't suppressed, as Showdown's
-    /// `hasAbility`: it's on the field, and not under Gastro Acid. `id` is the ability's
-    /// id, compared as text.
+    /// `hasAbility`: it's active on the field, not revived in its slot and waiting there
+    /// to switch back in (`Battle::inactive_in_slot`), and not under Gastro Acid. `id` is
+    /// the ability's id, compared as text.
     pub(crate) fn ability_works(&self, holder: PokemonId, id: &str) -> bool {
         self.state.pokemon(holder).ability().as_str() == id
             && self.state.position(holder).is_some()
+            && !self.inactive_in_slot.contains(&holder)
             && !self.ability_suppressed(holder)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::battle::Battle;
+    use crate::{Position, Rolls, sample_battle};
+
+    // No Champions battle can show this yet: a waiting Pokémon's own ally is the one
+    // that revived it, and has moved, and a foe's check of its ability in place, as
+    // Parting Shot's for Mirror Armor, needs a bench to switch to that the waiting side
+    // has used up.
+    #[test]
+    fn an_ability_does_nothing_for_a_pokemon_waiting_in_its_slot() {
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let holder = battle.state.at(Position::P1B).expect("on the field");
+        assert!(battle.ability_works(holder, "honeygather"));
+        battle.inactive_in_slot = vec![holder];
+        assert!(!battle.ability_works(holder, "honeygather"));
     }
 }

@@ -127,6 +127,7 @@ mod first_pick;
 mod forme_change;
 mod grounded;
 mod held_items;
+mod hit_damages;
 mod hit_immunity;
 mod hit_steps;
 mod hp_loss;

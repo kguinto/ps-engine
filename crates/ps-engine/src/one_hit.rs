@@ -8,13 +8,13 @@
 //! target's substitute takes the hit instead, if the move doesn't get past it
 //! (`moves/substitute.rs`). Such a target is left out of the rest of the hit, though its
 //! side effects still take their rolls. Then, target by target, the move is checked
-//! again for whether it can affect the target (`hit_immunity.rs`), as Showdown's damage
-//! calculation does: every target passed before the first hit, but one can have become
-//! immune since, as when Symbiosis gives it an Air Balloon, which leaves it out of the
-//! rest of the hit. A hit that affects none of its targets fails (`-fail`), and nothing
-//! else happens in it. Otherwise the damage to each target is worked out (`damage.rs`),
-//! then dealt, writing a `-damage` line even when it's 0, as Showdown does, with a
-//! draining move healing its user after each by a share of the HP it took
+//! again for whether it can affect the target, and its damage is worked out
+//! (`hit_damages.rs`): a target that became immune since the first hit, as when Symbiosis
+//! gives it an Air Balloon, or one revived in its slot that waits there to switch back
+//! in, which Showdown's `spreadDamage` refuses to hurt, is left out of the rest of the
+//! hit. A hit that affects none of its targets fails, and nothing else happens in it.
+//! Otherwise the damage is dealt, writing a `-damage` line even when it's 0, as Showdown
+//! does, with a draining move healing its user after each by a share of the HP it took
 //! (`drain_and_recoil.rs`). An attack with no power against a target, as Pollen Puff
 //! against an ally, does no damage to it and writes no line. Then, target by target, the
 //! condition the attack's data asks for starts, as Whirlpool's partial trapping
@@ -40,17 +40,17 @@ use crate::arithmetic::round_fraction;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::partiallytrapped;
-use crate::damage::{self, Hit};
+use crate::damage::Hit;
 use crate::drag;
 use crate::drain_and_recoil;
 use crate::emergency_exit;
 use crate::event_runner;
-use crate::hit_immunity;
+use crate::hit_damages::{self, Damages};
 use crate::moves::{self, AttackHooks};
 use crate::side_effects;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{self, Struck};
-use crate::{Effect, Handler, LineKind, PokemonId, StepError, Tag};
+use crate::{Effect, Handler, PokemonId, StepError};
 
 /// One hit on every target, returning each target it did damage to, even 0, with the
 /// HP it took, or `None` if the hit affected none of them and failed, which ends the
@@ -109,11 +109,11 @@ pub(crate) fn hit(
         });
     }
     let Some(Damages {
-        immune,
+        left_out,
         amounts,
         crits,
         reached,
-    }) = damage_each(battle, attack, &all, &behind, number)?
+    }) = hit_damages::each(battle, attack, &all, &behind, number)?
     else {
         return Ok(None);
     };
@@ -143,12 +143,12 @@ pub(crate) fn hit(
     // a substitute took it.
     let first = all
         .iter()
-        .zip(&immune)
-        .find_map(|(hit, &immune)| (!immune).then_some(hit))
+        .zip(&left_out)
+        .find_map(|(hit, &left_out)| (!left_out).then_some(hit))
         .expect("a hit that affects none of its targets has failed");
     side_effects::self_drops(battle, first)?;
-    for ((hit, &behind), &immune) in all.iter().zip(&behind).zip(&immune) {
-        if !immune {
+    for ((hit, &behind), &left_out) in all.iter().zip(&behind).zip(&left_out) {
+        if !left_out {
             side_effects::secondaries(battle, hit, behind)?;
         }
     }
@@ -214,87 +214,6 @@ fn after_hit(
         after_hit(battle, attack.user, hit.target)?;
     }
     Ok(())
-}
-
-/// What the damage calculation gives for each target of a hit.
-struct Damages<'a> {
-    /// Which targets were immune, of all of them.
-    immune: Vec<bool>,
-    /// The damage to each target neither behind a substitute nor immune, in order:
-    /// `None` for an attack with no power against it.
-    amounts: Vec<Option<u32>>,
-    /// Whether each of those was a critical hit.
-    crits: Vec<bool>,
-    /// Those targets' hits, each with its type effectiveness, if the calculation got that
-    /// far.
-    reached: Vec<Hit<'a>>,
-}
-
-/// Checks that the move can still affect each target not behind a substitute, then
-/// works out the damage to each that it can: Showdown's `getSpreadDamage`. Gives
-/// nothing if the hit affected none of its targets, having said it failed.
-///
-/// Showdown's damage calculation checks type immunity first. Every target passed that
-/// before the first hit, but a later hit can find one immune, as when Symbiosis has just
-/// given it an Air Balloon.
-fn damage_each<'a>(
-    battle: &mut Battle<'_>,
-    attack: &Attack<'_>,
-    all: &[Hit<'a>],
-    behind: &[bool],
-    number: Option<u8>,
-) -> Result<Option<Damages<'a>>, StepError> {
-    let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
-    let mut immune = vec![false; all.len()];
-    let mut amounts = Vec::with_capacity(all.len());
-    let mut crits = Vec::with_capacity(all.len());
-    let mut reached = Vec::with_capacity(all.len());
-    for ((hit, &behind), immune) in all.iter().zip(behind).zip(&mut immune) {
-        if behind {
-            continue;
-        }
-        if !hit_immunity::immunity(battle, attack.usable, hit.target, true) {
-            *immune = true;
-            continue;
-        }
-        let powerless = hooks
-            .powerless
-            .is_some_and(|powerless| powerless(battle, attack.user, hit.target));
-        let (amount, crit, steps) = if powerless {
-            (None, false, None)
-        } else {
-            let calculated = damage::damage(battle, hit)?;
-            let found = calculated.effectiveness;
-            (Some(calculated.amount), calculated.crit, found)
-        };
-        amounts.push(amount);
-        crits.push(crit);
-        reached.push(Hit {
-            effectiveness: steps,
-            ..*hit
-        });
-    }
-    if !immune.iter().all(|&immune| immune) {
-        return Ok(Some(Damages {
-            immune,
-            amounts,
-            crits,
-            reached,
-        }));
-    }
-    // Showdown gives up on the whole attack if its first hit affects none of its targets,
-    // which can't happen when every target has just passed the same check: Showdown's
-    // `hitStepTypeImmunity` has just dropped every immune target, and nothing runs
-    // between it and the first hit.
-    if number.is_none_or(|number| number == 1) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a first hit that affects none of its targets",
-        )));
-    }
-    let user = battle.pokemon_arg(attack.user);
-    battle.add(LineKind::Fail, vec![user]);
-    battle.attr_last_move(Tag::Still, None)?;
-    Ok(None)
 }
 
 /// Showdown's `runMoveEffects`, target by target: the condition the move's data asks
