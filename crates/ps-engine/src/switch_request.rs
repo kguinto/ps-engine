@@ -115,7 +115,8 @@ pub(crate) fn ask(
         // then asks the one player for both slots, and doesn't stop it naming the same
         // fainted Pokémon for both: `chooseSwitch` keeps no record of the revivals
         // chosen, and each `revivalblessing` action adds one to the Pokémon the side has
-        // left, so reviving one twice counts it twice.
+        // left, so reviving one twice counts it twice. `tests/both_revivals.rs` reaches
+        // this through Copycat.
         if others.iter().any(|&(position, _, by)| {
             by == Some(revival_blessing()) && Some(position.side) == reviver.map(|at| at.side)
         }) {
