@@ -6,7 +6,7 @@
 use super::{Hook, Hooks, of, still_has, sub_order};
 use crate::battle::Battle;
 use crate::conditions::ConditionKind;
-use crate::speed::{self, Precedence, Ranked};
+use crate::speed::{Precedence, Ranked};
 use crate::trace::Bearer;
 use crate::{Effect, Handler, Question, RollId, StepError};
 
@@ -43,6 +43,14 @@ impl Battle<'_> {
 /// apart, so that tie is an order of effects, as the harness names Showdown's shuffle of
 /// one Pokémon's handlers. Both shuffles can happen in one check, so each has its own
 /// name.
+///
+/// Showdown sorts every active Pokémon that hasn't fainted, whether or not it has
+/// anything to run, so once anything is waiting they're all sorted here too: the roll
+/// then lists every order of each tied group, with Showdown's odds, and takes as many
+/// numbers from a list as Showdown's shuffle does, though where a Pokémon with nothing
+/// waiting goes changes nothing. With nothing waiting at all, no order can change
+/// anything, so the tie is only traced, as other events run on everyone on the field
+/// trace theirs.
 fn run_on_field(
     battle: &mut Battle<'_>,
     name: RollId,
@@ -50,14 +58,14 @@ fn run_on_field(
     which: fn(&Hooks) -> Option<Hook>,
 ) -> Result<(), StepError> {
     let mut waiting = Vec::new();
-    // One for each Pokémon with a hook, by recorded speed alone.
-    let mut holders = Vec::new();
+    // Everyone on the field, by recorded speed alone, as Showdown sorts them.
+    let mut field = Vec::new();
     for (position, holder) in battle.state.active() {
         if battle.fainted(holder) {
             continue;
         }
         let speed = battle.state.pokemon(holder).recorded_speed();
-        let before = waiting.len();
+        field.push(Ranked::new(Precedence::speed(speed), position));
         // Its conditions' first, as Showdown gives a condition sub-order 2, as Fling's
         // (`moves/fling.rs`) is.
         for state in battle.state.pokemon(holder).volatiles().iter() {
@@ -78,20 +86,12 @@ fn run_on_field(
                 waiting.push((precedence, position, holder, Held::Effect(effect), hook));
             }
         }
-        if waiting.len() > before {
-            holders.push(Ranked::new(Precedence::speed(speed), position));
-        }
-    }
-    // Showdown runs `Update` on everyone on the field, sorted by recorded speed, so it
-    // meets a tie between them even where no two that have something to run are tied,
-    // and nothing is rolled.
-    if handler == Handler::Update && !speed::has_tie(&holders) {
-        battle.trace_field_ties(name);
     }
     if waiting.is_empty() {
+        battle.trace_field_ties(name);
         return Ok(());
     }
-    let holders = battle.speed_sort(holders, name)?;
+    let holders = battle.speed_sort(field, name)?;
     // Each Pokémon's own hooks, in its place among the Pokémon: an action's order is
     // compared first, so only one Pokémon's own hooks can tie.
     let ranked: Vec<Ranked> = waiting
@@ -100,7 +100,7 @@ fn run_on_field(
             let place = holders
                 .iter()
                 .position(|&position| position == w.1)
-                .expect("every holder is in the order");
+                .expect("every holder is on the field");
             let place = u8::try_from(place).expect("a few Pokémon are on the field");
             Ranked::new(w.0.order(place), w.1).of(w.3.effect())
         })
@@ -154,8 +154,8 @@ mod tests {
     use crate::state::BattleState;
     use crate::trace::{Holder, TraceEvent};
     use crate::{
-        EffectName, ItemId, MoveId, PokemonId, Position, RollValue, Rolls, SideId, Slot,
-        sample_battle,
+        EffectName, ItemId, MoveId, Odds, PokemonId, Position, RollRecord, RollValue, Rolls,
+        SideId, Slot, sample_battle,
     };
 
     fn volatile(id: &str) -> Effect {
@@ -170,9 +170,9 @@ mod tests {
         (Position::new(side, Slot::A), effect.name())
     }
 
-    /// The sample battle, with both sides' Snorlax given the recorded speeds `speeds` and
-    /// the Garchomps faster, at speeds of their own, so that only the Snorlax can tie.
-    fn snorlax_at(item: &str, speeds: [i32; 2]) -> (BattleState, PokemonId, PokemonId) {
+    /// The sample battle, with p1a, p1b, p2a and p2b given the recorded speeds `speeds`,
+    /// in that order, and the ids of the Pokémon in those places.
+    fn field_at(item: &str, speeds: [i32; 4]) -> (BattleState, [PokemonId; 4]) {
         let mut state = sample_battle::holding(item);
         let active = state.active();
         let at = |side, slot| {
@@ -182,17 +182,28 @@ mod tests {
                 .unwrap()
                 .1
         };
-        let (p1, p2) = (at(SideId::P1, Slot::A), at(SideId::P2, Slot::A));
-        let speeds = [
-            (p1, speeds[0]),
-            (p2, speeds[1]),
-            (at(SideId::P1, Slot::B), 200),
-            (at(SideId::P2, Slot::B), 150),
+        let ids = [
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P2, Slot::B),
         ];
-        for (id, speed) in speeds {
+        for (id, speed) in ids.into_iter().zip(speeds) {
             state.pokemon_for_test(id).set_recorded_speed(speed);
         }
+        (state, ids)
+    }
+
+    /// The sample battle, with both sides' Snorlax given the recorded speeds `speeds` and
+    /// the Garchomps faster, at speeds of their own, so that only the Snorlax can tie.
+    fn snorlax_at(item: &str, speeds: [i32; 2]) -> (BattleState, PokemonId, PokemonId) {
+        let (state, [p1, _, p2, _]) = field_at(item, [speeds[0], 200, speeds[1], 150]);
         (state, p1, p2)
+    }
+
+    /// The position of `side` and `slot`.
+    fn at(side: SideId, slot: Slot) -> Position {
+        Position::new(side, slot)
     }
 
     /// The Update handlers that ran, in order.
@@ -213,12 +224,12 @@ mod tests {
     }
 
     /// Runs one check on `state`, once `setup` has run, with the values `chosen`, and
-    /// gives back the handlers that ran and how many rolls were taken, each as set.
+    /// gives back the handlers that ran and the rolls taken, each as set.
     fn run(
         state: &BattleState,
         setup: impl Fn(&mut Battle<'_>),
         chosen: impl FnOnce(RollId, RollId) -> BTreeMap<RollId, RollValue>,
-    ) -> (Vec<(PokemonId, Effect)>, usize) {
+    ) -> (Vec<(PokemonId, Effect)>, Vec<RollRecord>) {
         let name =
             Battle::new(state, Rolls::likeliest(), false).count_moment(Question::EffectOrder);
         let own = RollId {
@@ -235,7 +246,7 @@ mod tests {
         assert_eq!(battle.count_moment(Question::EffectOrder), name);
         update(&mut battle, name).unwrap();
         assert!(battle.dice.records().iter().all(|record| record.chosen));
-        let rolled = battle.dice.records().len();
+        let rolled = battle.dice.records().to_vec();
         (ran(&mut battle), rolled)
     }
 
@@ -264,7 +275,7 @@ mod tests {
                 ]),
             )])
         });
-        assert_eq!(rolled, 1);
+        assert_eq!(rolled.len(), 1);
         assert_eq!(
             ran,
             vec![
@@ -310,7 +321,7 @@ mod tests {
                 ),
             ])
         });
-        assert_eq!(rolled, 2);
+        assert_eq!(rolled.len(), 2);
         assert_eq!(
             ran,
             vec![
@@ -343,7 +354,7 @@ mod tests {
                 ]),
             )])
         });
-        assert_eq!(rolled, 1);
+        assert_eq!(rolled.len(), 1);
         assert_eq!(
             ran,
             vec![
@@ -352,5 +363,80 @@ mod tests {
                 (holder, item("cheriberry")),
             ]
         );
+    }
+
+    #[test]
+    fn every_pokemon_on_the_field_is_sorted_though_only_some_have_something_waiting() {
+        // All four tie on Speed, and only p1a and p2b hold a Cheri Berry: Showdown
+        // shuffles all four, so the roll lists every order of the four, and the order set
+        // by name puts p2b's berry first.
+        let (mut state, [p1a, _, _, p2b]) = field_at("cheriberry", [100; 4]);
+        let cheri = ItemId::new("cheriberry").unwrap();
+        state.pokemon_for_test(p2b).set_item(Some(cheri));
+        let order = vec![
+            at(SideId::P2, Slot::B),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::A),
+        ];
+        let chosen = RollValue::Order(order.clone());
+        let (ran, rolled) = run(&state, |_| {}, |name, _| BTreeMap::from([(name, chosen)]));
+        assert_eq!(
+            ran,
+            vec![(p2b, item("cheriberry")), (p1a, item("cheriberry"))]
+        );
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(
+            record.default,
+            RollValue::Order(vec![
+                at(SideId::P1, Slot::A),
+                at(SideId::P1, Slot::B),
+                at(SideId::P2, Slot::A),
+                at(SideId::P2, Slot::B),
+            ])
+        );
+        assert_eq!(record.options.len(), 24);
+        let odds = Odds {
+            numerator: 1,
+            denominator: 24,
+        };
+        assert!(record.options.iter().all(|option| option.odds == odds));
+        // One number for each place but the last, as Showdown's shuffle of four takes.
+        assert_eq!(record.numbers.len(), 3);
+    }
+
+    #[test]
+    fn one_pokemon_with_something_waiting_is_shuffled_with_those_it_ties_with() {
+        // p1a, p1b and p2a tie on Speed and only p1a holds a Cheri Berry: no two with
+        // something waiting tie, but Showdown still shuffles the three, so the roll is
+        // made, with every order of the three, and a value naming them all is taken.
+        let (state, [p1a, ..]) = field_at("cheriberry", [100, 100, 100, 50]);
+        let order = vec![
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+        ];
+        let chosen = RollValue::Order(order.clone());
+        let (ran, rolled) = run(&state, |_| {}, |name, _| BTreeMap::from([(name, chosen)]));
+        assert_eq!(ran, vec![(p1a, item("cheriberry"))]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert_eq!(record.options.len(), 6);
+        assert_eq!(record.numbers.len(), 2);
+    }
+
+    #[test]
+    fn a_tie_with_nothing_waiting_is_not_rolled() {
+        // All four tie on Speed and nothing has an Update handler: no order can change
+        // anything, so the tie is only traced.
+        let (state, _) = field_at("leftovers", [100; 4]);
+        let (ran, rolled) = run(&state, |_| {}, |_, _| BTreeMap::new());
+        assert!(ran.is_empty());
+        assert!(rolled.is_empty());
     }
 }
