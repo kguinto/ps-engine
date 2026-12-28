@@ -29,6 +29,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: hit_twice,
     }),
     source_modify_secondaries: Some(|_, _, hit, _| {
+        // Unreachable in Champions: Secret Power isn't among ps-data's moves for any patch.
         if hit.usable.id.as_str() == "secretpower" {
             return Err(StepError::Unported(
                 "ability: Parental Bond's change to Secret Power's side effects".into(),

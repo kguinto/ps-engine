@@ -199,6 +199,8 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
     arrive(battle, target);
     let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
     let has = |ability: &str| source_active && battle.ability_works(source, ability);
+    // Unreachable in Champions: no species in ps-data has Normalize, for any patch, so no
+    // Pokémon has it, nor can copy it (Trace, Role Play, Skill Swap...).
     if has("normalize") {
         let name = &battle.patch.abilities["normalize"].name;
         return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));

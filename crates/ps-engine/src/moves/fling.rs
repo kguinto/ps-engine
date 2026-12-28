@@ -244,7 +244,11 @@ fn lose_item(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError
 }
 
 /// The error for a thrown item gone before the throw is done, which no ported effect can
-/// make happen: Showdown would throw nothing.
+/// make happen: Showdown would throw nothing. No Champions battle reaches it: between
+/// the `onPrepareHit` and the `fling` condition's `onUpdate` after the hit, nothing takes
+/// or swaps the user's item. Knock Off, Thief and Trick need a move of their own, and
+/// Pickpocket and Symbiosis act only after that update (`AfterMoveSecondary`,
+/// `AfterUseItem`).
 fn gone(during: &str) -> StepError {
     StepError::Unported(Cow::Owned(format!(
         "move: Fling, with its item gone before {during}"
