@@ -49,34 +49,64 @@ pub(crate) fn play(
     }
     // A Pokémon revived where it fainted, waiting in its slot off the field, stays there,
     // not active, until these switches and their effects are over, then switches back in.
+    // Taken without a `Change`: an error ends the step, and its state isn't used after.
     let returning = battle.state.off_field_in_slot.take();
     battle.inactive_in_slot = returning;
     let played = play_switches(battle, slots, choices);
     battle.inactive_in_slot = None;
-    let queue = played?;
+    let stop = played?;
     let Some(returning) = returning else {
-        return queue.map_or(Ok(()), |queue| turn::play_queue(battle, queue));
+        return match stop {
+            Stop::Play(queue) => turn::play_queue(battle, queue),
+            Stop::Asked | Stop::Ended | Stop::TurnOver | Stop::Revived => Ok(()),
+        };
     };
-    if battle.state.ended() {
-        battle.write_off_field_in_slot(returning);
-        return Ok(());
+    match stop {
+        Stop::Play(queue) => revival::come_back_then_play(battle, queue, returning),
+        // It keeps waiting, through the next request, or in its slot once the battle is
+        // over, as Showdown leaves it.
+        Stop::Asked | Stop::Ended => {
+            battle.write_off_field_in_slot(returning);
+            Ok(())
+        }
+        // Can't happen. It waits only for a request that the effects of a foe coming in
+        // asked for before the moves left (`revival.rs`), so with the turn not over, and
+        // every request that follows keeps it so: the turn goes on once they're in.
+        Stop::TurnOver => Err(StepError::Unported(Cow::Borrowed(
+            "a Pokémon revived with Revival Blessing waiting to switch back in when the turn ends",
+        ))),
+        // Can't happen. Its revival forgot the user that passed, and nothing between can
+        // pass on another.
+        Stop::Revived => Err(StepError::Unported(Cow::Borrowed(
+            "a revival asked for while a Pokémon revived with Revival Blessing waits to switch back in",
+        ))),
     }
-    let Some(queue) = queue else {
-        // Asked for another switch, which it keeps waiting for.
-        battle.write_off_field_in_slot(returning);
-        return Ok(());
-    };
-    revival::come_back_then_play(battle, queue, returning)
 }
 
-/// Brings in the replacements, as [`play`] does, and gives back the rest of the turn if
-/// it's to be played now, or `None` if the step stops here, for another request or the
-/// next turn, or because the battle is over.
+/// Why [`play_switches`] stopped.
+enum Stop {
+    /// The rest of the turn is to be played now.
+    Play(TurnQueue),
+    /// Another switch request is waiting: the effects of a Pokémon that came in asked
+    /// for one, or a side passed for a slot while a Pokémon with HP left another.
+    Asked,
+    /// The battle is over.
+    Ended,
+    /// Nothing was left of the turn: the fainted are to be replaced, or the next turn
+    /// has started.
+    TurnOver,
+    /// A revival passed on was asked for again with the switches, and `revival.rs` went
+    /// on from there.
+    Revived,
+}
+
+/// Brings in the replacements, as [`play`] does, and says why it stopped: with the rest
+/// of the turn to be played now, or with the step over.
 fn play_switches(
     battle: &mut Battle<'_>,
     slots: [[bool; 2]; 2],
     choices: &Choices,
-) -> Result<Option<TurnQueue>, StepError> {
+) -> Result<Stop, StepError> {
     let rest = battle.state.rest_of_turn.clone();
     // A revival passed on with Revival Blessing, asked for again with these switches.
     let reviving = rest.as_ref().and_then(|rest| rest.reviving);
@@ -135,7 +165,7 @@ fn play_switches(
         entering.push(switch.target);
         battle.resolve_faints(true, true)?;
         if battle.state.ended() {
-            return Ok(None);
+            return Ok(Stop::Ended);
         }
         if i + 1 == switches.len() {
             battle.check_waiting()?;
@@ -145,14 +175,14 @@ fn play_switches(
         let rest = rest.expect("a revival is asked for partway through the turn");
         entering.extend(waiting);
         revival::after_switches(battle, at, rest.queue, entering, revival.flatten())?;
-        return Ok(None);
+        return Ok(Stop::Revived);
     }
     if let Some(passed) = passed {
         let mut kept = rest.expect("only a Pokémon marked to switch out leaves with HP");
         kept.entering.extend(entering);
         battle.state.rest_of_turn = Some(kept);
         battle.state.progress = Progress::Switch(passed);
-        return Ok(None);
+        return Ok(Stop::Asked);
     }
     entering.extend(waiting);
     let before: Vec<(PokemonId, u16)> = entering
@@ -165,11 +195,11 @@ fn play_switches(
     switch_in::run(battle, &entering)?;
     battle.nothing_queued = false;
     if battle.state.ended() {
-        return Ok(None);
+        return Ok(Stop::Ended);
     }
     battle.resolve_faints(true, true)?;
     if battle.state.ended() {
-        return Ok(None);
+        return Ok(Stop::Ended);
     }
     let queue = rest.filter(|rest| !rest.turn_ended).map(|rest| rest.queue);
     // With nothing left of the turn, Showdown marks the fainted to be replaced before
@@ -180,17 +210,17 @@ fn play_switches(
         None
     };
     if emergency_exit::after_switch_in(battle, &before, queue.clone(), fainted)? {
-        return Ok(None);
+        return Ok(Stop::Asked);
     }
-    if queue.is_some() {
-        return Ok(queue);
+    if let Some(queue) = queue {
+        return Ok(Stop::Play(queue));
     }
     if let Some(slots) = fainted {
         battle.state.progress = Progress::Switch(slots);
-        return Ok(None);
+        return Ok(Stop::TurnOver);
     }
     next_turn::begin(battle)?;
-    Ok(None)
+    Ok(Stop::TurnOver)
 }
 
 /// Every side's replacements, but for the side of the Pokémon at `reviving`, if any,
