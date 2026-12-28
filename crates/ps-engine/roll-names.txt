@@ -80,6 +80,7 @@ t3:p1a:shadowball:p2b:spa-down
 t3:p1a:shadowball:p2b:spe-down
 t3:p1a:shadowball:p2b:accuracy-down
 t3:p1a:shadowball:p2b:evasion-down
+t3:p1a:curse:self:effect
 
 # Speed ties
 t3:start:switch-order

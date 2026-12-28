@@ -2531,7 +2531,7 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "every caller removes a slot condition that's there: slot conditions stay with the place, Future Sight and Wish look up the place they were set on, Healing Wish removes only its own, and Revival Blessing's revive comes straight after the move, before its one turn runs out"
+reason = "every caller removes a slot condition that's there: slot conditions stay with the place, Future Sight and Wish look up the place they were set on, Healing Wish removes only its own, and Revival Blessing's player is asked whom to revive only while its condition is there, which the revive then removes"
 blocks = [
   { effect = "engine:side", callback = "removeSlotCondition", code = 'return false;' },
 ]

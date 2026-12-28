@@ -163,6 +163,12 @@ pub enum Change {
         /// Who, as it was before it left.
         pokemon: PokemonRef,
     },
+    /// A Pokémon stayed in its slot but off the field as the battle ended: one Revival
+    /// Blessing brought back where it fainted, which hadn't switched back in yet.
+    OffFieldInSlot {
+        /// Who.
+        pokemon: PokemonRef,
+    },
     /// A side's lineup was chosen at team preview, or two of its Pokémon on the field
     /// swapped places, as Ally Switch makes them.
     Lineup {
@@ -492,6 +498,7 @@ impl Change {
             | Self::Dragged { .. }
             | Self::Switched { .. }
             | Self::LeftField { .. }
+            | Self::OffFieldInSlot { .. }
             | Self::Forme { .. }
             | Self::Transformed { .. }
             | Self::Types { .. }

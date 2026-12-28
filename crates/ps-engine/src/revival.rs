@@ -28,10 +28,17 @@
 //! its position, and its ability and item do nothing, nor does anything change its HP or
 //! stats.
 //!
-//! Not supported: passing, which Showdown accepts only when the side has no one else to
-//! bring in.
-
-use std::borrow::Cow;
+//! A battle won at that end of the turn ends before the switch, with the Pokémon still in
+//! its slot but off the field, as Showdown leaves it (`BattleState::off_field_in_slot`).
+//!
+//! The side can pass instead only when it has no one on the bench to bring in, as in any
+//! switch request. Showdown's `pass` is no action: the user keeps its `switchFlag`, and
+//! its slot the mark, so its player is asked again after each action that follows
+//! (`switch_request.rs`), until it revives someone, the user faints, or the end of the
+//! turn takes the mark off. The engine keeps the user marked through the step
+//! (`Battle::revival_passed`), and a step that stops to ask again keeps the turn waiting
+//! for Revival Blessing in the state, as after the move. Nothing sorts Showdown's queue
+//! after a pass, since no action ran, so the moves left go in the order they had.
 
 use crate::battle::Battle;
 use crate::conditions::At;
@@ -61,8 +68,11 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             side.foe()
         )));
     }
-    let revived = read(battle, &rest, choices.side(side))?;
+    let Some(revived) = read(battle, &rest, choices.side(side))? else {
+        return pass(battle, rest);
+    };
     battle.state.rest_of_turn = None;
+    battle.revival_passed = None;
     battle.update_speed()?;
     battle.moment = Moment::After(rest.after);
     battle.add(LineKind::Spacer, Vec::new());
@@ -94,7 +104,18 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             return Ok(());
         }
     }
-    turn::play_moves(battle, rest.queue.moves)
+    turn::play_moves(battle, rest.queue.moves, true)
+}
+
+/// Goes on with the turn after its player passed on reviving anyone, keeping the user
+/// marked to be asked again (`switch_request.rs`). Showdown runs no action for the pass,
+/// so nothing comes before the next move, and the queue isn't sorted.
+fn pass(battle: &mut Battle<'_>, rest: RestOfTurn) -> Result<(), StepError> {
+    battle.state.rest_of_turn = None;
+    battle.revival_passed = battle.state.at(rest.after);
+    battle.update_speed()?;
+    battle.add(LineKind::Spacer, Vec::new());
+    turn::play_moves(battle, rest.queue.moves, false)
 }
 
 /// Switches a Pokémon revived where it fainted back in, as Showdown's queued
@@ -119,10 +140,9 @@ fn come_back(
 /// still in its slot, but not active (`Battle::inactive_in_slot`). Showdown resolves
 /// faints after it, with a check for a win, as after any end of the turn, so a Pokémon
 /// that Perish Song's end knocks out faints before the switch, and a win ends the battle
-/// before it. A battle won there ends with the revived Pokémon in its slot, which
-/// Showdown counts as off the field and the saved state can't yet tell from being on it
-/// (#540). Since an `instaswitch` comes next, Showdown checks for neither waiting effects
-/// nor Emergency Exit after the end of the turn.
+/// before it. A battle won there ends with the revived Pokémon in its slot but off the
+/// field (`BattleState::off_field_in_slot`). Since an `instaswitch` comes next, Showdown
+/// checks for neither waiting effects nor Emergency Exit after the end of the turn.
 fn come_back_after_turn(
     battle: &mut Battle<'_>,
     revived: PokemonId,
@@ -132,11 +152,11 @@ fn come_back_after_turn(
     let ended = end_of_turn::run(battle);
     battle.inactive_in_slot = None;
     ended?;
-    if battle.state.ended() {
-        return Ok(());
+    if !battle.state.ended() {
+        battle.resolve_faints(true, true)?;
     }
-    battle.resolve_faints(true, true)?;
     if battle.state.ended() {
+        battle.write_off_field_in_slot(revived);
         return Ok(());
     }
     switch_back(battle, revived, position)?;
@@ -171,7 +191,7 @@ fn switch_back(
 }
 
 /// The Pokémon the side chose to revive, read as Showdown's `choose` reads a switch
-/// request in which only the user's slot is asked.
+/// request in which only the user's slot is asked, or `None` if it passed.
 ///
 /// The choices are read slot by slot from the left. A switch, or `default`, passes over
 /// the slots that aren't asked to reach the user's, so `switch 3` alone answers for
@@ -184,7 +204,7 @@ fn read(
     battle: &Battle<'_>,
     rest: &RestOfTurn,
     choice: Option<&SideChoice>,
-) -> Result<PokemonId, StepError> {
+) -> Result<Option<PokemonId>, StepError> {
     let side = rest.after.side;
     let invalid = |why: &str| StepError::InvalidChoice(format!("{side}: {why}"));
     let list = match choice {
@@ -248,17 +268,8 @@ fn read(
         }
     }
     match revived {
-        Some(id) => Ok(id),
-        // Reachable, as when everyone the side has left is on the field, but not ported.
-        // Showdown's `choosePass` takes it as a `pass` action, which does nothing: the
-        // user keeps its `switchFlag` and its slot the `revivalblessing` condition, whose
-        // `duration` nothing counts down, so `runAction` asks again after every action
-        // that follows, the end of the turn included, until the side revives someone or
-        // the user faints (`sim/side.ts`, `sim/battle.ts`). The engine would have to keep
-        // the revival waiting across actions and turns, in its saved state.
-        None if passed => Err(StepError::Unported(Cow::Borrowed(
-            "passing on Revival Blessing",
-        ))),
+        Some(id) => Ok(Some(id)),
+        None if passed => Ok(None),
         None => Err(invalid("it has to choose a fainted Pokémon to revive")),
     }
 }

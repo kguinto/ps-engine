@@ -173,16 +173,22 @@ pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<()
         priority_charge::run(battle, user, charge)?;
     }
 
-    play_moves(battle, actions)
+    play_moves(battle, actions, true)
 }
 
 /// The rest of a turn from its moves: the moves still to come, in order, then the end of
 /// the turn. A move that switches its user out, such as U-turn, stops the turn partway
 /// until its player has chosen who comes in (`self_switch.rs`); the step that takes the
 /// choice brings them in and comes back here with the moves left.
+///
+/// The moves are sorted before each, as Showdown sorts its queue after each action,
+/// unless `sort` is false, for the first: Showdown doesn't sort after an action that
+/// stopped for a switch request, so the queue isn't sorted again before the next move
+/// when a player passes on Revival Blessing, which runs no action (`revival.rs`).
 pub(crate) fn play_moves(
     battle: &mut Battle<'_>,
     mut actions: Vec<(MoveAction, i8)>,
+    mut sort: bool,
 ) -> Result<(), StepError> {
     // Commander cancels the moves of a Pokémon that went inside its partner's mouth this
     // turn, before they're sorted (`conditions/commanding.rs`).
@@ -190,7 +196,6 @@ pub(crate) fn play_moves(
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     // Showdown doesn't sort its queue again after an action that didn't run, as a fainted
     // Pokémon's move.
-    let mut sort = true;
     loop {
         // Showdown cancels the move of a Pokémon dragged out before it moved.
         actions.retain(|(action, _)| battle.state.position(action.user).is_some());
@@ -233,6 +238,9 @@ pub(crate) fn play_moves(
 
     let before = emergency_exit::hp_of_active(battle);
     end_of_turn::run(battle)?;
+    // The end of the turn takes the mark off the slot of a Pokémon whose player passed on
+    // Revival Blessing, so Showdown takes its `switchFlag` away after it, unasked.
+    battle.revival_passed = None;
     if battle.state.ended() {
         return Ok(());
     }
