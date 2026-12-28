@@ -194,30 +194,29 @@ fn the_patch_is_the_newest_the_regulation_is_played_in() {
 
 #[test]
 fn an_older_regulation_on_its_own_showdown_mod_is_refused() {
-    for (regulation, date, showdown_mod) in [
-        ("M-A", "2026.6.17", "championsregma"),
-        ("M-A", "2026.8.1", "championsregma"),
-        ("M-B", "2026.9.9", "championsregmb"),
-        ("M-B", "2026.12.2", "championsregmb"),
-        ("M-B", "2030.1.1", "championsregmb"),
+    // A date between patches means the one before it, and a date past the newest
+    // patch means the newest.
+    let newest = ps_data::latest().id;
+    for (regulation, date, resolved, showdown_mod) in [
+        ("M-A", "2026.6.17", patch("2026.6.17"), "championsregma"),
+        ("M-A", "2026.8.1", patch("2026.6.17"), "championsregma"),
+        ("M-B", "2026.9.9", patch("2026.9.9"), "championsregmb"),
+        ("M-B", "2026.12.2", patch("2026.12.2"), "championsregmb"),
+        ("M-B", "2030.1.1", newest, "championsregmb"),
     ] {
-        let error = BattleState::new(&BattleSpec {
-            regulation: RegulationId::new(regulation).unwrap(),
-            patch: Some(patch(date)),
-            ..spec(vec![garchomp(); 2])
-        })
-        .unwrap_err();
-        let SpecError::OwnMod {
-            regulation: refused,
-            patch: in_patch,
-            showdown_mod: named,
-        } = &error
-        else {
-            panic!("{regulation} on {date}: {error}");
-        };
-        assert_eq!(refused.as_str(), regulation);
-        assert!(*in_patch <= patch(date), "{in_patch}");
-        assert_eq!(*named, showdown_mod);
+        assert_eq!(
+            BattleState::new(&BattleSpec {
+                regulation: RegulationId::new(regulation).unwrap(),
+                patch: Some(patch(date)),
+                ..spec(vec![garchomp(); 2])
+            }),
+            Err(SpecError::OwnMod {
+                regulation: RegulationId::new(regulation).unwrap(),
+                patch: resolved,
+                showdown_mod,
+            }),
+            "{regulation} on {date}"
+        );
     }
     assert_eq!(
         SpecError::OwnMod {
