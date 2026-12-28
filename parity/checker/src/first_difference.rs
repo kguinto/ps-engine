@@ -129,18 +129,28 @@ fn is_pokemon(value: &str) -> bool {
 }
 
 /// A tie's name without its turn or who it's after, such as `t*:after-p*:move-order` for
-/// `t3:after-p2a:move-order`.
+/// `t3:after-p2a:move-order`. A position is only one Champions uses, `p1a` to `p2d`, as a
+/// word of its own, so a move or effect such as `p2e` or `sp1a` keeps its letters.
 fn without_positions(name: &str) -> String {
-    let name = without_digits(name);
+    let chars: Vec<char> = name.chars().collect();
+    let word = |i: usize| chars.get(i).is_none_or(|c| !c.is_ascii_alphanumeric());
     let mut out = String::with_capacity(name.len());
-    let mut chars = name.chars().peekable();
-    while let Some(c) = chars.next() {
-        out.push(c);
-        if out.ends_with("p*") {
-            chars.next_if(|c| c.is_ascii_lowercase() && *c <= 'd');
+    let mut i = 0;
+    while i < chars.len() {
+        let is_position = chars[i] == 'p'
+            && matches!(chars.get(i + 1), Some('1' | '2'))
+            && matches!(chars.get(i + 2), Some('a'..='d'))
+            && (i == 0 || word(i - 1))
+            && word(i + 3);
+        if is_position {
+            out.push_str("p*");
+            i += 3;
+        } else {
+            out.push(chars[i]);
+            i += 1;
         }
     }
-    out
+    without_digits(&out)
 }
 
 /// Text with each run of digits as `*`, so that `/p1/side/pokemon/2/hp` and
@@ -252,6 +262,11 @@ mod tests {
         assert_eq!(
             key(&tie("t3:p1b:fling:effect-order")).unwrap(),
             "mismatch: ties t*:p*:fling:effect-order"
+        );
+        // Only p1a to p2d, as words, are positions: other letters stay.
+        assert_eq!(
+            key(&tie("t3:p1x:p2e:sp1a:p1ab:move-order")).unwrap(),
+            "mismatch: ties t*:p*x:p*e:sp*a:p*ab:move-order"
         );
         let request = differs(Part::Requests("/p2/active/0".to_owned()), text(), text());
         assert_eq!(key(&request).unwrap(), "mismatch: requests /p*/active/*");

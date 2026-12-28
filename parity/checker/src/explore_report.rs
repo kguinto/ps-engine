@@ -6,6 +6,10 @@
 //! differ from Showdown come first, then those that stop at something unported, each most
 //! battles first, then by key. The smallest example is the one that first goes wrong
 //! soonest, as it has the fewest steps to cut, then the shortest, then the lowest number.
+//! A battle that goes wrong outside any step, such as in its setup or with a failure
+//! before it starts, counts as going wrong soonest of all, at step 0: there's nothing
+//! before it to cut. A failure after the last step has no step either, and ranks the same,
+//! which is rare enough not to need its own rule.
 //! The report depends only on the battles, never on the order they were checked in.
 //!
 //! A battle's number is all it takes to make it again: the harness makes the teams, the
@@ -94,6 +98,8 @@ impl Report {
         let mut groups: Vec<Group> = grouped
             .into_iter()
             .filter_map(|(key, battles)| {
+                // A battle that goes wrong outside a step ranks as step 0, as the module
+                // doc says.
                 let smallest = battles
                     .iter()
                     .min_by_key(|b| (b.step.unwrap_or(0), b.steps, b.number))?;
@@ -153,8 +159,8 @@ impl Report {
         let _ = writeln!(
             md,
             "Battles {} to {}, from `cargo xtask parity explore {} --from {}`: {} played, {} \
-             match the engine, {} differ from Showdown ({} groups), and {} stop at something \
-             unported ({} groups).",
+             match the engine, {} differ from Showdown ({}), and {} stop at something \
+             unported ({}).",
             self.first,
             self.last,
             self.last - self.first + 1,
@@ -162,9 +168,9 @@ impl Report {
             self.played,
             self.matched,
             count(Kind::Mismatch),
-            self.of_kind(Kind::Mismatch).count(),
+            groups(self.of_kind(Kind::Mismatch).count()),
             count(Kind::Unported),
-            self.of_kind(Kind::Unported).count(),
+            groups(self.of_kind(Kind::Unported).count()),
         );
         if !self.not_recorded.is_empty() {
             let numbers: Vec<String> = self.not_recorded.iter().map(u32::to_string).collect();
@@ -218,6 +224,15 @@ impl Report {
     }
 }
 
+/// A number of groups, in words: `1 group` or `3 groups`.
+fn groups(count: usize) -> String {
+    if count == 1 {
+        "1 group".to_owned()
+    } else {
+        format!("{count} groups")
+    }
+}
+
 /// The kind of verdict a group's key is for.
 fn kind(key: &str) -> Kind {
     Kind::read(key).map_or(Kind::Mismatch, |(kind, _)| kind)
@@ -235,7 +250,7 @@ fn code(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::verdict::tests::{line_differs, unported};
+    use crate::verdict::tests::{failed, line_differs, unported};
 
     fn played(number: u32, steps: usize, step: Option<usize>, verdict: Verdict) -> Played {
         Played {
@@ -325,7 +340,7 @@ mod tests {
         let md = Report::new(1001, 1007, &battles()).to_markdown();
         assert!(md.contains(
             "`cargo xtask parity explore 7 --from 1001`: 6 played, 1 match the engine, 3 differ \
-             from Showdown (2 groups), and 2 stop at something unported (1 groups)."
+             from Showdown (2 groups), and 2 stop at something unported (1 group)."
         ));
         assert!(md.contains("couldn't record 1 of them, so their error is in its output: 1005."));
         assert!(md.contains(
@@ -339,11 +354,28 @@ mod tests {
     }
 
     #[test]
+    fn a_battle_that_goes_wrong_outside_a_step_ranks_as_soonest() {
+        // The same failure, at step 3 in a short battle and outside any step in a long one.
+        let report = Report::new(
+            1,
+            2,
+            &[
+                played(1, 5, Some(3), failed(Some(3), "refused p1's move 1")),
+                played(2, 50, None, failed(None, "refused p1's move 2")),
+            ],
+        );
+        assert_eq!(report.groups.len(), 1);
+        assert_eq!(report.groups[0].count, 2);
+        assert_eq!(report.groups[0].example.number, 2);
+        assert_eq!(report.groups[0].example.step, None);
+    }
+
+    #[test]
     fn a_run_where_everything_matches_has_no_groups() {
         let report = Report::new(1, 1, &[played(1, 3, None, Verdict::Match)]);
         assert!(report.groups.is_empty() && report.not_recorded.is_empty());
         let md = report.to_markdown();
         assert!(!md.contains("##"));
-        assert!(md.contains("1 played, 1 match the engine, 0 differ"));
+        assert!(md.contains("1 played, 1 match the engine, 0 differ from Showdown (0 groups)"));
     }
 }
