@@ -19,7 +19,8 @@
 //! Showdown refuses to change its stats, which makes a move such as Charm fail loudly
 //! there, to heal it, or to give it a status, but a condition such as Yawn's starts on
 //! it, unnumbered (`conditions/lifecycle.rs`), until it switches in. A move such as Roar
-//! aimed at it stops the battle instead.
+//! forces it out as any target, so another is dragged in to its slot in its place
+//! (`drag.rs`).
 //!
 //! A move that confuses fails, `-fail`, once it has acted on every target, if the
 //! confusion failed loudly at one, as at a target confused already, and the move did
@@ -205,13 +206,6 @@ fn apply(
     // fails loudly.
     let boosts = !usable.boosts.is_empty();
     let waiting = battle.inactive_in_slot.contains(&target);
-    // Showdown's `forceSwitch` would mark a Pokémon that isn't active yet to be forced
-    // out, which the engine doesn't model.
-    if waiting && usable.data.force_switch == Some(true) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a move such as Roar aimed at a Pokémon revived with Revival Blessing that waits in its slot to switch back in",
-        )));
-    }
     let boosted =
         boosts && battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
     // Something that changes counts as having done something, whatever else did nothing.

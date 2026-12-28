@@ -16,9 +16,10 @@
 //!   Glimmora waits, and asks Red again, in a request that survives saving and loading
 //!   too, and passing then brings Glimmora back in after the end of the turn; reviving
 //!   instead brings Glimmora back in ahead of Snorlax's move.
-//! - `roar_aimed_at_the_foe_waiting_in_its_slot_is_not_supported`: passing once more
-//!   with Red's Snorlax's Roar aimed at Blue's waiting Glimmora is refused with a named
-//!   `Unported` error after the move line, as it would hit.
+//! - `roar_forces_out_the_foe_waiting_in_its_slot`: passing once more with Red's
+//!   Arcanine's Roar aimed at Blue's waiting Glimmora drags Blue's Snorlax in to the slot,
+//!   leaving Glimmora on the bench, and Red is asked again in a request that survives
+//!   saving and loading.
 //! - `reviving_together_with_the_partner_through_copycat_is_not_supported`: Red asked
 //!   again together with its own other Pokémon, which copied Revival Blessing with
 //!   Copycat. Refused with a named `Unported` error only after the move, so Copycat and
@@ -27,8 +28,8 @@
 
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, Gender, Line, LineKind, LogEntry,
-    MoveId, NatureId, Phase, PlayerSpec, PokemonSet, Position, RegulationId, Request, Rolls,
-    SideChoice, SlotChoice, SpeciesId, StatsTable, StepError, step,
+    MoveId, NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request,
+    Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, step,
 };
 
 fn set(species: &str, moves: &[&str], spe: u16) -> PokemonSet {
@@ -341,13 +342,14 @@ fn passing_again_while_the_foe_revives_where_it_fainted() {
 }
 
 #[test]
-fn roar_aimed_at_the_foe_waiting_in_its_slot_is_not_supported() {
-    // Red's Snorlax aims Roar at Blue's Glimmora, which faints in its slot before the
+fn roar_forces_out_the_foe_waiting_in_its_slot() {
+    // Red's Arcanine aims Roar at Blue's Glimmora, which faints in its slot before the
     // request. Blue revives it while Red passes, and Red passes once more, so Roar goes
-    // at Glimmora while it waits in its slot, not active, where Showdown would mark it
-    // to be forced out.
+    // at Glimmora while it waits in its slot, not active, and drags Blue's Snorlax in to
+    // its slot. Glimmora stays on the bench, with the HP its revival gave it, and
+    // doesn't switch back in.
     let state = both_asked(
-        (set("snorlax", &["roar"], 0), using(0, Some(Position::P2B))),
+        (set("arcanine", &["roar"], 0), using(0, Some(Position::P2B))),
         false,
     );
     let state = play(
@@ -355,7 +357,7 @@ fn roar_aimed_at_the_foe_waiting_in_its_slot_is_not_supported() {
         Some(slots(&[SlotChoice::Pass])),
         Some(slots(&[SlotChoice::Switch(1)])),
     );
-    let stopped = step(
+    let next = step(
         &state,
         &Choices {
             p1: Some(slots(&[SlotChoice::Pass])),
@@ -363,20 +365,55 @@ fn roar_aimed_at_the_foe_waiting_in_its_slot_is_not_supported() {
         },
         Rolls::likeliest(),
     )
-    .map(|_| ())
-    .unwrap_err();
+    .unwrap();
     assert!(
-        moves_logged(&stopped.log).contains(&Some("roar")),
-        "refused once the move hits: {:?}",
-        stopped.log
+        moves_logged(&next.log).contains(&Some("roar")),
+        "Arcanine roars: {:?}",
+        next.log
     );
-    match stopped.error {
-        StepError::Unported(what) => assert_eq!(
-            what,
-            "a move such as Roar aimed at a Pokémon revived with Revival Blessing that waits in its slot to switch back in"
-        ),
-        other => panic!("not supported yet: {other:?}"),
+    let dragged = next.log.iter().any(
+        |entry| matches!(entry, LogEntry::Split { secret, .. } if secret.kind == LineKind::Drag),
+    );
+    assert!(dragged, "someone is dragged in: {:?}", next.log);
+    let snorlax = next
+        .state
+        .at(Position::P2B)
+        .expect("someone is in the slot");
+    assert_eq!(next.state.pokemon(snorlax).species().as_str(), "snorlax");
+    // Blue's second, as Blue brought its team in order.
+    let glimmora = PokemonId {
+        side: SideId::P2,
+        index: 1,
+    };
+    assert_eq!(next.state.pokemon(glimmora).species().as_str(), "glimmora");
+    assert_eq!(
+        next.state.position(glimmora),
+        None,
+        "Glimmora is off the field"
+    );
+    assert!(
+        next.state.pokemon(glimmora).hp() > 0,
+        "Glimmora keeps its HP on the bench"
+    );
+    // Red, still marked as having passed, is asked again, in a request that survives
+    // saving and loading, then passes, and the turn ends with no one switching back in.
+    let saved = serde_json::to_string(&next.state).unwrap();
+    let loaded: BattleState = serde_json::from_str(&saved).unwrap();
+    assert_eq!(loaded, next.state);
+    let mut state = loaded;
+    loop {
+        let Phase::Awaiting(requests) = state.phase() else {
+            panic!("the battle goes on");
+        };
+        match &requests.p1 {
+            Request::Switch { .. } => {
+                state = play(&state, Some(slots(&[SlotChoice::Pass])), None);
+            }
+            Request::Move { .. } => break,
+            other => panic!("Red is asked again, or the next turn starts: {other:?}"),
+        }
     }
+    assert_eq!(state.at(Position::P2B), Some(snorlax), "Snorlax stays in");
 }
 
 /// The moves named in a log's `move` lines, in order, with any other line as `None`.
