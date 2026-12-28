@@ -39,6 +39,15 @@
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
+// A random target is named after the use it's for: "t3:p1a:bodyslam:target". A move with
+// no target chosen, as from the automatic choice, has its foe picked as the choice is
+// made. If that foe has fainted or left by the time the move is used, Showdown picks
+// again, and keeps the first position as where the move was aimed. Both are named: the
+// first pick as the target, the second as "t3:p1a:bodyslam:retarget". A move aimed at
+// random that doesn't keep its target, as Outrage without Stalwart, always picks again
+// as it's used, and its first pick changes nothing the engine keeps, so only the second
+// is named, as the target.
+//
 // Where a new action goes among those it's tied with in the queue usually decides
 // nothing, as the queue is sorted again before the next move. White Herb's event actions
 // before 2026.6.17 aren't, so where one goes among another holder's is named after the
@@ -142,6 +151,9 @@ const ACCURACY_EVENTS = new Set(['ModifyAccuracy', 'Accuracy']);
 
 /** The names of ties in one hit, which name each effect as well as its holder. */
 const HIT_QUESTIONS = new Set(Object.values(HIT_ORDERS).map(order => order.question));
+
+/** Moves aimed at one Pokémon, which a player chooses in doubles. */
+const AIMED_AT_ONE = new Set(['normal', 'any', 'adjacentFoe']);
 
 /** Moves whose random target only decides which name the log shows. */
 const SPREAD = new Set(['allAdjacent', 'allAdjacentFoes', 'foeSide']);
@@ -302,6 +314,12 @@ export class Names {
 
   /** Actions whose target Showdown picked when the choice was made. */
   #randomTargets = new WeakSet<Action>();
+
+  /** The position each action's target was picked at when the choice was made. */
+  #firstPicks = new WeakMap<Action, string>();
+
+  /** The position picked for the target as the last action was resolved. */
+  #resolvedPick: string | null = null;
 
   constructor(battle: Battle) {
     this.#battle = battle;
@@ -839,6 +857,7 @@ export class Names {
       const aimed = Boolean(action.targetLoc);
       const resolving = this.#resolving;
       this.#targetDrawn = false;
+      this.#resolvedPick = null;
       this.#resolving = true;
 
       try {
@@ -846,6 +865,10 @@ export class Names {
 
         if (!aimed && this.#targetDrawn) {
           this.#randomTargets.add(action);
+
+          if (this.#resolvedPick !== null) {
+            this.#firstPicks.set(action, this.#resolvedPick);
+          }
         }
 
         return actions;
@@ -876,6 +899,7 @@ export class Names {
       }
 
       this.#actionTargetRandom = this.#randomTargets.has(action);
+      this.#firstPick = this.#firstPicks.get(action) ?? null;
       return run();
     });
 
@@ -898,6 +922,9 @@ export class Names {
 
   #actionTargetRandom = false;
 
+  /** Where the running action's target was picked as the choice was made, if it was. */
+  #firstPick: string | null = null;
+
   /**
    * Whether an action is being worked out, as when choices are made, or when Encore
    * changes a foe's action inside its own move. A target picked then is the action's,
@@ -905,13 +932,51 @@ export class Names {
    */
   #resolving = false;
 
+  /**
+   * Where the action whose move is running had its target picked as the choice was made,
+   * if the move is aimed there (`#aimedFirstPick`), until the move is used.
+   */
+  #usedFirstPick: string | null = null;
+
   /** A target picked before the move it's for has started. */
   #early: { move: string; target: string; spread: boolean } | null = null;
 
-  #setTarget(use: Use, target: string, spread: boolean) {
-    const id = `t${this.#battle.turn}:${use.name}:${spread ? 'shown-target' : 'target'}`;
+  #setTarget(use: Use, target: string, spread: boolean, question?: string) {
+    const id = `t${this.#battle.turn}:${use.name}:${question ?? (spread ? 'shown-target' : 'target')}`;
     // Showdown can pick more than once; the last one counts.
     this.named[id] = { pick: { position: target } };
+  }
+
+  /**
+   * Names a target Showdown picked again as the move started, `again`: as the move's
+   * target, or, if the action's first pick is where the move is aimed, as its second pick,
+   * after the first.
+   */
+  #setPicks(use: Use, again: string, spread: boolean, first: string | null) {
+    if (first === null) {
+      this.#setTarget(use, again, spread);
+    } else {
+      this.#setTarget(use, first, false);
+      this.#setTarget(use, again, false, 'retarget');
+    }
+  }
+
+  /**
+   * The running action's first pick, if the move is aimed where it was picked: a move
+   * aimed at one Pokémon, or one aimed at random that keeps its target, as Showdown's
+   * `getTarget` keeps either unless its foe has fainted or left. Others pick again
+   * whatever happened, or never use the pick: a spread move's only names a foe, and a move
+   * aimed at its user and partners or its own way, as Counter is, isn't aimed at it.
+   */
+  #aimedFirstPick(user: Pokemon, move: string): string | null {
+    const { target: kind, tracksTarget } = this.#battle.dex.moves.get(move);
+    const tracks = (tracksTarget ?? false) || user.hasAbility(['stalwart', 'propellertail']);
+
+    if (AIMED_AT_ONE.has(kind) || (kind === 'randomNormal' && tracks)) {
+      return this.#firstPick;
+    }
+
+    return null;
   }
 
   /** The use a move stopped before it's used would have been, without counting it. */
@@ -945,6 +1010,10 @@ export class Names {
       const spread = SPREAD.has(kind);
 
       if (this.#resolving) {
+        // `resolveAction` aims the action with its first pick. Working out the action's
+        // priority asks `getTarget` again, which picks again for a move aimed at random:
+        // those don't change where the action is aimed.
+        this.#resolvedPick ??= target.getSlot();
         return target;
       }
 
@@ -979,9 +1048,12 @@ export class Names {
 
     wrap(battle.actions, 'runMove', (run, move: never, user: Pokemon, targetLoc: number) => {
       // A move can be used inside another one, through Dancer.
-      const before = { last: this.#lastUse, early: this.#early };
+      const before = { last: this.#lastUse, early: this.#early, first: this.#usedFirstPick };
       this.#lastUse = null;
       this.#early = null;
+      // Showdown's `getTarget` asks for Stalwart as `runMove` starts.
+      this.#usedFirstPick = this.#aimedFirstPick(user, move);
+      this.#firstPick = null;
 
       try {
         return run();
@@ -1001,13 +1073,16 @@ export class Names {
           this.#actionTargetRandom && SPREAD.has(kind) ? user.getAtLoc(targetLoc) : null;
 
         if (early?.move !== undefined && battle.dex.moves.get(early.move).exists) {
-          this.#setTarget(this.#unusedUse(user, early.move), early.target, early.spread);
+          const unused = this.#unusedUse(user, early.move);
+          const first = early.move === id ? this.#usedFirstPick : null;
+          this.#setPicks(unused, early.target, early.spread, first);
         } else if (isPokemon(chosen)) {
           this.#setTarget(this.#unusedUse(user, id), chosen.getSlot(), true);
         }
 
         this.#lastUse = before.last;
         this.#early = before.early;
+        this.#usedFirstPick = before.first;
         this.#actionTargetRandom = false;
       }
     });
@@ -1021,13 +1096,14 @@ export class Names {
       const target = (options as { target?: unknown } | undefined)?.target;
 
       if (this.#early?.move === id) {
-        this.#setTarget(use, this.#early.target, this.#early.spread);
+        this.#setPicks(use, this.#early.target, this.#early.spread, this.#usedFirstPick);
       } else if (this.#actionTargetRandom && isPokemon(target)) {
         this.#setTarget(use, target.getSlot(), SPREAD.has(kind));
       }
 
       this.#actionTargetRandom = false;
       this.#early = null;
+      this.#usedFirstPick = null;
       const step = this.#step;
       this.#step = null;
       this.#uses.push(use);

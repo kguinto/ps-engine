@@ -6,10 +6,11 @@
 //! skips (`called_move.rs`). With it goes where the move was aimed, Showdown's
 //! `lastMoveTargetLoc`, which Instruct aims the move at again (`moves/instruct.rs`), as do
 //! a locked move (`turn_choice.rs`) and a two-turn move as it charges (`two_turn.rs`): the
-//! position chosen for it, or for a move aimed at one Pokémon with none chosen, the one
-//! it was aimed at. Showdown keeps the position its user chose, or that was picked for it
-//! as the choice was made, even when the move went elsewhere; a move aimed at its user, a
-//! side or everyone near it is aimed again wherever it's kept, so for those nothing is.
+//! position chosen for it, or for a move with none chosen, the foe picked for it as the
+//! choice was made (`first_pick.rs`), or else the one it was aimed at. Showdown keeps the
+//! position its user chose, or that was picked for it as the choice was made, even when
+//! the move went elsewhere, as after that foe fainted; a move aimed at its user, a side
+//! or everyone near it is aimed again wherever it's kept, so for those nothing is.
 //!
 //! The battle's last move, Showdown's `battle.lastMove`, which Copycat uses
 //! (`moves/copycat.rs`), is the move active as an action ends: the move used from inside
@@ -52,7 +53,7 @@ pub(crate) fn set_out(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable)
 }
 
 /// Notes that `user` used `id`, as it takes PP: its last move, and where it was aimed,
-/// from the position chosen, if any, and the aim.
+/// from the position chosen or picked as the choice was made, if any, and the aim.
 pub(crate) fn used(
     battle: &mut Battle<'_>,
     user: PokemonId,

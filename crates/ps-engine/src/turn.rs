@@ -143,6 +143,7 @@ fn split_actions(
         match action {
             TurnAction::Move(mut action) => {
                 action.original_target = action.target.and_then(|at| battle.state.at(at));
+                crate::first_pick::note(battle, &mut action);
                 actions.push(action);
             }
             TurnAction::Switch(action) => switches.push(action),
@@ -484,6 +485,7 @@ mod tests {
                 moved_up: None,
                 quashed: false,
                 original_target: None,
+                picked_from: None,
             })
         };
         let chosen = vec![

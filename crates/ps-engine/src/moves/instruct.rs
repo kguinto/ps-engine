@@ -57,7 +57,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         ];
         battle.add(LineKind::SingleTurn, args);
         let fraction = move_priority::fractional(battle, target, Chosen::Move(last))?;
-        let action = MoveAction {
+        let mut action = MoveAction {
             user: target,
             id: Chosen::Move(last),
             target: aimed,
@@ -65,7 +65,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             moved_up: None,
             quashed: false,
             original_target: aimed.and_then(|at| battle.state.at(at)),
+            picked_from: None,
         };
+        // With no position to aim at again, Showdown's `resolveAction` picks a foe now.
+        crate::first_pick::note(battle, &mut action);
         battle.move_up_new(action, fraction);
         Ok(true)
     },
