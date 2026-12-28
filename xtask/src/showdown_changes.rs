@@ -180,6 +180,10 @@ pub fn list_skipping_absent(
     listing(dir, regulation, true)
 }
 
+/// Lists a build's functions with the harness's `function-sources.ts`, and drops those the
+/// exclusions leave out as a whole. With `skip_absent`, the harness skips the effects of
+/// ps-data that the build lacks and names them, as `list_skipping_absent` needs; without it,
+/// as for `list`, the harness fails on one, and the names it gives are always empty.
 fn listing(
     dir: &Path,
     regulation: &str,
