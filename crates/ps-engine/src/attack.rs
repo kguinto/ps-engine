@@ -189,7 +189,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
             battle.resolve_hit_faints(attack.user)?;
             // Whom the last hit reached, which the effects that act once it's done ask.
             let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
-            let none_to_one = moves::struggle::costs_without_damage(battle, hit_any, &last);
+            let none_to_one = moves::struggle::costs_without_damage(battle, &last);
             // Then, as in Showdown, the targets keep their records, even one that fainted,
             // and count the hits for Rage Fist: Dragon Darts aimed at two hit each once.
             let times = if each_once { 1 } else { u16::from(done) };
@@ -214,7 +214,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
             // Before 2026.9.9, Sheer Force stops both (`after_move_secondary.rs`).
             if !after_move_secondary::suppressed(battle, attack) {
                 after_move_secondary::run(battle, attack, &reached, total)?;
-                let exits = emergency_exit::hits_damage(attack, hit_any, smart_last, total, &last);
+                let exits = emergency_exit::hits_damage(attack, smart_last, total, &last);
                 emergency_exit::after_hits(battle, &exits)?;
             }
         }

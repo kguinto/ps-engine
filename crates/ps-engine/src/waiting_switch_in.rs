@@ -64,11 +64,10 @@ pub(crate) fn defer(
     if rest.turn_ended || !turn::moved_up_to_come(&rest.queue.moves) {
         return Ok(false);
     }
-    // Can't happen: a Pokémon waits in its slot here only after a revival whose foe's
-    // newcomers' effects asked for a switch (`revival.rs`). Their effects run only with no
-    // move moved up to come, and nothing in that request or after it moves one up. One
-    // revived behind a move moved up switches back in before the effects run
-    // (`switch_back.rs`).
+    // Nothing reaches this: a revived Pokémon always switches back in before effects
+    // wait here. One revived behind a move moved up switches back in ahead of that move
+    // (`switch_back.rs`), and one that waits through a switch request does so only with
+    // no move moved up to come (`revival.rs`), which returned above.
     if !battle.inactive_in_slot.is_empty() {
         return Err(unported(
             "a Pokémon revived with Revival Blessing waiting to switch back in",

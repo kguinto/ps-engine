@@ -175,20 +175,16 @@ pub(crate) fn after_hits(
 }
 
 /// Whom Showdown's `EmergencyExit` event runs for once the hits are done, with the HP
-/// it counts as taken from each ([`after_hits`]): nobody if no hit affected a
-/// target; otherwise every target, with all the hits' damage if it's the only one, or
-/// with the last hit's otherwise, even 0; but for Dragon Darts aimed at two, only the
+/// it counts as taken from each ([`after_hits`]), asked only once a hit affected a
+/// target: every target, with all the hits' damage if it's the only one, or with the
+/// last hit's otherwise, even 0; but for Dragon Darts aimed at two, only the
 /// target of the hit made last, if it affected it.
 pub(crate) fn hits_damage(
     attack: &Attack<'_>,
-    hit_any: bool,
     smart_last: Option<(PokemonId, u32)>,
     total: u32,
     last: &[(PokemonId, u32)],
 ) -> Vec<(PokemonId, u32)> {
-    if !hit_any {
-        return Vec::new();
-    }
     if attack.smart && attack.targets.len() > 1 {
         return smart_last.into_iter().collect();
     }
