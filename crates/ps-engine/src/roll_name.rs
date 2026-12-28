@@ -43,6 +43,10 @@
 //! `t3:p2a:charm:try-boost:effect-order` for those that may change or stop a change to a
 //! Pokémon's stats, named after it and what caused the change, and
 //! `t3:p2a:dragondance:after-boost:effect-order` for those that react once it's made.
+//! The check for waiting effects (Showdown's `Update`) puts the Pokémon on the field in
+//! order under its own name, such as `t3:after-p2a:effect-order`, and then each one's own
+//! effects under the same moment with a question of their own:
+//! `t3:after-p2a:own-effect-order`.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -321,6 +325,10 @@ questions! {
     MoveOrder = "move-order",
     /// Whose effects go first?
     EffectOrder = "effect-order",
+    /// Which of one Pokémon's own effects goes first, where the check for waiting effects
+    /// (Showdown's `Update`) runs on it, once the Pokémon on the field are put in order
+    /// under the check's `effect-order`?
+    OwnEffectOrder = "own-effect-order",
     /// Whose effects react to a change of weather first?
     WeatherOrder = "weather-order",
     /// Whose effects react to a change of terrain first?

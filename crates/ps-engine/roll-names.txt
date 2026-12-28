@@ -100,6 +100,8 @@ t3:p1a:earthquake:p2b:primary-hit-order
 t3:p1a:rockslide:p2b:accuracy-order
 t3:p1a:tripleaxel:p2b:hit2:accuracy-check-order
 t3:p1a:fakeout:p2a:secondaries-order
+t3:after-p2a:own-effect-order
+t3:p1b:fling:own-effect-order
 
 # Conditions
 t3:p1a:par:stopped

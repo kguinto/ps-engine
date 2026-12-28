@@ -1,0 +1,85 @@
+{
+  "about": "An infatuated Machamp flings its Light Ball at a Snorlax that ties with it on Speed and holds a Cheri Berry. The check for waiting effects after the hit makes two shuffles: of the two Pokémon, by Speed, and of Machamp's own Attract and Fling's waiting effect, each under its own name. Machamp comes first here, so it loses its Light Ball before Snorlax eats its berry. Machamp's own order shows the same log either way, as Attract only ends the infatuation once its source has left",
+  "subjects": [
+    "move:fling",
+    "move:attract",
+    "item:cheriberry"
+  ],
+  "expect": [
+    "|-start|p1a: Machamp|Attract",
+    "|-status|p2a: Snorlax|par",
+    "|-enditem|p1a: Machamp|Light Ball|[from] move: Fling\n|-enditem|p2a: Snorlax|Cheri Berry|[eat]"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000004",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": "lightball",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup",
+            "fling"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": "cheriberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 25
+          },
+          "moves": [
+            "attract",
+            "curse"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    }
+  ]
+}

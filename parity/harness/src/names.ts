@@ -32,10 +32,10 @@
 // checked: "t3:disable-move-p1a:effect-order", and so are those in the TrapPokemon and
 // MaybeTrapPokemon events, after the Pokémon worked out for:
 // "t3:trap-pokemon-p1a:effect-order", "t3:maybe-trap-pokemon-p1a:effect-order".
-// The check for waiting effects (Update) sorts the Pokémon on the field, then each one's
-// own effects, such as two volatiles, which can tie too. Both are named as the check
-// is, "t3:p1b:fling:effect-order": the Pokémon by position, and one's own effects by
-// effect.
+// The check for waiting effects (Update) sorts the Pokémon on the field, named as the
+// check is, "t3:p1b:fling:effect-order", by position, then each one's own effects, such
+// as two volatiles, which can tie too: those are named after the check with a question of
+// their own, "t3:p1b:fling:own-effect-order", by effect, so both can tie in one check.
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
@@ -64,7 +64,10 @@ interface Use {
 
 /** A check for waiting effects (Update) being run, and what it has named. */
 interface UpdateCheck {
-  /** The check's name, such as "p1b:fling:effect-order". */
+  /**
+   * The name for a tie between one Pokémon's own effects in the check, such as
+   * "p1b:fling:own-effect-order" for the check "p1b:fling:effect-order".
+   */
   name: string;
   /** The effects this check has put in order under its name, if it has. */
   pairs: [string, string][] | null;
@@ -355,13 +358,12 @@ export class Names {
 
   /**
    * Names a tie between one Pokémon's own effects in a check for waiting effects, by
-   * effect under the check's name.
+   * effect under the check's name for them.
    *
    * @remarks
    * If another Pokémon's own effects tied earlier in the same check, this one's are added
    * to the same value, as the engine settles both groups with one roll. Anything else
-   * already under the name, such as the order of the Pokémon on the field, or the same
-   * Pokémon again, leaves this tie unnamed: the engine stops there.
+   * already under the name, such as the same Pokémon again, leaves this tie unnamed.
    */
   #setUpdate(check: UpdateCheck, pairs: [string, string][], tied: string[]) {
     const id = `t${this.#battle.turn}:${check.name}`;
@@ -459,9 +461,16 @@ export class Names {
 
       const name = this.#now(EVENT_ORDERS[event] ?? 'effect-order');
 
-      // In Update, each Pokémon's own effects are sorted as it runs on it, under this name.
+      // In Update, each Pokémon's own effects are sorted as it runs on it, under a name of
+      // their own, so that they and the Pokémon can both tie in one check. The check's name
+      // always ends so, as Update has no question of its own in EVENT_ORDERS; if it didn't,
+      // its own ties would be left unnamed rather than share the Pokémon's name.
       const before = this.#update;
-      this.#update = event === 'Update' ? { name, pairs: null } : null;
+      const own = /:effect-order$/;
+      this.#update =
+        event === 'Update' && own.test(name)
+          ? { name: name.replace(own, ':own-effect-order'), pairs: null }
+          : null;
 
       try {
         return this.#sortingWith(once(this.#pokemonSorting(name, event)), run);
@@ -561,7 +570,7 @@ export class Names {
           name = this.#numbered(`${moment}-${(target as Pokemon).getSlot()}`, 'effect-order');
         } else if (event === 'Update' && this.#update) {
           // One Pokémon's own effects, in the check for waiting effects that runs it on
-          // each Pokémon: named as the check is.
+          // each Pokémon: named after the check.
           name = this.#update.name;
         } else if (event in HIT_ORDERS && use && isPokemon(target) && isPokemon(source)) {
           // Both are Pokémon only in an attack: a stat worked out for anything else, as
