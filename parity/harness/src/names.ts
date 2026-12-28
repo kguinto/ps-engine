@@ -32,6 +32,10 @@
 // checked: "t3:disable-move-p1a:effect-order", and so are those in the TrapPokemon and
 // MaybeTrapPokemon events, after the Pokémon worked out for:
 // "t3:trap-pokemon-p1a:effect-order", "t3:maybe-trap-pokemon-p1a:effect-order".
+// The check for waiting effects (Update) sorts the Pokémon on the field, then each one's
+// own effects, such as two volatiles, which can tie too. Both are named as the check
+// is, "t3:p1b:fling:effect-order": the Pokémon by position, and one's own effects by
+// effect.
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
@@ -56,6 +60,14 @@ interface Use {
   name: string;
   /** "hit2" or "after-hits", when that's where it is. */
   stage: string | null;
+}
+
+/** A check for waiting effects (Update) being run, and what it has named. */
+interface UpdateCheck {
+  /** The check's name, such as "p1b:fling:effect-order". */
+  name: string;
+  /** The effects this check has put in order under its name, if it has. */
+  pairs: [string, string][] | null;
 }
 
 /** What to do with the next list that's sorted by speed. */
@@ -265,6 +277,9 @@ export class Names {
 
   #sorting: Sorting | null = null;
 
+  /** The check for waiting effects being run, if one is. */
+  #update: UpdateCheck | null = null;
+
   #shuffled: [number, number][] = [];
 
   #drew = false;
@@ -333,6 +348,37 @@ export class Names {
       this.named[id] = value;
     } else {
       this.unnamed.push({ event: value ? `${event} (${id} again)` : event, order: tied });
+    }
+  }
+
+  /**
+   * Names a tie between one Pokémon's own effects in a check for waiting effects, by
+   * effect under the check's name.
+   *
+   * @remarks
+   * If another Pokémon's own effects tied earlier in the same check, this one's are added
+   * to the same value, as the engine settles both groups with one roll. Anything else
+   * already under the name, such as the order of the Pokémon on the field, or the same
+   * Pokémon again, leaves this tie unnamed: the engine stops there.
+   */
+  #setUpdate(check: UpdateCheck, pairs: [string, string][], tied: string[]) {
+    const id = `t${this.#battle.turn}:${check.name}`;
+    const current = this.named[id];
+    const mine = check.pairs;
+
+    if (!current) {
+      const first = [...pairs];
+      this.#update = { ...check, pairs: first };
+      this.named[id] = { effect_order: first };
+    } else if (
+      mine &&
+      'effect_order' in current &&
+      current.effect_order === mine &&
+      !pairs.some(([position]) => mine.some(([other]) => other === position))
+    ) {
+      mine.push(...pairs);
+    } else {
+      this.unnamed.push({ event: `Update (${id} again)`, order: tied });
     }
   }
 
@@ -410,7 +456,16 @@ export class Names {
       }
 
       const name = this.#now(EVENT_ORDERS[event] ?? 'effect-order');
-      return this.#sortingWith(once(this.#pokemonSorting(name, event)), run);
+
+      // In Update, each Pokémon's own effects are sorted as it runs on it, under this name.
+      const before = this.#update;
+      this.#update = event === 'Update' ? { name, pairs: null } : null;
+
+      try {
+        return this.#sortingWith(once(this.#pokemonSorting(name, event)), run);
+      } finally {
+        this.#update = before;
+      }
     });
 
     wrap(battle, 'fieldEvent', (run, event: string) => {
@@ -502,6 +557,10 @@ export class Names {
           // Counted every time, tied or not, as the engine counts.
           const moment = TRAP_MOMENTS[event] as string;
           name = this.#numbered(`${moment}-${(target as Pokemon).getSlot()}`, 'effect-order');
+        } else if (event === 'Update' && this.#update) {
+          // One Pokémon's own effects, in the check for waiting effects that runs it on
+          // each Pokémon: named as the check is.
+          name = this.#update.name;
         } else if (event in HIT_ORDERS && use && isPokemon(target) && isPokemon(source)) {
           // Both are Pokémon only in an attack: a stat worked out for anything else, as
           // `getStat` does, has no source.
@@ -577,7 +636,7 @@ export class Names {
         // and the engine's event runner settles TryEatItem's, TryHeal's, TryHitSide's,
         // BeforeMove's, MoveAborted's, AfterMove's, AfterMoveSecondary's, AfterUseItem's,
         // SetStatus's, TryAddVolatile's, TryBoost's, AfterBoost's and AfterMega's by effect
-        // as well.
+        // as well, and one Pokémon's own in Update.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
@@ -594,6 +653,7 @@ export class Names {
           event === 'TryBoost' ||
           event === 'AfterBoost' ||
           event === 'AfterMega' ||
+          event === 'Update' ||
           event in STARTING_STAGES ||
           event in TRAP_MOMENTS;
         const named = positioned(handlers, groups);
@@ -601,6 +661,11 @@ export class Names {
 
         if (named) {
           value = byEffect ? effectOrder(named) : orderOf(named);
+        }
+
+        if (event === 'Update' && this.#update && value && 'effect_order' in value) {
+          this.#setUpdate(this.#update, value.effect_order, handlers.map(describe));
+          return;
         }
 
         this.#set(name, value, event, handlers.map(describe));
