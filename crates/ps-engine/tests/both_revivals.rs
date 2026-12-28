@@ -1,13 +1,15 @@
 //! Revival Blessing asked of both sides in one request, after a player who passed on
 //! it is asked again with the foe's own: the cases the engine doesn't support yet, each
-//! refused with a named `Unported` error before anything happens.
+//! refused with a named `Unported` error.
 //!
 //! Red's fast Pawmot uses Revival Blessing first with no one on the bench, so Red passes,
 //! and is asked again after each action, until Blue's slower Pawmot uses its own. The
 //! supported cases are checked against recordings of Showdown, in `parity/`.
 //!
-//! Also here: Red asked again together with its own other Pokémon, which copied Revival
-//! Blessing with Copycat. The engine refuses it once that move is done, before asking.
+//! The cases of both sides are refused before anything happens. Also here: Red asked
+//! again together with its own other Pokémon, which copied Revival Blessing with Copycat.
+//! That one is refused only after the move, so Copycat and Revival Blessing are logged
+//! first, but before anyone else moves or is asked anything.
 
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, Gender, Line, LineKind, LogEntry,
@@ -33,6 +35,13 @@ fn set(species: &str, moves: &[&str], spe: u16) -> PokemonSet {
             spe,
         },
         moves: moves.iter().map(|id| MoveId::new(id).unwrap()).collect(),
+    }
+}
+
+fn player(name: &str, team: Vec<PokemonSet>) -> PlayerSpec {
+    PlayerSpec {
+        name: name.to_owned(),
+        team,
     }
 }
 
@@ -65,17 +74,13 @@ fn both_asked(red_third: (PokemonSet, SlotChoice), blue_faints_first: bool) -> B
     let (red_third, red_third_acts) = red_third;
     let pawmot = |spe| set("pawmot", &["revivalblessing", "nastyplot"], spe);
     let glimmora = set("glimmora", &["memento", "nastyplot"], 32);
-    let team = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
-        name: name.to_owned(),
-        team,
-    };
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         game_type: ps_engine::GameType::Doubles,
         patch: None,
         players: [
-            team("Red", vec![pawmot(32), glimmora.clone(), red_third]),
-            team(
+            player("Red", vec![pawmot(32), glimmora.clone(), red_third]),
+            player(
                 "Blue",
                 vec![pawmot(0), glimmora, set("snorlax", &["nastyplot"], 0)],
             ),
@@ -222,16 +227,12 @@ fn reviving_together_with_the_partner_through_copycat_is_not_supported() {
     // to revive for both slots at once.
     let jolteon = set("jolteon", &["copycat"], 0);
     let slow = |species| set(species, &["nastyplot"], 0);
-    let team = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
-        name: name.to_owned(),
-        team,
-    };
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         game_type: ps_engine::GameType::Doubles,
         patch: None,
         players: [
-            team(
+            player(
                 "Red",
                 vec![
                     set("pawmot", &["revivalblessing", "nastyplot"], 32),
@@ -239,7 +240,7 @@ fn reviving_together_with_the_partner_through_copycat_is_not_supported() {
                     jolteon,
                 ],
             ),
-            team(
+            player(
                 "Blue",
                 vec![slow("pawmot"), slow("snorlax"), slow("glimmora")],
             ),
