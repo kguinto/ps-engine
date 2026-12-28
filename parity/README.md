@@ -114,6 +114,15 @@ is checked:
   `left-out`, or of only some blocks of a function, changes nothing, since those functions
   stay listed.
 
+Two rarer changes do the same:
+
+- **Changing how functions are found or hashed:** the harness's finders (`effects.ts`,
+  `engine-code.ts` and `function-sources.ts`) decide what's listed, and `code_hashes::hash` in
+  `xtask` makes every hash, so a change to either can make functions new, gone or changed.
+- **Changing the newest patch's commit or regulation in `versions.toml` without adding a
+  patch:** another commit is another build to compare, and another regulation has other rules,
+  whose handlers are new or gone.
+
 Only the newest patch's build is compared: older patches' commits are pinned, so their code
 can't change. Recording everything runs the check too, so CI fails if the newest build's code
 isn't as the file says. Comparing an older patch's build doesn't work yet, because the effects

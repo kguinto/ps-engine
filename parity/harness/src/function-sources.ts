@@ -8,9 +8,9 @@
 //
 // The source is `Function.prototype.toString` of the function in the build, which is exactly
 // what the build's JavaScript has. That keeps some of Showdown's comments, such as those in the
-// Battle constructor (dist/sim/battle.js) and in Encore's condition (dist/data/moves.js), so a
-// change to only a comment can raise a false alarm. It isn't normalized here: xtask does that,
-// so the rule is in one place.
+// Battle constructor (dist/sim/battle.js) and in Encore's condition
+// (dist/data/mods/champions/moves.js), so a change to only a comment can raise a false alarm.
+// It isn't normalized here: xtask does that, so the rule is in one place.
 //
 // usage: node parity/harness/src/function-sources.ts <showdown> <game data> <regulation> <output>
 //
