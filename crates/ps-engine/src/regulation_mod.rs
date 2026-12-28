@@ -14,6 +14,11 @@
 //! regulation Showdown has no format for in a patch isn't listed: ps-data doesn't
 //! list the regulation as played there either, which gives
 //! [`SpecError::NotPlayed`].
+//!
+//! The table holds only what has been read: [`CHECKED_THROUGH`] is the newest patch
+//! whose build it was checked against, and no entry reaches past it. A regulation
+//! in a newer patch passes this check, and a test fails while ps-data has a patch
+//! newer than [`CHECKED_THROUGH`], so a new patch can't skip the reading.
 
 use ps_data::PatchId;
 
@@ -27,13 +32,20 @@ struct OwnMod {
     name: &'static str,
     /// The first patch that plays it on the mod.
     from: PatchId,
-    /// The first patch after that has no format for it, if there's one yet.
+    /// The first patch after that has no format for it. `None` while the newest
+    /// patch checked still plays it on the mod: the run then ends at
+    /// [`CHECKED_THROUGH`].
     until: Option<PatchId>,
 }
 
 const fn patch(year: u16, month: u8, day: u8) -> PatchId {
     PatchId { year, month, day }
 }
+
+/// The newest patch whose Showdown build [`OWN_MODS`] was checked against. When a
+/// new patch arrives, read its build's `config/formats.ts`, update [`OWN_MODS`] and
+/// move this to it; a test fails until then.
+const CHECKED_THROUGH: PatchId = patch(2026, 12, 2);
 
 /// Every run of patches in which Showdown plays a regulation on its own mod. Every
 /// other format Champions battles use is on `champions` itself.
@@ -66,7 +78,13 @@ pub(crate) fn check(regulation: RegulationId, patch: PatchId) -> Result<(), Spec
     match OWN_MODS.iter().find(|own| {
         own.regulation == regulation.as_str()
             && own.from <= patch
-            && own.until.is_none_or(|until| patch < until)
+            && match own.until {
+                Some(until) => patch < until,
+                // Ending at the newest patch checked, rather than running on, keeps a
+                // later patch that drops the format from being refused as `OwnMod`
+                // instead of `NotPlayed`.
+                None => patch <= CHECKED_THROUGH,
+            }
     }) {
         Some(own) => Err(SpecError::OwnMod {
             regulation,
@@ -117,6 +135,8 @@ mod tests {
             ("M-D", "2026.12.2"),
             // No format at all: ps-data refuses it as not played instead.
             ("M-A", "2026.9.9"),
+            // Past the newest patch checked, the table claims nothing.
+            ("M-B", "2027.1.1"),
         ] {
             assert_eq!(
                 checked(regulation, patch),
@@ -124,6 +144,19 @@ mod tests {
                 "{regulation} on {patch}"
             );
         }
+    }
+
+    #[test]
+    fn the_table_was_checked_against_ps_datas_newest_patch() {
+        let newest = ps_data::latest().id;
+        assert!(
+            newest <= CHECKED_THROUGH,
+            "ps-data has patch {newest}, newer than {CHECKED_THROUGH}, the newest patch \
+             OWN_MODS was checked against. Read {newest}'s Showdown build's \
+             config/formats.ts for regulations on a mod of their own, update OWN_MODS in \
+             crates/ps-engine/src/regulation_mod.rs to match, and set CHECKED_THROUGH to \
+             {newest}"
+        );
     }
 
     #[test]
@@ -137,7 +170,9 @@ mod tests {
             );
             for id in [Some(own.from), own.until].into_iter().flatten() {
                 assert!(patches.contains(&id), "{id}");
+                assert!(id <= CHECKED_THROUGH, "{id}");
             }
         }
+        assert!(patches.contains(&CHECKED_THROUGH), "{CHECKED_THROUGH}");
     }
 }
