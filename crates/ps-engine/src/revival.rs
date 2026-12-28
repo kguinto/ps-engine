@@ -30,6 +30,9 @@
 //!
 //! A battle won at that end of the turn ends before the switch, with the Pokémon still in
 //! its slot but off the field, as Showdown leaves it (`BattleState::off_field_in_slot`).
+//! It waits there too when the effects of a foe that came in before the revival ask for
+//! a switch, as Emergency Exit after Stealth Rock, until that request's switches and
+//! their effects are over (`replacements.rs`).
 //!
 //! The side can pass instead only when it has no one on the bench to bring in, as in any
 //! switch request. Showdown's `pass` is no action: the user keeps its `switchFlag`, and
@@ -46,8 +49,6 @@
 //! where it fainted still in its slot but not active, and then its switch back in. A
 //! player who passes again is asked again once they're in, before their effects, and
 //! again after them.
-
-use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::conditions::At;
@@ -156,24 +157,41 @@ fn go_on(
     let stopped = run_entering(battle, entering, &queue);
     battle.inactive_in_slot = None;
     if stopped? {
+        // Their effects asked for a switch, as Emergency Exit does after hazards. Its
+        // switch back in waits for that request, with the Pokémon in its slot but off
+        // the field, as Showdown shows it (`replacements.rs`).
         if position.is_some() {
-            return Err(StepError::Unported(Cow::Borrowed(
-                "a switch request before a Pokémon revived where it fainted switches back in",
-            )));
+            battle.write_off_field_in_slot(revived);
         }
         return Ok(());
     }
     if battle.state.ended() {
         return Ok(());
     }
-    if let Some(position) = position {
-        if queue.moves.is_empty() {
-            return come_back_after_turn(battle, revived, position);
-        }
-        come_back(battle, &queue, revived, position)?;
-        if battle.state.ended() {
-            return Ok(());
-        }
+    match position {
+        Some(_) => come_back_then_play(battle, queue, revived),
+        None => turn::play_moves(battle, queue.moves, true),
+    }
+}
+
+/// Switches a Pokémon revived where it fainted back in, then plays the moves left in
+/// `queue`: before them, or after the end of the turn if none are left, as Showdown's
+/// `instaswitch` for it comes at the end of its queue.
+pub(crate) fn come_back_then_play(
+    battle: &mut Battle<'_>,
+    queue: TurnQueue,
+    revived: PokemonId,
+) -> Result<(), StepError> {
+    let position = battle
+        .state
+        .position(revived)
+        .expect("a Pokémon revived where it fainted is in its slot");
+    if queue.moves.is_empty() {
+        return come_back_after_turn(battle, revived, position);
+    }
+    come_back(battle, &queue, revived, position)?;
+    if battle.state.ended() {
+        return Ok(());
     }
     turn::play_moves(battle, queue.moves, true)
 }

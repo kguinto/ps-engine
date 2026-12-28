@@ -1,0 +1,168 @@
+{
+  "about": "After passing on Revival Blessing, its side revives its partner together with a foe's switch after U-turn, as the last move of the turn. Stealth Rock takes the newcomer to half its HP, so Emergency Exit asks for another switch while the revived partner is still in its slot but off the field. The end of the turn runs with it there, not active, then it switches back in",
+  "subjects": [
+    "move:revivalblessing"
+  ],
+  "expect": [
+    "|-damage|p2a: Golisopod|50/100y|[from] Stealth Rock\n|-activate|p2a: Golisopod|ability: Emergency Exit",
+    "|-damage|p2a: Scizor|87/100|[from] Stealth Rock\n|\n|upkeep\n|split|p1\n|switch|p1b: Glimmora|Glimmora, L50, F|79/158"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "brave",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "revivalblessing",
+            "protect",
+            "helpinghand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "F",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "stealthrock",
+            "memento",
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "technician",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "uturn",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golisopod",
+          "gender": "M",
+          "shiny": false,
+          "ability": "emergencyexit",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect",
+            "firstimpression"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 2, move 1"
+    },
+    {
+      "p1": "move 3 -2, move 3",
+      "p2": "move 2, switch 3"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 2, switch 3"
+    },
+    {
+      "p1": "move 1, move 2 1",
+      "p2": "move 1 1, move 2"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "switch 2",
+      "p2": "switch 3"
+    },
+    {
+      "p2": "switch 3"
+    },
+    {
+      "p1": "move 2, move 3",
+      "p2": "move 2, move 2"
+    }
+  ]
+}

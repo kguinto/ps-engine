@@ -163,8 +163,10 @@ pub enum Change {
         /// Who, as it was before it left.
         pokemon: PokemonRef,
     },
-    /// A Pokémon stayed in its slot but off the field as the battle ended: one Revival
-    /// Blessing brought back where it fainted, which hadn't switched back in yet.
+    /// A Pokémon stayed in its slot but off the field as the battle ended, or as a switch
+    /// request came before its switch back in: one Revival Blessing brought back where
+    /// it fainted. It's back on the field once it leaves the slot to switch back in
+    /// ([`Change::LeftField`]).
     OffFieldInSlot {
         /// Who.
         pokemon: PokemonRef,
