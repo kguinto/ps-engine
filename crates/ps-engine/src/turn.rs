@@ -38,7 +38,9 @@
 //! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is canceled,
 //! as is the move of a Pokémon Gravity brings down from Bounce (`two_turn.rs`).
 //! A move that switches its user out, as U-turn does, stops the turn there until its
-//! player chooses who comes in (`self_switch.rs`), and the turn then goes on.
+//! player chooses who comes in (`self_switch.rs`), and the turn then goes on. If a move
+//! moved up is still to come then, it goes before the effects of those who came in, which
+//! run once it has gone, before the next move (`waiting_switch_in.rs`).
 //!
 //! Before 2026.6.17, White Herb adds an action of its own to the turn after every move
 //! while its holder is on the field, which runs once the move's action is over, ahead of
@@ -65,7 +67,7 @@ use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     Choices, Effect, LineKind, Moment, PokemonId, Position, Question, StepError, before_turn, drag,
     emergency_exit, end_of_turn, event_actions, mega, move_priority, moves, next_turn,
-    priority_charge, self_switch, speed, switch_in,
+    priority_charge, self_switch, speed, switch_in, waiting_switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -245,6 +247,14 @@ pub(crate) fn play_moves(
     loop {
         // Showdown cancels the move of a Pokémon dragged out before it moved.
         actions.retain(|(action, _)| battle.state.position(action.user).is_some());
+        // The effects of Pokémon that came in behind a move moved up run once it's gone,
+        // as an action of their own, which the queue is sorted after.
+        if let Some(stopped) = waiting_switch_in::run_due(battle, &actions)? {
+            if stopped {
+                return Ok(());
+            }
+            sort = true;
+        }
         if actions.is_empty() {
             break;
         }
@@ -284,11 +294,16 @@ pub(crate) fn play_moves(
         }
         use_move::run(battle, action)?;
         actions = std::mem::take(&mut battle.queue);
+        waiting_switch_in::no_drag(battle)?;
         drag::run(battle)?;
         actions = keep_pending(battle, actions);
         // Showdown clears the active move once Pokémon it forced out are dragged out.
         battle.end_action_move();
-        if battle.after_action()? || self_switch::stop(battle, at, &actions)? {
+        if battle.after_action()? {
+            return Ok(());
+        }
+        if self_switch::stop(battle, at, &actions)? {
+            waiting_switch_in::no_request(battle)?;
             return Ok(());
         }
         // Counter's or Mirror Coat's own action after Encore comes first (order 5), then
@@ -296,7 +311,12 @@ pub(crate) fn play_moves(
         // own (order 99), then Focus Punch's (order 107). Neither return above can come
         // after Encore's action, which flags no one to switch out and makes no one faint,
         // so no action is lost (`Battle::charges_to_come`). A move moved up goes before
-        // them all: the checks wait until it has gone (`event_actions.rs`).
+        // them all: the checks wait until it has gone (`event_actions.rs`). Encore's
+        // charges can't have one to wait for, in any battle. One moved up goes in the
+        // very next action, so it would have to be moved up in Encore's own action,
+        // and no action both moves one up and uses Encore: Round, After You and Instruct
+        // move one up each, and Encore, or Copycat or Magic Bounce using it, none. And
+        // Encore moved up by After You or Instruct is the only move moved up then.
         crate::moves::encore::run_charges(battle, Charges::BeforeTurn)?;
         if !moved_up_to_come(&actions) && event_actions::run_queued(battle)? {
             return Ok(());

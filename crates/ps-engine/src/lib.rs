@@ -226,6 +226,7 @@ mod type_chart;
 mod use_move;
 #[cfg(any(test, feature = "variant-examples"))]
 pub mod variant_examples;
+mod waiting_switch_in;
 mod weight;
 
 pub use ability_state::AbilityState;

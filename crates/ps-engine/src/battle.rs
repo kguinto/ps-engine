@@ -117,6 +117,11 @@ pub(crate) struct Battle<'a> {
     /// White Herb checks queued after moves before 2026.6.17, to run as actions of their
     /// own once the move's action is over (`event_actions.rs`).
     pub herb_checks: Vec<crate::event_actions::HerbCheck>,
+    /// Pokémon that came in partway through the turn whose effects of coming in wait
+    /// behind a move moved up, as Showdown's `runSwitch` action waits in its queue
+    /// (`waiting_switch_in.rs`). Not kept in saved state, since nothing can stop the turn
+    /// while they wait.
+    pub switch_ins_waiting: Vec<PokemonId>,
 }
 
 impl<'a> Battle<'a> {
@@ -158,6 +163,7 @@ impl<'a> Battle<'a> {
             revival_passed: None,
             nothing_queued: false,
             herb_checks: Vec::new(),
+            switch_ins_waiting: Vec::new(),
         }
     }
 

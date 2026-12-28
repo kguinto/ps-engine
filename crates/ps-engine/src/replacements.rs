@@ -10,7 +10,9 @@
 //! settled by `t<turn>:end:switch-order`, since the turn is still at its end. A switch
 //! partway through a turn is named after the move's user, `t<turn>:after-p1a:switch-order`,
 //! and once its effects have run the rest of the turn is played (`turn.rs`). Each
-//! Pokémon comes in, then their effects run together, as at the start of the battle.
+//! Pokémon comes in, then their effects run together, as at the start of the battle,
+//! except that a move moved up still to come, as by Round, goes before them
+//! (`waiting_switch_in.rs`).
 //! Showdown checks for waiting effects (`Update`) only after the last of them, before
 //! those effects: a moment, as after any action. If a side passed for a slot while a
 //! Pokémon with HP left another, it's asked again for that slot first, and the effects
@@ -36,7 +38,7 @@ use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::{
     Choices, Moment, MoveId, PokemonId, Position, StepError, both_revivals, emergency_exit,
     event_actions, next_turn, replacement_choice, revival, revival_choice, switch_in,
-    switch_request, turn,
+    switch_request, turn, waiting_switch_in,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -191,7 +193,8 @@ fn play_switches(
 }
 
 /// After the switch lines of those coming in, `entering`: White Herb's queued checks,
-/// their effects of coming in, then the rest of the turn, if any.
+/// their effects of coming in, then the rest of the turn, if any. Their effects wait
+/// instead behind a move moved up still to come.
 fn come_in(
     battle: &mut Battle<'_>,
     mut rest: Option<RestOfTurn>,
@@ -202,6 +205,12 @@ fn come_in(
     // queues behind them (`event_actions.rs`).
     if event_actions::run_kept(battle, rest.as_mut().map(|rest| &mut rest.queue))? {
         return Ok(Stop::Ended);
+    }
+    // A move moved up still to come goes before their effects, which wait for it
+    // (`waiting_switch_in.rs`).
+    if waiting_switch_in::defer(battle, rest.as_ref(), entering)? {
+        let rest = rest.expect("only the rest of a turn has a move moved up");
+        return Ok(Stop::Play(rest.queue));
     }
     let before: Vec<(PokemonId, u16)> = entering
         .iter()
