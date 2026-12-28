@@ -1,11 +1,14 @@
 //! Development commands, run as `cargo xtask <command>`.
 
+mod change_report;
 mod checker;
+mod code_hashes;
 mod coverage;
 mod explore;
 mod harness;
 mod parity;
 mod showdown;
+mod showdown_changes;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -22,7 +25,8 @@ usage: cargo xtask <command>
                                       built, and check that they play back the same
 
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
-                                      the random battles, and what scenarios test
+                                      the random battles, and what scenarios test, then
+                                      check Showdown's code as showdown-changes does
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity coverage                     update exercised.json: which effects' code the
                                       scenarios run on Showdown; verified.json, the same
@@ -36,6 +40,15 @@ usage: cargo xtask <command>
                                       .cache/parity/explore/report.md and report.json
   parity keep <number> <scenario>     save a battle `explore` played as a scenario, to
                                       cut down by hand
+  parity showdown-changes [<folder>]  check that the code of Showdown's that a battle can
+                                      reach is as parity/showdown-code.txt says it was
+                                      checked, in the newest patch's build or the one in
+                                      <folder> (with the newest patch's regulation),
+                                      and show what changed
+  parity showdown-changes --write [<effect>...]
+                                      write that file from the newest patch's build, for
+                                      every function or only those of the effects or
+                                      classes named, such as engine:battle
   parity pairs                        count which effects are asked about one event
                                       together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write
@@ -87,6 +100,9 @@ fn main() -> ExitCode {
         ["parity", "explore", args @ ..] => explore::explore(args),
         ["parity", "keep", number, name] => explore::keep(number, name),
         ["parity", "pairs"] => parity::pairs(),
+        ["parity", "showdown-changes", "--write", effects @ ..] => showdown_changes::write(effects),
+        ["parity", "showdown-changes"] => showdown_changes::check(None),
+        ["parity", "showdown-changes", folder] => showdown_changes::check(Some(folder)),
         ["parity", "check", args @ ..] => parity::check(args),
         ["parity", "fingerprint", args @ ..] => parity::fingerprint(args),
         ["parity", "view", args @ ..] => parity::view(args),

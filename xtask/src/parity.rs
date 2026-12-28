@@ -26,14 +26,14 @@ use std::path::{Path, PathBuf};
 use std::thread;
 
 use crate::checker::{self, Runs};
-use crate::{coverage, harness, repo, root, showdown};
+use crate::{coverage, harness, repo, root, showdown, showdown_changes};
 
 /// How many random battles there are. They're made from their numbers, so they don't
 /// have to be kept in the repo.
 pub(crate) const RANDOM_BATTLES: &str = "1000";
 
 /// Records the named scenarios, or every scenario and the random battles, and then
-/// measures what they all exercise.
+/// measures what they all exercise and checks that Showdown's code is as it was checked.
 pub fn record(names: &[&str]) -> Result<(), String> {
     let versions = showdown::versions_json()?;
     record_scenarios(&versions, &scenarios(names)?)?;
@@ -53,6 +53,16 @@ pub fn record(names: &[&str]) -> Result<(), String> {
         })?;
         repo().mark_random_battles_recorded()?;
         coverage::write()?;
+        // So that CI, which records everything, fails if the newest build's code isn't as
+        // parity/showdown-code.txt says it was checked.
+        showdown_changes::check(None).map_err(|e| {
+            format!(
+                "{e}\nThe recording itself succeeded: only parity/showdown-code.txt is out of \
+                 date. `cargo xtask parity showdown-changes` shows what changed, and \
+                 `cargo xtask parity showdown-changes --write` accepts it once the port is \
+                 checked again."
+            )
+        })?;
     } else {
         println!("to update exercised.json too, run `cargo xtask parity coverage`");
     }
