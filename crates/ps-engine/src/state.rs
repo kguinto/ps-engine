@@ -99,6 +99,13 @@ pub(crate) struct RestOfTurn {
     /// When it's asked alone, `cause` names Revival Blessing instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reviving: Option<Position>,
+    /// The position of a second Pokémon whose player passed on reviving anyone, on the
+    /// other side from `reviving`'s, when both players passed in one request and are
+    /// asked again together after the action of the Pokémon at `after`
+    /// (`both_revivals.rs`). When the foe's own Revival Blessing makes the request
+    /// instead, its user is at `after`, and this is empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviving_too: Option<Position>,
     /// Switches chosen in an earlier request of this switch that are still to come,
     /// already in order, each with the move that switched out the Pokémon leaving, if
     /// any. Their effects run with those of the Pokémon in `entering`. They wait while a
@@ -314,7 +321,8 @@ impl BattleState {
 
     /// The position whose Pokémon used Revival Blessing, while its player is choosing
     /// whom to revive, alone or together with switches the other side is asked for:
-    /// Showdown's slot condition for it, which lasts until then.
+    /// Showdown's slot condition for it, which lasts until then. When both sides are
+    /// asked, one of the two (`both_revivals.rs`).
     #[must_use]
     pub fn reviving(&self) -> Option<Position> {
         let rest = self.rest_of_turn.as_ref()?;

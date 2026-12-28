@@ -329,7 +329,7 @@ pub(crate) fn play_moves(
     end_of_turn::run(battle)?;
     // The end of the turn takes the mark off the slot of a Pokémon whose player passed on
     // Revival Blessing, so Showdown takes its `switchFlag` away after it, unasked.
-    battle.revival_passed = None;
+    battle.revival_passed.clear();
     if battle.state.ended() {
         return Ok(());
     }

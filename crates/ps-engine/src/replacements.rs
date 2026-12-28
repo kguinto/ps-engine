@@ -292,7 +292,7 @@ fn revive_after_switches(
             .position(|&slot| slot == at.slot)
             .expect("Revival Blessing's user is on the field");
         again[at.side.index()][slot] = true;
-        battle.revival_passed = battle.state.at(at);
+        battle.revival_passed = battle.state.at(at).into_iter().collect();
         battle.state.progress = Progress::Switch(again);
         battle.state.rest_of_turn = Some(RestOfTurn {
             entering,

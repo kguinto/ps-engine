@@ -4,17 +4,19 @@
 //!
 //! Each player answers as when asked alone (`revival_choice.rs`). Showdown's
 //! `commitChoices` sorts the `revivalblessing` actions chosen by their users' Speed, so
-//! the faster revives first, and a tie is settled by
-//! `t<turn>:after-p2a:revival-order`, named after the foe whose move made the request.
-//! After each revival Showdown resolves faints, checks for a win and for waiting effects
-//! (`Update`), and then for a switch request: a player who passed is still marked, and
-//! is asked again alone, as after any action. A Pokémon revived where it fainted
-//! switches back in once the revivals are over, before the moves left, or after the end
-//! of the turn (`revival.rs`).
+//! the faster revives first, and a tie is settled by `t<turn>:after-p2a:revival-order`,
+//! named after the Pokémon whose action made the request, here the foe whose move it
+//! was. After each revival Showdown resolves faints, checks for a win and for waiting
+//! effects (`Update`), and then for a switch request: a player who passed is still
+//! marked, and is asked again alone, as after any action. A Pokémon revived where it
+//! fainted switches back in once the revivals are over, before the moves left, or after
+//! the end of the turn (`revival.rs`).
+//!
+//! If both pass, no action runs, and both users stay marked (`Battle::revival_passed`),
+//! so both are asked again in one request after the next action, while their slots keep
+//! the mark (`RestOfTurn::reviving_too`), and answer it the same way.
 //!
 //! Not supported, each an `Unported` error:
-//! - both players passing, which leaves two users marked, while `Battle::revival_passed`
-//!   holds one;
 //! - both reviving a Pokémon that fainted in its slot this turn, which leaves two waiting
 //!   to switch back in, while `Battle::inactive_in_slot` holds one;
 //! - one reviving a Pokémon where it fainted while the other passes, so that the player
@@ -32,17 +34,20 @@ use crate::{
     turn,
 };
 
-/// Whether the turn waits for both sides to choose whom to revive: the foe's Revival
-/// Blessing made the request (`RestOfTurn::cause`), and a player who passed is asked
-/// again in it (`RestOfTurn::reviving`).
+/// Whether the turn waits for both sides to choose whom to revive: a player who passed
+/// is asked again (`RestOfTurn::reviving`), and either the foe's Revival Blessing made
+/// the request (`RestOfTurn::cause`), or the foe passed too
+/// (`RestOfTurn::reviving_too`).
 pub(crate) fn waiting(battle: &Battle<'_>) -> bool {
     battle.state.rest_of_turn.as_ref().is_some_and(|rest| {
-        rest.reviving.is_some() && rest.cause == SwitchCause::Move(revival_blessing())
+        rest.reviving.is_some()
+            && (rest.reviving_too.is_some() || rest.cause == SwitchCause::Move(revival_blessing()))
     })
 }
 
 /// Reads both players' revivals, plays them in order, then asks again a player who
-/// passed, or plays the rest of the turn.
+/// passed, or plays the rest of the turn. If both pass, the rest of the turn goes on,
+/// with both asked again after the next action.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
     let rest = battle
         .state
@@ -51,7 +56,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         .expect("the turn is waiting for both revivals");
     let users = [
         rest.reviving.expect("a player who passed is asked again"),
-        rest.after,
+        rest.reviving_too.unwrap_or(rest.after),
     ];
     let mut chosen = Vec::new();
     for at in users {
@@ -70,11 +75,6 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         .map(|&(_, id)| id)
         .filter(|&id| battle.state.position(id).is_some())
         .collect();
-    if revived.is_empty() {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "both players passing on Revival Blessing at once",
-        )));
-    }
     if in_slot.len() > 1 {
         return Err(StepError::Unported(Cow::Borrowed(
             "two Pokémon revived with Revival Blessing at once where they fainted",
@@ -90,7 +90,13 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     battle.moment = Moment::After(rest.after);
     let revived = order(battle, revived)?;
     battle.add(LineKind::Spacer, Vec::new());
-    battle.revival_passed = None;
+    if revived.is_empty() {
+        // Showdown's `pass` is no action, so both users keep their `switchFlag`, and
+        // nothing sorts the queue before the next action (`revival.rs`).
+        battle.revival_passed = users.iter().filter_map(|&at| battle.state.at(at)).collect();
+        return turn::play_moves(battle, rest.queue.moves, false);
+    }
+    battle.revival_passed.clear();
     let returning = in_slot.first().copied();
     for &(at, id) in &revived {
         revival::revive(battle, at, id);
@@ -105,7 +111,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     }
     if let Some(at) = passed {
         let (last, _) = *revived.last().expect("someone revived");
-        battle.revival_passed = battle.state.at(at);
+        battle.revival_passed = battle.state.at(at).into_iter().collect();
         if switch_request::ask(battle, None, Ending::Move(last), Some(rest.queue.clone()))? {
             return Ok(());
         }
