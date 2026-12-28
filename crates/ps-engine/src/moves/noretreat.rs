@@ -32,7 +32,7 @@ const ID: &str = "noretreat";
 
 /// The first patch whose Showdown has Champions' No Retreat, whose condition starts
 /// `trapped` rather than trapping its holder itself.
-const STARTS_TRAPPED_FROM: PatchId = PatchId {
+pub(crate) const STARTS_TRAPPED_FROM: PatchId = PatchId {
     year: 2026,
     month: 9,
     day: 9,
