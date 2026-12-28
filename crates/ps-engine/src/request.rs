@@ -172,6 +172,8 @@ pub struct PokemonInfo {
     pub item: Option<ItemId>,
     /// It's inside its partner's mouth, through Commander.
     pub commanding: bool,
-    /// Its slot is choosing who to bring back with Revival Blessing.
+    /// It used Revival Blessing this turn and hasn't revived anyone yet: its slot keeps
+    /// the move's mark, as Showdown's `reviving` shows, whether or not this request asks
+    /// it whom to bring back.
     pub reviving: bool,
 }

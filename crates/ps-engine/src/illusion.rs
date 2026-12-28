@@ -13,16 +13,15 @@
 //! it's shiny, with its own level and HP. That's [`Battle::pokemon_ref`]'s
 //! `looks_like`. Its player's request still shows it as itself, as Showdown's does.
 //! The disguise is kept in the ability's state (`AbilityState::illusion`), since it lasts
-//! no longer: leaving the field, fainting or a change of ability ends both. Before
-//! patch 2026.12.2, Showdown's `clearVolatile` left the disguise in place as its holder
-//! left the field, and `onBeforeSwitchIn` dropped it as the holder came back in, so a
-//! line naming the holder while it's off the field, as Heal Bell's `-curestatus` does,
-//! names the one it looked like: on those patches the disguise is kept through leaving
-//! the field ([`Battle::leave_field`]). A holder
-//! that is disguised, or one disguised as the target, makes Transform fail
-//! (`transform.rs`). Elsewhere what the foe is shown counts for what it's told: a foe's
-//! trap is warned of by the species it looks like (`trap_warning.rs`), its real types
-//! are shown as the turn starts if the one it looks like was shown others
+//! no longer: leaving the field, fainting or a change of ability ends both. Before patch
+//! 2026.12.2, Showdown's `clearVolatile` left the disguise in place as its holder left the
+//! field, and `onBeforeSwitchIn` dropped it as the holder came back in, so a line naming
+//! the holder while it's off the field, as Heal Bell's `-curestatus` does, names the one it
+//! looked like: on those patches the disguise is kept through leaving the field
+//! ([`Battle::leave_field`]). A holder that is disguised, or one disguised as the target,
+//! makes Transform fail (`transform.rs`). Elsewhere what the foe is shown counts for what
+//! it's told: a foe's trap is warned of by the species it looks like (`trap_warning.rs`),
+//! its real types are shown as the turn starts if the one it looks like was shown others
 //! (`set_type.rs`), and Prankster's hint is given whatever its types (`hit_immunity.rs`).
 //!
 //! Showdown skips the Pokémon it would look like if the holder has Terastallized and
