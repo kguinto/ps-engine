@@ -824,12 +824,21 @@ fn aimed(target: Option<Position>) -> SlotChoice {
     }
 }
 
+/// The `event-order` rolls a step made, in order.
+fn event_orders(output: &StepOutput) -> Vec<&ps_engine::RollRecord> {
+    output
+        .rolls
+        .iter()
+        .filter(|record| record.id.question == Question::EventOrder)
+        .collect()
+}
+
 #[test]
-fn white_herb_checks_of_holders_tied_as_the_queue_is_sorted_are_unported() {
+fn white_herb_checks_of_holders_tied_as_the_queue_is_sorted_take_a_named_order() {
     // Lopunny's After You moves Red's Snorlax up, and both Snorlax hold White Herb, so
     // both queue a check after it. Showdown sorts its whole queue before the move moved
-    // up, the checks with it, and puts the two tied in Speed in a random order that the
-    // harness doesn't name.
+    // up, the checks with it, and shuffles the two tied in Speed: `event-order`, named
+    // after After You's action.
     let state = started_on_2026_4_11(
         vec![
             set("lopunny", None, &["afteryou"]),
@@ -847,16 +856,107 @@ fn white_herb_checks_of_holders_tied_as_the_queue_is_sorted_are_unported() {
         ])),
         p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
     };
-    let error = step(&state, &choices, Rolls::likeliest())
-        .unwrap_err()
-        .error;
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let orders = event_orders(&output);
+    assert_eq!(orders.len(), 1);
+    let record = orders[0];
+    let name: RollId = format!("t{}:after-p1a:event-order", state.turn())
+        .parse()
+        .unwrap();
+    assert_eq!(record.id, name);
+    assert_eq!(record.options.len(), 2);
     assert_eq!(
-        error,
-        StepError::Unported(
-            "White Herb's queued checks of two holders tied in Speed as the queue is sorted, before 2026.6.17"
-                .into()
-        )
+        record.options[0].odds,
+        Odds {
+            numerator: 1,
+            denominator: 2
+        }
     );
+    // By default in the order of their positions.
+    assert_eq!(
+        record.default,
+        RollValue::Order(vec![Position::P1B, Position::P2A])
+    );
+
+    let chosen = BTreeMap::from([(name, RollValue::Order(vec![Position::P2A, Position::P1B]))]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let output = step(&state, &choices, rolls).unwrap();
+    let record = event_orders(&output)[0];
+    assert!(record.chosen);
+    assert_eq!(
+        record.value,
+        RollValue::Order(vec![Position::P2A, Position::P1B])
+    );
+}
+
+#[test]
+fn white_herb_checks_sorted_again_after_a_chained_move_up_name_each_holder_twice() {
+    // Lopunny's After You moves Pelipper's Round up, and that Round moves Blue's Snorlax's
+    // up in turn. Both Snorlax hold White Herb, so each queues a check after After You and
+    // another after Pelipper's Round, and none run until both Rounds have gone. The queue
+    // is sorted before each Round, each time counting its own `event-order`: the second
+    // time, the order names each holder twice, and each of the six sequences of
+    // Showdown's shuffle of the four checks is as likely.
+    let state = started_on_2026_4_11(
+        vec![
+            set("lopunny", None, &["afteryou"]),
+            set("snorlax", Some("whiteherb"), &["amnesia"]),
+        ],
+        vec![
+            set("pelipper", None, &["round"]),
+            set("snorlax", Some("whiteherb"), &["round"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P2A)),
+            aimed(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P1A)),
+            aimed(Some(Position::P1A)),
+        ])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let orders = event_orders(&output);
+    let turn = state.turn();
+    let names: Vec<String> = orders.iter().map(|record| record.id.to_string()).collect();
+    assert_eq!(
+        names,
+        [
+            format!("t{turn}:after-p1a:event-order"),
+            format!("t{turn}:after-p2a:event-order"),
+        ]
+    );
+    let second = orders[1];
+    assert_eq!(
+        second.default,
+        RollValue::Order(vec![
+            Position::P1B,
+            Position::P1B,
+            Position::P2B,
+            Position::P2B
+        ])
+    );
+    assert_eq!(second.options.len(), 6);
+    assert!(second.options.iter().all(|option| option.odds
+        == Odds {
+            numerator: 1,
+            denominator: 6
+        }));
+
+    // A chosen sequence is followed place by place.
+    let sequence = vec![Position::P2B, Position::P1B, Position::P2B, Position::P1B];
+    let chosen = BTreeMap::from([(second.id, RollValue::Order(sequence.clone()))]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let output = step(&state, &choices, rolls).unwrap();
+    assert_eq!(event_orders(&output)[1].value, RollValue::Order(sequence));
 }
 
 #[test]

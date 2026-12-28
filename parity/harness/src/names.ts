@@ -43,7 +43,9 @@
 // nothing, as the queue is sorted again before the next move. White Herb's event actions
 // before 2026.6.17 aren't, so where one goes among another holder's is named after the
 // action's moment, counting each one queued: "t3:after-p1a#2:event-place", as how many of
-// those tied go ahead of it.
+// those tied go ahead of it. When the queue is sorted with them, before a move moved up to
+// go next, their tie is named as the moves' is, as an order of positions:
+// "t3:after-p1a:event-order".
 //
 // An order of handlers leaves out those with no position, such as a terrain's or the
 // weather's, as the engine does: the field has no Speed, so its handlers never tie with a
@@ -98,6 +100,9 @@ const ACTION_ORDERS: Record<number, string> = {
   3: 'switch-order',
   5: 'before-turn-order',
   6: 'revival-order',
+  // Only White Herb's event actions before 2026.6.17, sorted with the moves when one
+  // moved up is next.
+  99: 'event-order',
   103: 'switch-order',
   104: 'mega-order',
   107: 'charge-order',

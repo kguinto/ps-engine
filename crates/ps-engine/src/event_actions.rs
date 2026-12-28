@@ -46,24 +46,29 @@
 //! next move is one, so Showdown sorts its whole queue at the end of the action, the
 //! checks with it, by their holders' Speed then, and the moves are sorted at that moment
 //! as usual. The move moved up then goes, its own checks are placed among those waiting,
-//! by its holder's Speed, and they all run once its action is over. Counter's action goes
-//! before the checks, and since it isn't a move the queue isn't sorted after it
-//! (`turn.rs`).
+//! by its holder's Speed, and they all run once its action is over, unless it moved up
+//! another move in turn, which then goes first, so each holder may have two checks at
+//! the next sort. Checks tied in Speed at a sort are shuffled by Showdown: the roll
+//! `t1:after-p1a:event-order`, counted at every sort with a check in it, puts them in
+//! order where two holders tie, as an order of positions that names a holder once for
+//! each check, and by default keeps them in the order of their positions. Counter's
+//! action goes before the checks, and since it isn't a move the queue isn't sorted
+//! after it (`turn.rs`).
 //!
 //! The actions still to come are kept in saved state when a switch request stops the
-//! turn (`TurnQueue`). Not ported, each stopping with an error naming it: two holders'
-//! checks tied in Speed as the queue is sorted with them, a random order the harness
-//! doesn't name; checks waiting through a switch request with a move moved up to go
-//! next, which would go before them and the effects of those coming in; and a switch
-//! request for Revival Blessing with checks waiting, which no Champions battle can reach
-//! before 2026.6.17, since no Pokémon in regulation M-A has the move (`self_switch.rs`).
+//! turn (`TurnQueue`). Not ported, each stopping with an error naming it: checks waiting
+//! through a switch request with a move moved up to go next, which would go before them
+//! and the effects of those coming in; and a switch request for Revival Blessing with
+//! checks waiting, which no Champions battle can reach before 2026.6.17, since no
+//! Pokémon in regulation M-A has the move (`self_switch.rs`).
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::effects::white_herb_queued_check;
+use crate::speed_sort::{Precedence, Ranked};
 use crate::state::TurnQueue;
-use crate::{Moment, PokemonId, Question, RollId, RollValue, StepError, speed};
+use crate::{Effect, ItemId, Moment, PokemonId, Question, RollId, RollValue, StepError, speed};
 
 /// A queued White Herb check: its holder, and the holder's Speed for ordering when it
 /// was queued, which places the actions queued after it.
@@ -146,27 +151,56 @@ pub(crate) fn run_queued(battle: &mut Battle<'_>) -> Result<bool, StepError> {
 /// Showdown records each one's Speed again first, which places the checks the move moved
 /// up queues. Checks of holders no longer on the field were taken away as they left.
 ///
-/// # Errors
-///
-/// Two holders' checks tied in Speed, which Showdown puts in a random order that the
-/// harness doesn't name: `Unported`.
+/// The roll `event-order` is counted at the moment whenever a check is left to sort,
+/// tied or not, as the harness counts it at every sort with an event action in the queue.
+/// Checks tied in Speed are shuffled by Showdown: where two holders' checks tie, the roll
+/// settles every tied group, as an order of positions that names a holder once for each
+/// of its checks, after a move moved up moved another up and each holder queued two.
+/// Ties among one holder's own checks change nothing and roll nothing.
 pub(crate) fn sort_queued(battle: &mut Battle<'_>) -> Result<(), StepError> {
     let mut checks = std::mem::take(&mut battle.herb_checks);
     checks.retain(|queued| battle.state.position(queued.holder).is_some());
+    if checks.is_empty() {
+        return Ok(());
+    }
+    let name = battle.count_moment(Question::EventOrder);
     for queued in &mut checks {
         queued.speed = speed::action_speed(battle, queued.holder)?;
     }
     // Ties among one holder's own checks change nothing, so a stable sort will do.
     checks.sort_by_key(|queued| std::cmp::Reverse(queued.speed));
-    let tied = checks
-        .windows(2)
-        .any(|pair| pair[0].speed == pair[1].speed && pair[0].holder != pair[1].holder);
-    battle.herb_checks = checks;
+    let tied = checks.iter().enumerate().any(|(i, queued)| {
+        checks[..i]
+            .iter()
+            .any(|other| other.speed == queued.speed && other.holder != queued.holder)
+    });
     if tied {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "White Herb's queued checks of two holders tied in Speed as the queue is sorted, before 2026.6.17",
-        )));
+        let herb = ItemId::new("whiteherb").map(Effect::Item);
+        let items = checks
+            .iter()
+            .map(|queued| {
+                let at = battle
+                    .state
+                    .position(queued.holder)
+                    .expect("checks are kept only for holders on the field");
+                let ranked = Ranked::new(Precedence::speed(queued.speed).order(99), at);
+                herb.map_or(ranked, |herb| ranked.of(herb))
+            })
+            .collect();
+        let order = battle.speed_sort(items, name)?;
+        let mut left = checks;
+        checks = order
+            .into_iter()
+            .map(|at| {
+                let next = left
+                    .iter()
+                    .position(|queued| battle.state.position(queued.holder) == Some(at))
+                    .expect("an order of the same positions");
+                left.remove(next)
+            })
+            .collect();
     }
+    battle.herb_checks = checks;
     Ok(())
 }
 
