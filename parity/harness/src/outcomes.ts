@@ -43,10 +43,10 @@
 // Nothing in Showdown is changed: only one battle's methods are wrapped.
 
 import type { Traced } from './calculation.ts';
-import { wrap } from './calculation.ts';
 import { watchEffects } from './effect-calls.ts';
 import { HANDLER_ROLLS } from './handler-rolls.ts';
 import type { At } from './handler-rolls.ts';
+import { wrapMethod } from './method-wrap.ts';
 import type { Names } from './names.ts';
 import type { Battle, Pokemon } from './showdown.ts';
 
@@ -293,7 +293,7 @@ export function watchOutcomes(
   };
 
   const { prng } = battle;
-  wrap(prng, 'random', (random, args) => {
+  wrapMethod(prng, 'random', (random, args) => {
     const call = calls.at(-1);
     const result = random(...args);
 
@@ -310,7 +310,7 @@ export function watchOutcomes(
   const KINDS = { randomChance: 'chance', random: 'random', sample: 'sample' } as const;
 
   for (const [method, kind] of Object.entries(KINDS)) {
-    wrap(battle, method, (run, args) => {
+    wrapMethod(battle, method, (run, args) => {
       const call: Call = { kind, args, drawn: null };
       calls.push(call);
       let result;
@@ -334,7 +334,7 @@ export function watchOutcomes(
     asking({ effect: ENGINE, ask, where }, run);
 
   const engineMethod = (owner: object, method: string, ask: Asker['ask']) => {
-    wrap(owner, method, (run, args) => engine(method, ask)(() => run(...args)));
+    wrapMethod(owner, method, (run, args) => engine(method, ask)(() => run(...args)));
   };
 
   const { actions } = battle;
@@ -370,7 +370,7 @@ export function watchOutcomes(
   const withoutChance = ({ chance: _chance, ...rest }: Secondary) => JSON.stringify(rest);
   /** A target's side effects, each with whether it's one of the move's own. */
   let secondaries: { secondary: Secondary; ofMove: boolean }[] | null = null;
-  wrap(battle, 'runEvent', (run, args) => {
+  wrapMethod(battle, 'runEvent', (run, args) => {
     const result = run(...args);
 
     if (args[0] === 'ModifySecondaries' && askers.at(-1)?.where === 'secondaries') {
@@ -390,7 +390,7 @@ export function watchOutcomes(
 
     return result;
   });
-  wrap(actions, 'secondaries', (run, args) => {
+  wrapMethod(actions, 'secondaries', (run, args) => {
     const before = secondaries;
     secondaries = null;
 
@@ -416,7 +416,7 @@ export function watchOutcomes(
   });
 
   // Stat changes to the user, such as Close Combat's, which roll even when they always happen.
-  wrap(actions, 'selfDrops', (run, args) => {
+  wrapMethod(actions, 'selfDrops', (run, args) => {
     const { self = {} } = args[3] as {
       self?: { chance?: number; boosts?: Record<string, number> };
     };

@@ -2,9 +2,9 @@
 //
 // Each name is written with the turn in front, "t3:...", as the engine is given it. Within a
 // step the first answer under a name is kept; another under the same name, or a tie with no
-// value the engine could be told, goes on the list of unnamed ties, marked "again" if it had
-// a name (repeated-names.ts reads that mark). The recorder takes both lists at the end of
-// each step.
+// value the engine could be told, such as one at a moment without a name, goes on the list
+// of unnamed ties, by event, marked "again" if it had a name (repeated-names.ts reads that
+// mark). The recorder takes both lists at the end of each step.
 //
 // It also says where the number being drawn comes from, a roll, a tie or a target, which
 // decides what the engine is told about it (outcomes.ts and the recorder read it).

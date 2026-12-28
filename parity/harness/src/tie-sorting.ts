@@ -11,7 +11,7 @@
 // Only the first sort after `sortingWith` is handled by what it was given. The numbers a
 // shuffle draws are ties, not rolls, so they're marked as coming from one.
 
-import { wrap } from './method-wrap.ts';
+import { wrapCall } from './method-wrap.ts';
 import type { Moments } from './moments.ts';
 import type { NamedRolls } from './named-rolls.ts';
 import type { Battle, Effect, Pokemon } from './showdown.ts';
@@ -70,11 +70,11 @@ export class TieSorting {
   /** Wraps Showdown's shuffle and `speedSort`. */
   watch() {
     const { prng } = this.#battle;
-    wrap(prng, 'shuffle', (shuffle, items: never, start: number = 0, end?: number) => {
+    wrapCall(prng, 'shuffle', (shuffle, items: never, start: number = 0, end?: number) => {
       this.#shuffled.push([start, end ?? (items as unknown[]).length]);
       return this.#rolls.from('tie', shuffle);
     });
-    wrap(this.#battle, 'speedSort', (sort, list: never) => {
+    wrapCall(this.#battle, 'speedSort', (sort, list: never) => {
       const sorting = this.#sorting ?? this.#effectSorting(this.#battle.effect);
       this.#sorting = null;
       sorting.prepare?.(list);

@@ -19,6 +19,7 @@ import { showdownStack } from './call-stack.ts';
 import { watchDamage } from './damage.ts';
 import { watchEffects } from './effect-calls.ts';
 import type { EffectCall } from './effect-calls.ts';
+import { wrapMethod } from './method-wrap.ts';
 import type { Names } from './names.ts';
 import { replay } from './playback.ts';
 import { battleLineFlags, possibleResults } from './recorder.ts';
@@ -33,7 +34,7 @@ import type {
 } from './scenario.ts';
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
 import { watchSpeed } from './speed.ts';
-import { in4096, wrap } from './calculation.ts';
+import { in4096 } from './calculation.ts';
 import type { Traced, Tracing } from './calculation.ts';
 
 const isPokemon = (x: unknown): x is Pokemon =>
@@ -186,7 +187,7 @@ class Tracer {
 
   #watchNumbers() {
     const battle = this.#battle;
-    wrap(battle.prng, 'random', (random, [from, to]) => {
+    wrapMethod(battle.prng, 'random', (random, [from, to]) => {
       this.#poll();
       const { source } = this.#names;
       const result = random(from, to) as number;
@@ -204,7 +205,7 @@ class Tracer {
       this.#push({ kind: 'draw', at: 0, source, possible, result, roll, stack });
       return result;
     });
-    wrap(battle, 'add', (add, args) => {
+    wrapMethod(battle, 'add', (add, args) => {
       this.#poll();
       return add(...args);
     });
@@ -281,7 +282,7 @@ class Tracer {
 
   #watchOrder() {
     const battle = this.#battle;
-    wrap(battle.queue, 'sort', (sort, args) => {
+    wrapMethod(battle.queue, 'sort', (sort, args) => {
       const result = sort(...args);
       const actions = battle.queue.list
         .filter(a => a.choice === 'move' && a.pokemon)

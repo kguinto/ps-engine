@@ -18,7 +18,7 @@
 // (`runMove`, `useMove`) call from their own wrappers. It tells a pick from no pick by
 // whether a number was drawn during it, which the recorder reports through `drew`.
 
-import { wrap } from './method-wrap.ts';
+import { wrapCall } from './method-wrap.ts';
 import type { Moments, Use } from './moments.ts';
 import { useName } from './moments.ts';
 import type { NamedRolls } from './named-rolls.ts';
@@ -87,7 +87,7 @@ export class RandomTargets {
   /** Wraps `getRandomTarget` and `sample`. */
   watch() {
     const battle = this.#battle;
-    wrap(battle, 'getRandomTarget', (run, _user: never, move: string | ActiveMove) => {
+    wrapCall(battle, 'getRandomTarget', (run, _user: never, move: string | ActiveMove) => {
       // Champions' Curse picks a foe from inside its own code by the move's name, as
       // `getRandomTarget(source, 'Curse')`, which is named as the move's random target.
       const { id, target: kind } = battle.dex.moves.get(move);
@@ -128,7 +128,7 @@ export class RandomTargets {
     // a foe's slot at random as it starts charging (`twoturnmove`'s `onStart`). It's
     // named as the move's random target, which it can't have picked too: that needs a
     // foe that hasn't fainted.
-    wrap(battle, 'sample', run => {
+    wrapCall(battle, 'sample', run => {
       const { use } = this.#moments;
 
       if (battle.effect.id !== 'twoturnmove' || !use) {
