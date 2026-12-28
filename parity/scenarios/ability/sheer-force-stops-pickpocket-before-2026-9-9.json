@@ -1,0 +1,72 @@
+{
+  "about": "Before patch 2026.9.9, an attack whose side effects Sheer Force took away doesn't set off its targets' effects once it's done, so Pickpocket takes nothing",
+  "expect": [
+    "|-damage|p2a: Weavile|88/100\n|\n|upkeep"
+  ],
+  "regulation": "M-B",
+  "game_type": "singles",
+  "patch": "2026.6.17",
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "feraligatr",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sheerforce",
+          "item": "mysticwater",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "crunch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "weavile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "pickpocket",
+          "item": null,
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    }
+  ]
+}

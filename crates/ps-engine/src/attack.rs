@@ -11,10 +11,10 @@
 //! move says which positions it hit. Once waiting effects have been checked, the
 //! effects of the targets the last hit reached act, as freeze thaws after Scald
 //! (Showdown's `AfterMoveSecondary`, `after_move_secondary.rs`), even when Sheer Force
-//! took the move's side effects away, as in Champions, then the `EmergencyExit` event
-//! runs for each target (`emergency_exit.rs`). An attack that reached none of
-//! its targets, or whose first hit affected none of them, fails, which costs Steel
-//! Beam's user half its HP and makes a move such as High Jump Kick crash
+//! took the move's side effects away, as in Champions from 2026.9.9, then the
+//! `EmergencyExit` event runs for each target (`emergency_exit.rs`). An attack that
+//! reached none of its targets, or whose first hit affected none of them, fails, which
+//! costs Steel Beam's user half its HP and makes a move such as High Jump Kick crash
 //! (`moves/highjumpkick.rs`). A move with nobody to aim at never gets here
 //! (`use_move.rs`). Then a move such as Scale Shot changes its user's stats. Last, the
 //! user's effects that act once it has attacked do, such as Life Orb (Showdown's
@@ -204,9 +204,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
             battle.add(LineKind::Ohko, Vec::new());
         }
         battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
-        after_move_secondary::run(battle, attack, &reached, total)?;
-        let exits = emergency_exit::hits_damage(attack, hit_any, smart_last, total, &last);
-        emergency_exit::after_hits(battle, &exits)?;
+        // Before 2026.9.9, Sheer Force stops both (`after_move_secondary.rs`).
+        if !after_move_secondary::suppressed(battle, attack) {
+            after_move_secondary::run(battle, attack, &reached, total)?;
+            let exits = emergency_exit::hits_damage(attack, hit_any, smart_last, total, &last);
+            emergency_exit::after_hits(battle, &exits)?;
+        }
     }
     if attack.spread {
         mark_spread(battle, &attack.targets)?;

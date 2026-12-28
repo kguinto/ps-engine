@@ -13,7 +13,9 @@
 //! is in the slot, even if that Pokémon has fainted. Once its turn has come, it's taken
 //! away and the attack lands, as Showdown's `onEnd`: on nobody, with a hint, if whoever
 //! is in the slot has fainted or is the attack's own user, who may have come back there.
-//! Otherwise it writes `-end`, then hits as Showdown's `trySpreadMoveHit` does, with a
+//! Otherwise it writes `-end`, and in the Showdown each patch before 2026.9.9 is checked
+//! against, takes away the target's Protect and Endure, so Endure can't save it. Then it
+//! hits as Showdown's `trySpreadMoveHit` does, with a
 //! move made from the data Future Sight saved, which has no code and doesn't ignore types.
 //! It goes through the steps of a hit (`hit_steps.rs`), so it rolls for accuracy, a
 //! critical hit and damage then, with its user's stats and stat stages as they are now:
@@ -47,8 +49,16 @@ use crate::hit_steps;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{
-    Arg, Effect, Handler, LineKind, Moment, MoveId, PokemonId, Position, Question, RollId,
+    Arg, Effect, Handler, LineKind, Moment, MoveId, PatchId, PokemonId, Position, Question, RollId,
     StepError,
+};
+
+/// The first patch whose Showdown leaves the target's Protect and Endure alone as the
+/// attack lands.
+const GUARDS_KEPT_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
 };
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
@@ -156,6 +166,18 @@ fn residual(battle: &mut Battle<'_>, slot: Position) -> Result<(), StepError> {
     land(battle, slot, state)
 }
 
+/// Says the attack has come for `target`, with `-end`, and takes away its Protect and
+/// Endure, saying nothing, as the Showdown each patch before [`GUARDS_KEPT_FROM`] is
+/// checked against does, so Endure doesn't keep it from fainting.
+fn arrive(battle: &mut Battle<'_>, target: PokemonId) {
+    let args = vec![battle.pokemon_arg(target), Arg::Effect(Effect::Move(id()))];
+    battle.add(LineKind::VolatileEnd, args);
+    if battle.state.patch() < GUARDS_KEPT_FROM {
+        battle.remove_condition(At::Volatile(target, "protect"));
+        battle.remove_condition(At::Volatile(target, "endure"));
+    }
+}
+
 /// Its `onEnd`: the attack lands on whoever is in the slot.
 fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<(), StepError> {
     battle.trace_handler(condition_effect(), Bearer::Slot(slot), Handler::End);
@@ -174,8 +196,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         battle.add(LineKind::Hint, vec![Arg::Text(text.into())]);
         return Ok(());
     }
-    let args = vec![battle.pokemon_arg(target), Arg::Effect(Effect::Move(id()))];
-    battle.add(LineKind::VolatileEnd, args);
+    arrive(battle, target);
     let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
     let has = |ability: &str| source_active && battle.ability_works(source, ability);
     // Unreachable in Champions: no species in ps-data has Normalize, for any patch, so no
