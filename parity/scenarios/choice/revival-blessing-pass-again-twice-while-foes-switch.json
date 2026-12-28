@@ -1,0 +1,203 @@
+{
+  "about": "After passing on Revival Blessing, its side is asked again together with a foe's two switches, after its partner's Discharge hits a foe holding an Eject Button and another with Emergency Exit. It passes again after each of the two switches, then revives before the newcomers' effects",
+  "subjects": [
+    "move:revivalblessing"
+  ],
+  "expect": [],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "revivalblessing",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ampharos",
+          "gender": "M",
+          "shiny": false,
+          "ability": "static",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "discharge",
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": "ejectbutton",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golisopod",
+          "gender": "M",
+          "shiny": false,
+          "ability": "emergencyexit",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "technician",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "roughskin",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance",
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 1234"
+    },
+    {
+      "p1": "move 2, move 1 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "switch 3"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass",
+      "p2": "switch 3, switch 4"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "switch 3"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 2, move 2"
+    }
+  ]
+}

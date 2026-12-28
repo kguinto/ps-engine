@@ -310,6 +310,9 @@ questions! {
     BeforeTurnOrder = "before-turn-order",
     /// Who switches first?
     SwitchOrder = "switch-order",
+    /// Who revives first, when both sides choose whom to revive with Revival Blessing
+    /// at once?
+    RevivalOrder = "revival-order",
     /// Who Mega Evolves first?
     MegaOrder = "mega-order",
     /// Who shows their charge-up message first?

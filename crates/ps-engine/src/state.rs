@@ -98,6 +98,21 @@ pub(crate) struct RestOfTurn {
     /// When it's asked alone, `cause` names Revival Blessing instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reviving: Option<Position>,
+    /// Switches chosen in an earlier request of this switch that are still to come,
+    /// already in order, each with the move that switched out the Pokémon leaving, if
+    /// any. Their effects run with those of the Pokémon in `entering`. They wait while a
+    /// player who passed on Revival Blessing again is asked again whom to revive after
+    /// the first switch of that request, as Showdown checks for a switch request after
+    /// each `instaswitch` action (`revival.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub switching: Vec<(SwitchAction, Option<MoveId>)>,
+    /// A revival chosen in an earlier request of this switch, still to come: the
+    /// position of the Revival Blessing user, and the Pokémon it revives. Its side's foe
+    /// passed for a slot while a Pokémon with HP left another, and is asked again for it
+    /// first, as Showdown's `runAction` finds that Pokémon still marked after the
+    /// switches, with the revival still in its queue (`replacements.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revived: Option<(Position, PokemonId)>,
 }
 
 /// The actions of a turn still to come, in the order they'll go.
