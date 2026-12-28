@@ -20,10 +20,11 @@
 //! last by start order, which Showdown uses only for `SwitchIn` and `RedirectTarget`
 //! and is 0 otherwise. Handlers still tied are put in order by the event's effect-order
 //! roll, as Showdown shuffles them, never kept in the order they were found. Then each
-//! runs in turn: an ability, item or status its holder has lost since, or whose holder
-//! has fainted, is passed over, each one that runs goes in the trace, and a handler can
-//! end the event early, as Showdown's does by returning a falsy value. Every handler can
-//! return an error, which stops the battle.
+//! runs in turn: a status its holder has lost since, an ability or item its holder
+//! ignores now, or one whose holder has fainted, is passed over, each one that runs goes
+//! in the trace, and a handler can end the event early, as Showdown's does by returning a
+//! falsy value. An ability or item its holder has lost since still runs, as in Showdown
+//! ([`effects::still_acts`]). Every handler can return an error, which stops the battle.
 //!
 //! An event in a hit names the roll for its ties after the hit, such as
 //! `t3:p1a:earthquake:p2b:power-order`, and the `Damage` event after the Pokémon about
@@ -152,8 +153,8 @@ pub(crate) struct Found<T> {
     /// Which of the effect's handlers it is, for the trace.
     pub handler: Handler,
     pub place: Place,
-    /// Whether it runs only if its holder still has the effect: for an ability, item or
-    /// status.
+    /// Whether it's passed over once its holder faints, loses its status, or ignores its
+    /// ability or item ([`effects::still_acts`]): for an ability, item or status.
     held: bool,
     pub hook: T,
 }
@@ -689,12 +690,13 @@ impl Battle<'_> {
         })
     }
 
-    /// Whether a handler's holder still has its ability, item or status, and hasn't
-    /// fainted.
+    /// Whether a handler of an ability, item or status still runs: its holder hasn't
+    /// fainted, still has the status, and doesn't ignore the ability or item now
+    /// ([`effects::still_acts`]).
     fn still_held<T>(&self, found: &Found<T>) -> bool {
         found
             .pokemon()
-            .is_some_and(|holder| effects::still_has(self, holder, found.effect))
+            .is_some_and(|holder| effects::still_acts(self, holder, found.effect, found.handler))
     }
 }
 
