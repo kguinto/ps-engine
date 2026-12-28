@@ -6,12 +6,12 @@
 //! Button, or by Emergency Exit (`emergency_exit.rs`). Marks of Pokémon no longer on the
 //! field, as one a Red Card dragged out (`drag.rs`), or out of HP, are dropped, and so are
 //! those of a side with no one to bring in, unless reviving. Each Pokémon leaving with HP
-//! gets Pursuit's chance, by sides then slots, which checks for waiting effects (`Update`)
-//! though Champions has no Pursuit (from patch 2026.9.9; before it, Showdown's chance
-//! had no check); Showdown skips it for Revival Blessing, whose user
-//! doesn't leave, and for Baton Pass and Shed Tail. Then one request asks every player
-//! with a slot to fill (`replacements.rs`), and the rest of the turn, if any, is kept in
-//! the state (`RestOfTurn`).
+//! gets Pursuit's chance, by sides then slots, though Champions has no Pursuit. From
+//! patch 2026.9.9, that chance checks for waiting effects (`Update`); before it,
+//! Showdown's chance had no check. Showdown skips the chance for Revival Blessing, whose
+//! user doesn't leave, and for Baton Pass and Shed Tail. Then one request asks every
+//! player with a slot to fill (`replacements.rs`), and the rest of the turn, if any, is
+//! kept in the state (`RestOfTurn`).
 //!
 //! Fainted Pokémon are marked before this only when nothing is left of the turn, at its
 //! end or after the replacements that end it (`faint.rs`). Champions' Emergency Exit,
