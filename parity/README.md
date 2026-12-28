@@ -27,6 +27,7 @@ by step.
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it, or the maintainer left it out for now |
+| `showdown-code.txt` | Each function of Showdown's that a Champions battle can reach, with a hash of its source and the commit it was last checked against. Written by `cargo xtask parity showdown-changes --write`: don't edit it by hand |
 
 The files that say how parity stands are made from these, so they aren't committed. They go
 in `.cache/parity/status/`, which Git ignores:
@@ -60,6 +61,40 @@ Showdown can move the one before it onto a mod of its own (such as
 `crates/ps-engine/src/regulation_mod.rs` to match the build, and set its
 `CHECKED_THROUGH` to the new patch. A test fails while ps-data has a patch newer
 than `CHECKED_THROUGH`, so moving the ps-data pin can't skip this.
+
+### When Showdown changes
+
+The engine is ported from one version of Showdown's code. When Showdown changes a function
+that a battle can reach, the port has to be checked again, so `showdown-code.txt` lists each
+one with a hash of its source and the commit it was last checked against:
+
+```sh
+cargo xtask parity showdown-changes              # against the newest patch's build
+cargo xtask parity showdown-changes <folder>     # against another build, such as Showdown's latest
+cargo xtask parity showdown-changes --write      # accept every change, once the port is checked
+cargo xtask parity showdown-changes --write ability:intimidate engine:battle  # or only these
+```
+
+The functions are those coverage measures (see [What the scenarios test](#what-the-scenarios-test)):
+every function of every effect, and every method of the battle engine and handler of the
+regulation's rules, using the newest patch's regulation even for a build in another folder.
+`harness/src/function-sources.ts` lists them with coverage's own code.
+Whatever `coverage-excluded.toml` leaves out as a whole, an effect or a function, isn't listed,
+unless it's `left-out`, which a battle can reach. A function's hash is of its source in the
+build, with every run of whitespace made one space.
+
+The check fails if any function's hash differs, or one is new or gone, and names each. When
+the build of the commit a changed function was checked against is still in `.cache/showdown/`,
+it writes both versions of each into `.cache/parity/showdown-changes/`, for
+`git diff --no-index`, and it links to GitHub's diff between the two commits. A line's commit
+only changes when `--write` accepts a new hash, so it says which version the port was last
+checked against. A change to how Showdown builds its JavaScript also changes hashes: check the
+port again and write the file.
+
+Only the newest patch's build is compared: older patches' commits are pinned, so their code
+can't change. Recording everything runs the check too, so CI fails if the newest build's code
+isn't as the file says. Comparing an older patch's build doesn't work yet, because the effects
+come from the pinned ps-data, which has some that an older build lacks (#67).
 
 ### Random numbers
 
