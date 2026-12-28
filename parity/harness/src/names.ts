@@ -87,6 +87,7 @@ export type Source = 'roll' | 'tie' | 'target';
 /** The order Showdown gives each kind of action, and the engine's name for a tie. */
 const ACTION_ORDERS: Record<number, string> = {
   3: 'switch-order',
+  5: 'before-turn-order',
   103: 'switch-order',
   104: 'mega-order',
   107: 'charge-order',
