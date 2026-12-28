@@ -40,8 +40,16 @@ use crate::effects::{self, Eating, Hooks};
 use crate::event_runner;
 use crate::trace::Bearer;
 use crate::{
-    Arg, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question, Stage,
-    StepError, Tag,
+    Arg, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PatchId, PokemonId, Question,
+    Stage, StepError, Tag,
+};
+
+/// The first patch whose Showdown names the move a gem strengthens in its `-enditem`
+/// line: `[move] Body Slam`. Normal Gem, Champions' only gem, isn't legal before M-C.
+const GEM_NAMES_MOVE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
 };
 
 /// How an item is used up, for its `-enditem` line.
@@ -260,9 +268,11 @@ impl Battle<'_> {
             Ending::Against(source) => args.push(Arg::of(self.pokemon_arg(source))),
             Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
             Ending::Gem(by) => {
-                let name = self.patch.moves[by.as_str()].name.clone();
                 args.push(Arg::from_arg(Arg::Text("gem".into())));
-                args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
+                if self.state.patch() >= GEM_NAMES_MOVE_FROM {
+                    let name = self.patch.moves[by.as_str()].name.clone();
+                    args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
+                }
             }
         }
         self.add(LineKind::EndItem, args);

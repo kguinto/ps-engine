@@ -9,6 +9,11 @@
 //! Look or No Retreat; nor if the hit knocked the target out, as a condition doesn't
 //! start on a Pokémon with no HP. None of that makes the attack fail. A target behind a
 //! substitute isn't trapped, as the hit doesn't reach it.
+//!
+//! Before 2026.9.9 it checks neither first: it traps each that it can, so a Pokémon is
+//! trapped even when its foe is a Ghost type, which the type chart keeps free, or is
+//! trapped already. Jaw Lock isn't in M-A or M-B, so no legal battle in those patches
+//! uses it.
 
 use super::AttackHooks;
 use crate::battle::Battle;
@@ -23,10 +28,11 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
 
 #[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
 fn hit(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Result<(), StepError> {
-    if !can_be_trapped(battle, user)
-        || !can_be_trapped(battle, target)
-        || trapped::has(battle, user)
-        || trapped::has(battle, target)
+    if trapped::moves_check_ghosts(battle)
+        && (!can_be_trapped(battle, user)
+            || !can_be_trapped(battle, target)
+            || trapped::has(battle, user)
+            || trapped::has(battle, target))
     {
         return Ok(());
     }

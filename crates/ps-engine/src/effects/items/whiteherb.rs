@@ -7,10 +7,21 @@
 //!
 //! Flung by Fling, it undoes the target's lowered stats in the same way, without being
 //! used up ([`flung_at`]).
+//!
+//! Before 2026.6.17, Champions' White Herb checks after each move by adding an action to
+//! the turn instead (`onAnyAfterMove` queues a `WhiteHerb` event, at order 99), for every
+//! move while its holder is on the field, whether or not anything is lowered. The action
+//! runs once the move's action is over, after faints and any switch a move asked for, and
+//! is followed by its own check for effects that are waiting to act (`Update`), which
+//! sorts everyone on the field by Speed and so rolls on a tie, and two holders' actions
+//! can tie as they're added. The engine has no such action in its turn, so it stops with
+//! an error naming it the first time the check would be queued.
+
+use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::effects::{AnyHook, Hook, Hooks, Residual};
-use crate::{Arg, BoostStat, LineKind, PokemonId, StepError, Tag};
+use crate::{Arg, BoostStat, LineKind, PatchId, PokemonId, StepError, Tag};
 
 pub(super) const HOOKS: Hooks = Hooks {
     // Its own `onStart`, which runs only when it's given to its holder, as by Symbiosis
@@ -25,7 +36,14 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     any_after_move: Some(AnyHook {
         priority: 0,
-        run: |battle, holder, _| check(battle, holder),
+        run: |battle, holder, _| {
+            if battle.state.patch() < CHECKS_AT_ONCE_FROM {
+                return Err(StepError::Unported(Cow::Borrowed(
+                    "White Herb's check after a move queued as an action, before 2026.6.17",
+                )));
+            }
+            check(battle, holder)
+        },
     }),
     any_after_mega: Some(AnyHook {
         priority: 0,
@@ -37,6 +55,14 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: check,
     }),
     ..Hooks::NONE
+};
+
+/// The first patch whose Showdown has White Herb check at once after a move, rather than
+/// in an action it adds to the turn.
+const CHECKS_AT_ONCE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
 };
 
 /// Uses the item if any of its holder's stats are lowered, setting them back to 0.
