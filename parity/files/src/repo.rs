@@ -159,6 +159,13 @@ impl Repo {
     pub fn showdown_changes(&self) -> PathBuf {
         self.root.join(".cache/parity/showdown-changes")
     }
+
+    /// Where `cargo xtask parity showdown-changes --older` puts the source of each function that
+    /// differs between an older patch's build and the newest's, a folder for each older patch.
+    #[must_use]
+    pub fn older_patch_changes(&self) -> PathBuf {
+        self.root.join(".cache/parity/older-patch-changes")
+    }
 }
 
 #[cfg(test)]

@@ -12,7 +12,12 @@
 // (dist/data/mods/champions/moves.js), so a change to only a comment can raise a false alarm.
 // It isn't normalized here: xtask does that, so the rule is in one place.
 //
-// usage: node parity/harness/src/function-sources.ts <showdown> <game data> <regulation> <output>
+// The effects are the pinned ps-data's, which has every patch's, so an older patch's build
+// lacks some, such as an ability added since. Listing such a build fails, unless <absent> is
+// given: then those effects are skipped, and their ids written to it as a JSON array, so
+// `showdown-changes --older` can compare an older patch's code with the newest's.
+//
+// usage: node parity/harness/src/function-sources.ts <showdown> <game data> <regulation> <output> [<absent>]
 //
 // <showdown> is a build's folder. <game data> is ps-data's `data` folder. <output> gets a JSON
 // array of `{ effect, name, source }`, in the order coverage lists them.
@@ -23,15 +28,18 @@ import { effectCallbacks } from './effects.ts';
 import { engineCallbacks } from './engine-code.ts';
 import { loadShowdown } from './showdown.ts';
 
-const [dir, gameData, regulation, output] = process.argv.slice(2);
+const [dir, gameData, regulation, output, absentOutput] = process.argv.slice(2);
 
 if (!dir || !gameData || !regulation || !output) {
-  throw new Error('usage: function-sources.ts <showdown> <game data> <regulation> <output>');
+  throw new Error(
+    'usage: function-sources.ts <showdown> <game data> <regulation> <output> [<absent>]',
+  );
 }
 
 const showdown = loadShowdown(dir);
+const absent: string[] | undefined = absentOutput ? [] : undefined;
 const functions = [
-  ...effectCallbacks(showdown, gameData),
+  ...effectCallbacks(showdown, gameData, absent),
   ...engineCallbacks(showdown, regulation),
 ].map(({ effect, name, run }) => ({
   effect,
@@ -39,3 +47,7 @@ const functions = [
   source: Function.prototype.toString.call(run),
 }));
 writeFileSync(output, JSON.stringify(functions));
+
+if (absentOutput) {
+  writeFileSync(absentOutput, JSON.stringify(absent));
+}

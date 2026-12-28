@@ -11,6 +11,9 @@
 // handles, such as Levitate, have no function of their own, and neither has a move that
 // only its data describes, such as Thunderbolt: effects-without-code.ts has them.
 //
+// ps-data has every patch's effects, so an older patch's build lacks some; listing it either
+// throws or, for `showdown-changes --older`, skips them and names them.
+//
 // It also says whose each function is, so that the tracer (effect-calls.ts) can name an
 // effect from the code that ran, the same way.
 
@@ -64,8 +67,15 @@ export function abilitiesItemsAndMoves(gameData: string): string[] {
  * Every callback of every effect.
  *
  * @param gameData - ps-data's `data` folder
+ * @param absent - if given, each ability, item or move of ps-data's that the build doesn't
+ *   have, such as one added after an older patch, is added to it and skipped, rather than
+ *   thrown on
  */
-export function effectCallbacks(showdown: Showdown, gameData: string): Callback[] {
+export function effectCallbacks(
+  showdown: Showdown,
+  gameData: string,
+  absent?: string[],
+): Callback[] {
   const { data } = showdown.Dex.mod('champions');
   const listed = (folder: string) => idsIn(gameData, folder);
   const kinds: [string, DataTable, string[]][] = [
@@ -86,6 +96,11 @@ export function effectCallbacks(showdown: Showdown, gameData: string): Callback[
   const callbacks = kinds.flatMap(([kind, table, ids]) =>
     ids.toSorted().flatMap(id => {
       const entry = table[id];
+
+      if (!entry && absent) {
+        absent.push(`${kind}:${id}`);
+        return [];
+      }
 
       if (!entry) {
         throw new Error(`ps-data has the ${kind} ${id}, but this version of Showdown doesn't`);

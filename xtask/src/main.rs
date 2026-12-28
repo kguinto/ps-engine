@@ -6,6 +6,7 @@ mod code_hashes;
 mod coverage;
 mod explore;
 mod harness;
+mod older_patches;
 mod parity;
 mod showdown;
 mod showdown_changes;
@@ -49,6 +50,11 @@ usage: cargo xtask <command>
                                       write that file from the newest patch's build, for
                                       every function or only those of the effects or
                                       classes named, such as engine:battle
+  parity showdown-changes --older     list how that code differs between each older
+                                      patch's build and the newest's, for telling a
+                                      change to the game from a fix to Showdown, into
+                                      .cache/parity/older-patch-changes/; never fails
+                                      on a difference
   parity pairs                        count which effects are asked about one event
                                       together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write
@@ -101,6 +107,7 @@ fn main() -> ExitCode {
         ["parity", "keep", number, name] => explore::keep(number, name),
         ["parity", "pairs"] => parity::pairs(),
         ["parity", "showdown-changes", "--write", effects @ ..] => showdown_changes::write(effects),
+        ["parity", "showdown-changes", "--older"] => older_patches::compare(),
         ["parity", "showdown-changes"] => showdown_changes::check(None),
         ["parity", "showdown-changes", folder] => showdown_changes::check(Some(folder)),
         ["parity", "check", args @ ..] => parity::check(args),

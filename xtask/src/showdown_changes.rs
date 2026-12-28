@@ -15,8 +15,9 @@
 //! changed. Only `--write` writes the file: a line's commit stays as long as its hash does, so
 //! it says when that code was last looked at, not when the file was.
 //!
-//! Older patches can't be compared yet: the harness finds effects from the pinned ps-data, and an
-//! older build lacks some of them, so listing its code fails (#67).
+//! The effects are the pinned ps-data's, which has every patch's, so an older patch's build lacks
+//! some. The check lists only the newest's, where a missing effect is an error; `--older`
+//! (`older_patches.rs`) lists the older builds too, skipping what each lacks.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -164,27 +165,62 @@ fn accept(
     Ok(after)
 }
 
-/// Every function of a build that a battle can reach, with its source, by its key.
+/// Every function of a build that a battle can reach, with its source, by its key. It fails if
+/// the build lacks an effect that ps-data has.
 pub fn list(dir: &Path, regulation: &str) -> Result<BTreeMap<Key, String>, String> {
+    listing(dir, regulation, false).map(|(functions, _)| functions)
+}
+
+/// The same as `list`, for a build that may lack effects that ps-data has, such as an older
+/// patch's: it skips them, and gives their ids too, such as `ability:specialorder`.
+pub fn list_skipping_absent(
+    dir: &Path,
+    regulation: &str,
+) -> Result<(BTreeMap<Key, String>, Vec<String>), String> {
+    listing(dir, regulation, true)
+}
+
+fn listing(
+    dir: &Path,
+    regulation: &str,
+    skip_absent: bool,
+) -> Result<(BTreeMap<Key, String>, Vec<String>), String> {
     // In the repo's own cache rather than the shared temporary folder, where the name could be
-    // guessed. It's named for this process, so that runs at the same time each have their own.
-    let output = repo()
-        .showdown_changes()
-        .with_file_name(format!("function-sources-{}.json", process::id()));
+    // guessed. They're named for this process, so that runs at the same time each have their own.
+    let file = |name: &str| {
+        repo()
+            .showdown_changes()
+            .with_file_name(format!("{name}-{}.json", process::id()))
+    };
+    let (output, absent) = (file("function-sources"), file("absent-effects"));
     let parent = output.parent().expect("it's in a folder");
     fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     let path = |path: &Path| path.display().to_string();
     let data = path(&coverage::game_data()?);
-    let listed = harness::node(
-        "function-sources",
-        &[&path(dir), &data, regulation, &path(&output)],
-    )
-    .and_then(|()| fs::read_to_string(&output).map_err(|e| format!("{}: {e}", output.display())));
-    // It's only for this run, so failing to delete it doesn't matter.
+    let (dir, output_arg, absent_arg) = (path(dir), path(&output), path(&absent));
+    let mut args = vec![dir.as_str(), &data, regulation, &output_arg];
+    if skip_absent {
+        args.push(&absent_arg);
+    }
+    let read =
+        |file: &Path| fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()));
+    let listed = harness::node("function-sources", &args).and_then(|()| {
+        let absent = if skip_absent {
+            read(&absent)?
+        } else {
+            "[]".to_owned()
+        };
+        Ok((read(&output)?, absent))
+    });
+    // They're only for this run, so failing to delete them doesn't matter.
     let _ = fs::remove_file(&output);
+    let _ = fs::remove_file(&absent);
+    let (listed, absent) = listed?;
     let listed: Vec<Listed> =
-        serde_json::from_str(&listed?).map_err(|e| format!("function-sources.ts: {e}"))?;
-    reachable(listed, &exclusions(&repo())?)
+        serde_json::from_str(&listed).map_err(|e| format!("function-sources.ts: {e}"))?;
+    let absent: Vec<String> =
+        serde_json::from_str(&absent).map_err(|e| format!("function-sources.ts: {e}"))?;
+    Ok((reachable(listed, &exclusions(&repo())?)?, absent))
 }
 
 /// The functions that the exclusions don't leave out as a whole, by their key.

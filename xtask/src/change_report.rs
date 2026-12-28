@@ -121,8 +121,8 @@ pub fn explain(
         let Some(dir) = full.and_then(showdown::built_commit) else {
             continue;
         };
-        // An older build may lack effects that ps-data has, and then can't be listed.
-        let Ok(before) = showdown_changes::list(&dir, regulation) else {
+        // An older build may lack effects that ps-data has, which only means they're new since.
+        let Ok((before, _)) = showdown_changes::list_skipping_absent(&dir, regulation) else {
             println!("couldn't list the code of {short}'s build, to compare");
             continue;
         };
@@ -150,7 +150,7 @@ pub fn explain(
 }
 
 /// Writes a function's source as `<kind>/<id>/<name>.js`, or `engine/<class>/<name>.js`.
-fn save(folder: &Path, key @ (effect, name): &Key, source: &str) -> Result<(), String> {
+pub fn save(folder: &Path, key @ (effect, name): &Key, source: &str) -> Result<(), String> {
     check_name(key)?;
     let path = folder
         .join(effect.replace(':', "/"))
