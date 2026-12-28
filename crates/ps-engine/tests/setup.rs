@@ -193,6 +193,74 @@ fn the_patch_is_the_newest_the_regulation_is_played_in() {
 }
 
 #[test]
+fn an_older_regulation_on_its_own_showdown_mod_is_refused() {
+    for (regulation, date, showdown_mod) in [
+        ("M-A", "2026.6.17", "championsregma"),
+        ("M-A", "2026.8.1", "championsregma"),
+        ("M-B", "2026.9.9", "championsregmb"),
+        ("M-B", "2026.12.2", "championsregmb"),
+        ("M-B", "2030.1.1", "championsregmb"),
+    ] {
+        let error = BattleState::new(&BattleSpec {
+            regulation: RegulationId::new(regulation).unwrap(),
+            patch: Some(patch(date)),
+            ..spec(vec![garchomp(); 2])
+        })
+        .unwrap_err();
+        let SpecError::OwnMod {
+            regulation: refused,
+            patch: in_patch,
+            showdown_mod: named,
+        } = &error
+        else {
+            panic!("{regulation} on {date}: {error}");
+        };
+        assert_eq!(refused.as_str(), regulation);
+        assert!(*in_patch <= patch(date), "{in_patch}");
+        assert_eq!(*named, showdown_mod);
+    }
+    assert_eq!(
+        SpecError::OwnMod {
+            regulation: RegulationId::new("M-A").unwrap(),
+            patch: patch("2026.6.17"),
+            showdown_mod: "championsregma",
+        }
+        .to_string(),
+        "regulation M-A in patch 2026.6.17 runs on Showdown's mod championsregma, which the \
+         engine doesn't support"
+    );
+    // Showdown has no M-A format at all on 2026.9.9.
+    assert!(matches!(
+        BattleState::new(&BattleSpec {
+            regulation: RegulationId::new("M-A").unwrap(),
+            patch: Some(patch("2026.9.9")),
+            ..spec(vec![garchomp(); 2])
+        }),
+        Err(SpecError::NotPlayed { .. })
+    ));
+}
+
+#[test]
+fn every_regulation_starts_on_its_newest_patch() {
+    for regulation in ps_data::data().regulations.keys() {
+        let state = BattleState::new(&BattleSpec {
+            regulation: RegulationId::new(regulation).unwrap(),
+            patch: None,
+            ..spec(vec![garchomp(); 2])
+        })
+        .unwrap_or_else(|error| panic!("{regulation}: {error}"));
+        let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+        let teams = Choices {
+            p1: Some(SideChoice::Team(vec![0, 1])),
+            p2: Some(SideChoice::Team(vec![0, 1])),
+        };
+        let started = step(&preview.state, &teams, Rolls::likeliest())
+            .unwrap_or_else(|stopped| panic!("{regulation}: {}", stopped.error));
+        assert_eq!(started.state.turn(), 1, "{regulation}");
+    }
+}
+
+#[test]
 fn teams_fill_their_places_on_the_field_and_have_at_most_six() {
     for size in [0, 1, 7] {
         let error = BattleState::new(&spec(vec![garchomp(); size])).unwrap_err();

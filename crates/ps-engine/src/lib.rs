@@ -167,6 +167,7 @@ mod queued_move;
 mod random_target;
 mod reach;
 mod recharge;
+mod regulation_mod;
 mod replacement_choice;
 mod replacements;
 mod request;
