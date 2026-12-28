@@ -25,9 +25,11 @@
 //!
 //! A player who passed on Revival Blessing leaves its user marked
 //! (`Battle::revival_passed`), so it's asked again whom to revive after each action
-//! that follows, while the mark is on the user's slot ([`passed_revival`]). Not
-//! supported: asking for that revival together with any other switch, as when a foe's
-//! U-turn comes after the pass, or with the user moved off its slot, as by Ally Switch.
+//! that follows, while the mark is on the user's slot ([`passed_revival`]). When
+//! others leave after the same action, as after a foe's U-turn, the request asks for
+//! that revival together with their switches (`RestOfTurn::reviving`), and
+//! `replacements.rs` plays both. Not supported: asking for it together with another
+//! revival, or with the user moved off its slot, as by Ally Switch, where Showdown throws.
 
 use std::borrow::Cow;
 
@@ -84,13 +86,32 @@ pub(crate) fn ask(
     if leaving.is_empty() {
         return Ok(false);
     }
-    if let Some(user) = battle.revival_passed
-        && leaving.iter().any(|&(_, pokemon, _)| pokemon == user)
-        && (leaving.len() > 1 || fainted.is_some_and(|slots| slots.iter().flatten().any(|&f| f)))
-    {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a revival passed on with Revival Blessing asked for with other switches",
-        )));
+    // A revival passed on is asked for again, alone or together with the others' switches.
+    let reviver = battle
+        .revival_passed
+        .and_then(|user| leaving.iter().find(|&&(_, pokemon, _)| pokemon == user))
+        .map(|&(position, _, _)| position);
+    let others: Vec<_> = leaving
+        .iter()
+        .copied()
+        .filter(|&(position, _, _)| Some(position) != reviver)
+        .collect();
+    if reviver.is_some() && !others.is_empty() {
+        // Showdown marks fainted Pokémon to be replaced only once nothing is left of the
+        // turn, after the end of the turn took Revival Blessing's mark off its user's slot.
+        if fainted.is_some_and(|slots| slots.iter().flatten().any(|&f| f)) {
+            return Err(StepError::Unported(Cow::Borrowed(
+                "a revival passed on with Revival Blessing asked for with fainted Pokémon to replace",
+            )));
+        }
+        if others
+            .iter()
+            .any(|&(_, _, by)| by == Some(revival_blessing()))
+        {
+            return Err(StepError::Unported(Cow::Borrowed(
+                "both sides asked whom to revive with Revival Blessing at once",
+            )));
+        }
     }
     let mut slots = fainted.unwrap_or_default();
     for &(position, pokemon, _) in &leaving {
@@ -101,21 +122,23 @@ pub(crate) fn ask(
         slots[pokemon.side.index()][slot] = true;
     }
     let (after, cause) = match ending {
-        // Asked again for a revival passed on, as after Revival Blessing's own action.
-        _ if battle.revival_passed.is_some() => {
-            (leaving[0].0, SwitchCause::Move(revival_blessing()))
-        }
+        // Asked again for a revival passed on, alone, as after Revival Blessing's own
+        // action.
+        _ if others.is_empty() => (
+            reviver.expect("someone is leaving"),
+            SwitchCause::Move(revival_blessing()),
+        ),
         // The line for one coming in names the move that switched out the Pokémon whose
         // action it was, if it's leaving by its own move.
         Ending::Move(after) => {
-            let by = leaving
+            let by = others
                 .iter()
                 .find(|&&(position, _, _)| position == after)
                 .and_then(|&(_, _, by)| by);
             (after, by.map_or(SwitchCause::Action, SwitchCause::Move))
         }
         Ending::SwitchIn(after) => (after, SwitchCause::ExitOnSwitchIn),
-        Ending::Turn => (leaving[0].0, SwitchCause::ExitAtEnd),
+        Ending::Turn => (others[0].0, SwitchCause::ExitAtEnd),
     };
     battle.state.progress = Progress::Switch(slots);
     battle.state.rest_of_turn = Some(RestOfTurn {
@@ -124,6 +147,7 @@ pub(crate) fn ask(
         after,
         cause,
         entering: Vec::new(),
+        reviving: reviver.filter(|_| !others.is_empty()),
     });
     Ok(true)
 }
@@ -135,7 +159,7 @@ pub(crate) fn ask(
 ///
 /// # Errors
 ///
-/// If the user has moved off its marked slot, as by Ally Switch, which isn't supported.
+/// If the user has moved off its marked slot, where Showdown throws.
 fn passed_revival(battle: &mut Battle<'_>) -> Result<(), StepError> {
     let Some(user) = battle.revival_passed else {
         return Ok(());
@@ -162,9 +186,17 @@ fn passed_revival(battle: &mut Battle<'_>) -> Result<(), StepError> {
             .slots()
             .iter()
             .any(|&slot| marked(Position::new(user.side, slot)));
+    // Showdown can't go on from here. Its user moved off the marked slot, as when a foe's
+    // Instruct makes its partner use Ally Switch again after the pass (Pawmot can't learn
+    // Ally Switch, whose priority puts it before Revival Blessing otherwise). `runAction`
+    // clears the user's `switchFlag`, since its slot has no mark and the side no one to
+    // bring in, but still makes a switch request because the partner's slot has the mark,
+    // and `makeRequest` throws "Choices are done immediately after a request" when no
+    // one is asked anything. A foe asked for a switch by that same action would avoid it,
+    // but none of the actions that can move the user also mark a foe.
     if moved {
         return Err(StepError::Unported(Cow::Borrowed(
-            "a Pokémon that passed on Revival Blessing moved off its slot",
+            "a Pokémon that passed on Revival Blessing moved off its slot, where Showdown throws",
         )));
     }
     battle.revival_passed = None;

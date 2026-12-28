@@ -106,7 +106,8 @@ pub(crate) struct Battle<'a> {
     /// reviving anyone: Showdown's `switchFlag`, which a pass leaves on it, so its player
     /// is asked again after each action that follows while the mark is on its slot
     /// (`revival.rs`). When the turn stops to ask again, the state keeps it as the turn
-    /// waiting for Revival Blessing (`RestOfTurn`), so it needs no place of its own there.
+    /// waiting for Revival Blessing (`RestOfTurn`), alone or with other switches, so it
+    /// needs no place of its own there.
     pub revival_passed: Option<PokemonId>,
     /// Pokémon are coming in with nothing of the turn left after them, at the start of
     /// the battle or as the last replacements come in at the end of a turn, so Showdown

@@ -19,10 +19,16 @@
 //! those effects: a moment, as after any action. If a side passed for a slot while a
 //! Pokémon with HP left another, it's asked again for that slot first, and the effects
 //! wait for the Pokémon it brings in (`switch_request.rs`).
+//!
+//! The other side may be asked at the same time whom to revive with Revival Blessing,
+//! after passing on it earlier in the turn. Showdown's switches go first, then the
+//! revival, then the effects of those that came in (`revival.rs`).
+
+use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
-use crate::state::{Progress, SwitchCause};
+use crate::state::{Progress, RestOfTurn, SwitchCause};
 use crate::{
     Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError,
     emergency_exit, next_turn, revival, switch_choice, switch_in, switch_request, turn,
@@ -39,24 +45,21 @@ pub(crate) fn play(
         return revival::play(battle, choices);
     }
     let rest = battle.state.rest_of_turn.clone();
-    let mut switches = Vec::new();
-    for side in SideId::ALL {
-        // Pokémon that switches still to come will bring in are taken.
-        let queued: Vec<u8> = rest
-            .iter()
-            .flat_map(|rest| &rest.queue.switches)
-            .filter(|switch| switch.target.side == side)
-            .map(|switch| place(battle, switch.target))
-            .collect();
-        switches.extend(read_side(
-            battle,
-            side,
-            slots[side.index()],
-            choices.side(side),
-            queued,
-        )?);
-    }
+    // A revival passed on with Revival Blessing, asked for again with these switches.
+    let reviving = rest.as_ref().and_then(|rest| rest.reviving);
+    let revival = reviving
+        .map(|at| revival::read(battle, at, choices.side(at.side)))
+        .transpose()?;
+    let switches = read_switches(battle, rest.as_ref(), slots, choices, reviving)?;
     let passed = switch_request::passed(battle, slots, &switches);
+    // Showdown would ask again for a revival passed on again after the first of several
+    // switches, with the others still to come, or with a side asked again for slots it
+    // passed for.
+    if revival == Some(None) && (switches.len() > 1 || passed.is_some()) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a revival passed on again with Revival Blessing while several Pokémon come in",
+        )));
+    }
     let waiting = rest
         .as_ref()
         .map(|rest| rest.entering.clone())
@@ -96,6 +99,11 @@ pub(crate) fn play(
         if i + 1 == switches.len() {
             battle.check_waiting()?;
         }
+    }
+    if let Some(at) = reviving {
+        let rest = rest.expect("a revival is asked for partway through the turn");
+        entering.extend(waiting);
+        return revival::after_switches(battle, at, rest.queue, entering, revival.flatten());
     }
     if let Some(passed) = passed {
         let mut kept = rest.expect("only a Pokémon marked to switch out leaves with HP");
@@ -140,6 +148,38 @@ pub(crate) fn play(
         return Ok(());
     }
     next_turn::begin(battle)
+}
+
+/// Every side's replacements, but for the side of the Pokémon at `reviving`, if any,
+/// which is asked whom to revive instead.
+fn read_switches(
+    battle: &Battle<'_>,
+    rest: Option<&RestOfTurn>,
+    slots: [[bool; 2]; 2],
+    choices: &Choices,
+    reviving: Option<Position>,
+) -> Result<Vec<SwitchAction>, StepError> {
+    let mut switches = Vec::new();
+    for side in SideId::ALL {
+        if reviving.is_some_and(|at| at.side == side) {
+            continue;
+        }
+        // Pokémon that switches still to come will bring in are taken.
+        let queued: Vec<u8> = rest
+            .iter()
+            .flat_map(|rest| &rest.queue.switches)
+            .filter(|switch| switch.target.side == side)
+            .map(|switch| place(battle, switch.target))
+            .collect();
+        switches.extend(read_side(
+            battle,
+            side,
+            slots[side.index()],
+            choices.side(side),
+            queued,
+        )?);
+    }
+    Ok(switches)
 }
 
 /// One side's replacements, read as Showdown's `choose` reads them in a switch request.

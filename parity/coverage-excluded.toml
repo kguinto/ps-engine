@@ -2538,9 +2538,8 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "Showdown ignores the abilities and items of a Pokémon that has left the field, and switching clears its volatiles. Only Future Sight hits for a user that has left, and nothing it sets off raises the user's stats or heals it: Gooey and Tangling Hair need contact"
+reason = "Showdown ignores the abilities and items of a Pokémon that has left the field, and switching clears its volatiles. Only Future Sight hits for a user that has left, and nothing it sets off heals the user"
 blocks = [
-  { effect = "engine:battle", callback = "boost", code = 'return false;' },
   { effect = "engine:battle", callback = "heal", code = 'return false; (2)' },
 ]
 

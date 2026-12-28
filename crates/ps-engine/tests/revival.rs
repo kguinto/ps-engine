@@ -379,3 +379,18 @@ fn from_the_left_slot_the_right_can_pass_after_the_revival() {
         );
     }
 }
+
+#[test]
+fn a_state_saved_without_the_newer_optional_fields_still_loads() {
+    // While Red chooses whom to revive, neither the Pokémon left off the field in its slot
+    // nor a revival asked for with other switches is there, so neither is written, as in
+    // a state saved before those fields existed.
+    let state = after_revival_blessing();
+    let mut saved = serde_json::to_value(&state).unwrap();
+    let fields = saved.as_object_mut().unwrap();
+    assert!(fields.contains_key("rest_of_turn"));
+    assert!(!fields.contains_key("off_field_in_slot"));
+    assert!(fields["rest_of_turn"].get("reviving").is_none());
+    let loaded: BattleState = serde_json::from_value(saved).unwrap();
+    assert_eq!(loaded, state);
+}
