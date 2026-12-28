@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::conditions::{
     Conditions, Field, SideCondition, SlotCondition, StartOrder, Volatile, Writer,
 };
+use crate::regulation_mod;
 use crate::reveal::Revealed;
 use crate::send_out::SwitchAction;
 use crate::spec::SpecError;
@@ -468,15 +469,16 @@ fn find_patch(spec: &BattleSpec) -> Result<Patch, SpecError> {
             .find(|id| accept(*id))
     };
     let id = match spec.patch {
-        Some(asked) => {
-            let id = newest(&|id| id <= asked).ok_or(SpecError::PatchTooOld(asked))?;
-            if !played.contains(id) {
-                return Err(not_played(id));
-            }
-            id
-        }
+        Some(asked) => newest(&|id| id <= asked).ok_or(SpecError::PatchTooOld(asked))?,
         None => newest(&|id| played.contains(id)).expect("every regulation is played in a patch"),
     };
+    // Checked for the default patch too: ps-data's patches for a regulation end where
+    // Showdown moves it to its own mod today, and this keeps a default from running the
+    // wrong code if a later range doesn't.
+    regulation_mod::check(spec.regulation, id)?;
+    if !played.contains(id) {
+        return Err(not_played(id));
+    }
     Ok(ps_data::patch(id).expect("the id comes from the list of patches"))
 }
 
