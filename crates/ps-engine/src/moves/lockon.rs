@@ -25,7 +25,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::accuracy::AccuracyCheck;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
@@ -43,14 +43,14 @@ fn effect() -> Effect {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, _| {
+    try_hit: Some(OwnTryHit::Check(|battle, user, _| {
         battle
             .state
             .pokemon(user)
             .volatiles()
             .get::<LockOn>()
             .is_none()
-    }),
+    })),
     hit: |battle, user, target| {
         let condition = Volatile::LockOn(LockOn { source: target });
         battle.start_volatile(user, condition, Some(TURNS));

@@ -2,16 +2,18 @@
 //! decided which those are (`use_move.rs`): Showdown's `spreadMoveHit` for a status move.
 //!
 //! First the move's own check that it can hit (`onTryHit`), at the first target only,
-//! as Showdown does: no spread move has one. Then Showdown's `TryPrimaryHit` event runs
-//! for each target (`try_primary_hit.rs`): a target behind a substitute that the move
-//! doesn't get past is taken out, with a `-fail` for each (`moves/substitute.rs`).
-//! Only then does the move act on each target left, in order: it changes stats, heals,
-//! gives a status, confuses the target, as Confuse Ray does (`conditions/confusion.rs`),
-//! or does what its code does; then the target's effects react to the hit (Showdown's
-//! `Hit` event, `one_hit.rs`), as Own Tempo says it can't be confused; then the move
-//! forces the target out, as Roar does. So a spread move such as Sweet Scent says it
-//! failed against a substitute before it lowers the other target's evasion. A move aimed
-//! at the field or a side acts once, and nothing reacts to it.
+//! as Showdown does: no spread move has one. If it says no, the move fails, with `-fail`
+//! for Showdown's `false`, or with nothing more for `null` or `NOT_FAIL`, once the
+//! check has said why itself, as a second Substitute does. Then Showdown's
+//! `TryPrimaryHit` event runs for each target (`try_primary_hit.rs`): a target behind a
+//! substitute that the move doesn't get past is taken out, with a `-fail` for each
+//! (`moves/substitute.rs`). Only then does the move act on each target left, in order:
+//! it changes stats, heals, gives a status, confuses the target, as Confuse Ray does
+//! (`conditions/confusion.rs`), or does what its code does; then the target's effects
+//! react to the hit (Showdown's `Hit` event, `one_hit.rs`), as Own Tempo says it can't be
+//! confused; then the move forces the target out, as Roar does. So a spread move such as
+//! Sweet Scent says it failed against a substitute before it lowers the other target's
+//! evasion. A move aimed at the field or a side acts once, and nothing reacts to it.
 //!
 //! A move that confuses fails, `-fail`, once it has acted on every target, if the
 //! confusion failed loudly at one, as at a target confused already, and the move did
@@ -37,9 +39,10 @@ use crate::conditions::confusion;
 use crate::damage::Hit;
 use crate::drag;
 use crate::emergency_exit;
-use crate::moves::Usable;
+use crate::moves::{OwnTryHit, Usable};
 use crate::one_hit;
 use crate::set_status::Outcome;
+use crate::status_guards::Refusal;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{self, Struck};
@@ -71,11 +74,19 @@ pub(crate) fn run(
         // Showdown's `singleEvent('TryHit')`, not its `TryHit` event (`try_hit.rs`).
         let effect = Effect::Move(usable.id);
         let holder = Bearer::Pokemon(user);
-        let hits = battle.run_single_event(effect, holder, Handler::TryHit, |battle| {
-            Ok(try_hit(battle, user, first))
-        })?;
-        if !hits {
-            fail(battle, user)?;
+        let refused =
+            battle.run_single_event(effect, holder, Handler::TryHit, |battle| match try_hit {
+                OwnTryHit::Check(check) => {
+                    Ok((!check(battle, user, first)).then_some(Refusal::Loud))
+                }
+                OwnTryHit::Act(act) => act(battle, user, first),
+            })?;
+        // Showdown's `spreadMoveHit` writes `-fail` only for `false`, but the move fails
+        // either way.
+        if let Some(refusal) = refused {
+            if refusal == Refusal::Loud {
+                fail(battle, user)?;
+            }
             return Ok(Vec::new());
         }
     }

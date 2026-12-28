@@ -8,18 +8,18 @@
 
 use ps_data::AbilityFlag;
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::{Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, user, target| {
         let mine = battle.state.pokemon(user).ability();
         let yours = battle.state.pokemon(target).ability();
         yours != mine
             && !battle.ability_has(yours, AbilityFlag::Failroleplay)
             && !battle.ability_has(mine, AbilityFlag::Cantsuppress)
-    }),
+    })),
     hit: |battle, user, target| {
         let ability = battle.state.pokemon(target).ability();
         let effect = Effect::Move(MoveId::new("roleplay").expect("a move"));
