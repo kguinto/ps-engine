@@ -22,7 +22,7 @@
 use ps_data::{AbilityFlag, MoveCategory};
 
 use crate::battle::Battle;
-use crate::{MoveId, PokemonId};
+use crate::{AbilityId, MoveId, PokemonId};
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
 /// `activePokemon`. It also carries the marks effects leave on the move that last for
@@ -140,7 +140,16 @@ impl Battle<'_> {
     /// `ignoringAbility` is true off the field too, as `ignoringItem` is
     /// ([`Battle::ignoring_item`]).
     pub(crate) fn ability_ignored(&self, holder: PokemonId) -> bool {
-        let ability = self.state.pokemon(holder).ability();
+        self.ability_handler_ignored(holder, self.state.pokemon(holder).ability())
+    }
+
+    /// Whether a handler of `ability` that this Pokémon held when its event's handlers
+    /// were found is passed over now, as Showdown's `runEvent` decides: as
+    /// [`Battle::ability_ignored`], but a move ignores it for the handler's ability being
+    /// breakable (`effect.flags['breakable']`), not for the ability the Pokémon has now.
+    /// What suppresses it otherwise is asked of the ability it has now, as Showdown's
+    /// `ignoringAbility` reads `getAbility()`.
+    pub(crate) fn ability_handler_ignored(&self, holder: PokemonId, ability: AbilityId) -> bool {
         self.state.position(holder).is_none()
             || self.ability_suppressed(holder)
             || self.inactive_in_slot == Some(holder)

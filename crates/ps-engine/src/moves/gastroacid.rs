@@ -22,7 +22,7 @@
 use ps_data::AbilityFlag;
 use serde::{Deserialize, Serialize};
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile};
@@ -34,10 +34,10 @@ fn effect() -> Effect {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, _, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, _, target| {
         let ability = battle.state.pokemon(target).ability();
         !battle.ability_has(ability, AbilityFlag::Cantsuppress)
-    }),
+    })),
     hit: |battle, user, target| {
         // Showdown's `addVolatile` fails on a Pokémon that has it already.
         if battle.state.pokemon(target).hp() == 0 || has(battle, target) {

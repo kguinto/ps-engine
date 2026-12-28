@@ -6,13 +6,12 @@
 //! just 1. Its `onTryHit` makes the raises from its data, as the move's own change, and
 //! takes them out of the move, so they aren't made again as the move hits
 //! (`moves/usable.rs`). If none of the stats moves, each says so with a `-boost` of 0,
-//! and the move stops there, saying nothing more, as Showdown's `null`. Otherwise its
-//! `onHit` takes 33% of its user's maximum HP, rounded down, with no cause, as
-//! Showdown's `directDamage`, which can't knock it out, as it has more than that.
-//! Nothing happens between the raises and the HP loss for a move aimed at its user, so
-//! both are done as it hits.
+//! and the move stops there, saying nothing more, as Showdown's `null`, but counts as
+//! failed, for Stomping Tantrum next turn (`move_result.rs`). Otherwise its `onHit`
+//! takes 33% of its user's maximum HP, rounded down, with no cause, as Showdown's
+//! `directDamage`, which can't knock it out, as it has more than that.
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::status_guards::Refusal;
 use crate::{Effect, MoveId};
 
@@ -22,13 +21,13 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
         (hp * 100 <= max * 33 || max == 1).then_some(Refusal::Loud)
     }),
-    try_hit: None,
-    hit: |battle, user, _| {
+    try_hit: Some(OwnTryHit::Act(|battle, user, _| {
         let id = id();
         let changes = super::boosts(battle.patch.moves[id.as_str()]);
-        if !battle.boost(user, &changes, Some(user), Effect::Move(id), false)? {
-            return Ok(true);
-        }
+        let raised = battle.boost(user, &changes, Some(user), Effect::Move(id), false)?;
+        Ok((!raised).then_some(Refusal::Quiet))
+    })),
+    hit: |battle, user, _| {
         let max = u32::from(battle.state.pokemon(user).stats().hp);
         super::substitute::direct_damage(battle, user, (max * 33 / 100).max(1));
         Ok(true)

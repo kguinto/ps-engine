@@ -15,7 +15,7 @@
 //! away. Otherwise it stays for the next Pokémon to come in. It does the same for a
 //! Pokémon moved into the slot by Ally Switch, as its `onSwap` (`swap_position.rs`).
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, HealingWish, SlotCondition};
@@ -23,7 +23,9 @@ use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, _| battle.can_bring_in(user.side)),
+    try_hit: Some(OwnTryHit::Check(|battle, user, _| {
+        battle.can_bring_in(user.side)
+    })),
     hit: |battle, _, target| {
         if let Some(slot) = battle.state.position(target) {
             let side = battle.state.side(slot.side);

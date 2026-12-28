@@ -11,16 +11,16 @@
 
 use ps_data::{AbilityFlag, StatusId};
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::effects::Hooks;
 use crate::{AbilityId, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, _, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, _, target| {
         let ability = battle.state.pokemon(target).ability();
         !battle.ability_has(ability, AbilityFlag::Cantsuppress)
-    }),
+    })),
     hit: |battle, _, target| {
         let insomnia = AbilityId::new("insomnia").expect("an ability");
         let effect = Effect::Move(MoveId::new("worryseed").expect("a move"));

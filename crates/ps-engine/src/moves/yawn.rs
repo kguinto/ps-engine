@@ -16,7 +16,7 @@
 //! It also holds the state struct [`Yawn`], which the matching variant of [`Volatile`]
 //! wraps.
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::trace::Bearer;
@@ -35,7 +35,9 @@ fn effect() -> Effect {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, _, target| battle.state.pokemon(target).status().is_none()),
+    try_hit: Some(OwnTryHit::Check(|battle, _, target| {
+        battle.state.pokemon(target).status().is_none()
+    })),
     hit: |battle, user, target| {
         let pokemon = battle.state.pokemon(target);
         // Showdown's `addVolatile` fails, loudly, on a Pokémon that's drowsy already.

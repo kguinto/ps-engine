@@ -100,6 +100,37 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
         }
 }
 
+/// Whether a handler of a Pokémon's ability, item or status, found for an event, still
+/// runs when its turn in the event comes. Showdown's `runEvent` finds every handler
+/// first, then passes one over only if its holder's status has changed since
+/// (`effect.effectType === 'Status' && effectHolder.status !== effect.id`), or if the
+/// holder ignores an ability or item now (`ignoringAbility`, a move's Mold Breaker on a
+/// breakable ability, and `ignoringItem` for every event but `Start`, `SwitchIn` and
+/// `TakeItem`), which a Pokémon off the field or knocked out does. So an ability's or
+/// item's handler still runs after its holder lost it earlier in the same event, as
+/// Poison Touch still rolls after Mummy or Wandering Spirit took it away in
+/// `DamagingHit`: its own code asks again whatever it needs.
+pub(crate) fn still_acts(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    effect: Effect,
+    handler: Handler,
+) -> bool {
+    if battle.fainted(holder) {
+        return false;
+    }
+    match effect {
+        Effect::Ability(id) => !battle.ability_handler_ignored(holder, id),
+        Effect::Item(_) => {
+            matches!(
+                handler,
+                Handler::Start | Handler::SwitchIn | Handler::TakeItem
+            ) || !battle.ignoring_item(holder)
+        }
+        Effect::Condition(_) | Effect::Move(_) => still_has(battle, holder, effect),
+    }
+}
+
 /// Showdown's sub-order for an ability's or an item's handler, which puts abilities
 /// before items when all else is the same.
 pub(crate) const fn sub_order(effect: Effect) -> u8 {
