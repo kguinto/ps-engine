@@ -2,7 +2,7 @@
 //! how many match the engine, and the rest grouped by their first difference, each group
 //! with how many battles are in it and its smallest example, as markdown and JSON.
 //!
-//! [`first_difference::key`](crate::first_difference::key) decides the groups. Groups that
+//! [`first_difference::key`] decides the groups. Groups that
 //! differ from Showdown come first, then those that stop at something unported, each most
 //! battles first, then by key. The smallest example is the one that first goes wrong
 //! soonest, as it has the fewest steps to cut, then the shortest, then the lowest number.
@@ -93,12 +93,11 @@ impl Report {
         }
         let mut groups: Vec<Group> = grouped
             .into_iter()
-            .map(|(key, battles)| {
+            .filter_map(|(key, battles)| {
                 let smallest = battles
                     .iter()
-                    .min_by_key(|b| (b.step.unwrap_or(0), b.steps, b.number))
-                    .expect("a group has a battle");
-                Group {
+                    .min_by_key(|b| (b.step.unwrap_or(0), b.steps, b.number))?;
+                Some(Group {
                     key,
                     count: battles.len(),
                     example: Example {
@@ -109,7 +108,7 @@ impl Report {
                         headline: smallest.verdict.headline(),
                         detail: smallest.verdict.detail(),
                     },
-                }
+                })
             })
             .collect();
         groups.sort_by(|a, b| {
@@ -137,6 +136,10 @@ impl Report {
     }
 
     /// The report as JSON.
+    ///
+    /// # Panics
+    ///
+    /// Never: it has nothing JSON can't hold.
     #[must_use]
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("a report can be written") + "\n"
