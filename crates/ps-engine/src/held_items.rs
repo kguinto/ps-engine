@@ -269,6 +269,9 @@ impl Battle<'_> {
             Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
             Ending::Gem(by) => {
                 args.push(Arg::from_arg(Arg::Text("gem".into())));
+                // No legal 2026.4.11 battle leaves the move out, since Normal Gem isn't in
+                // M-A's items. It's kept for teams the engine doesn't validate, and no
+                // scenario checks it.
                 if self.state.patch() >= GEM_NAMES_MOVE_FROM {
                     let name = self.patch.moves[by.as_str()].name.clone();
                     args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
