@@ -63,13 +63,15 @@ pub struct BattleState {
     pub(crate) last_move: Option<MoveId>,
     /// A Pokémon in a slot but off the field: one Revival Blessing brought back where it
     /// fainted, before it could switch back in. Either the battle is over, won at the
-    /// end of the turn or during the switches it waits for, or a switch request is
+    /// end of the turn, during the switches it waits for, or during the moves it waits
+    /// through after a foe's pass, or a switch request is
     /// waiting, asked for by the effects of a foe that came in just before the revival,
     /// as Emergency Exit after hazards, or asking a foe who passed on Revival Blessing
     /// again whom to revive. Showdown leaves it in its place, but not active
     /// (`revival.rs`), and it switches back in once that request's switches and their
-    /// effects are over (`replacements.rs`), or after the foe's answer
-    /// (`both_revivals.rs`).
+    /// effects are over (`replacements.rs`), or once the foe revives someone or the
+    /// turn ends (`both_revivals.rs`). The foe may be asked again after each move left
+    /// that it waits through, so it may wait through several such requests.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) off_field_in_slot: Option<PokemonId>,
 }

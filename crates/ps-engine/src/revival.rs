@@ -31,7 +31,8 @@
 //! It waits there too when the effects of a foe that came in before the revival ask for
 //! a switch, as Emergency Exit after Stealth Rock, until that request's switches and
 //! their effects are over (`replacements.rs`), and while a foe who passed is asked again
-//! whom to revive, until its answer (`both_revivals.rs`).
+//! whom to revive, until it revives someone or the turn ends, through the moves left
+//! after each pass (`both_revivals.rs`).
 //!
 //! The side can pass instead only when it has no one on the bench to bring in, as in any
 //! switch request. Showdown's `pass` is no action: the user keeps its `switchFlag`, and
@@ -379,11 +380,17 @@ fn come_back(
 ///
 /// `Unported` for a battle won there with two waiting, which the state can't hold, and
 /// which can't happen.
-fn come_back_after_turn(battle: &mut Battle<'_>, returning: &[PokemonId]) -> Result<(), StepError> {
+pub(crate) fn come_back_after_turn(
+    battle: &mut Battle<'_>,
+    returning: &[PokemonId],
+) -> Result<(), StepError> {
     battle.inactive_in_slot = returning.to_vec();
     let ended = end_of_turn::run(battle);
     battle.inactive_in_slot.clear();
     ended?;
+    // The end of the turn takes the mark off the slot of a Pokémon whose player passed,
+    // as in `turn.rs`.
+    battle.revival_passed.clear();
     if !battle.state.ended() {
         battle.resolve_faints(true, true)?;
     }
