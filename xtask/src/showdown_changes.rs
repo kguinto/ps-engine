@@ -68,8 +68,6 @@ pub fn check(folder: Option<&str>) -> Result<(), String> {
         return Ok(());
     }
     print!("{}", changes.report(&file));
-    // If explaining fails, such as on a name `check_name` refuses, its error comes after the
-    // count, so the count isn't lost.
     let explained = explain(
         &changes,
         &file,
@@ -77,15 +75,20 @@ pub fn check(folder: Option<&str>) -> Result<(), String> {
         commit.as_deref(),
         &version.regulation,
     );
+    Err(failure(changes.len(), explained))
+}
+
+/// The check's error when `changed` functions differ: their count, then the error that
+/// explaining them gave, if any, such as on a name `check_name` refuses, so the count isn't lost.
+fn failure(changed: usize, explained: Result<(), String>) -> String {
     let failed = explained
         .err()
         .map(|e| format!("\n{e}"))
         .unwrap_or_default();
-    Err(format!(
-        "{} of Showdown's functions changed since they were checked: check the engine's port \
-         of each, then run `cargo xtask parity showdown-changes --write`{failed}",
-        changes.len()
-    ))
+    format!(
+        "{changed} of Showdown's functions changed since they were checked: check the engine's \
+         port of each, then run `cargo xtask parity showdown-changes --write`{failed}"
+    )
 }
 
 /// Writes the file from the newest patch's build: every function, or only those of `effects`,
@@ -356,6 +359,23 @@ mod tests {
             ])
         );
         assert!(accept(&before, &now, &["item:c"], "new").is_err());
+    }
+
+    /// Explaining can fail once the count is known, and the count has to come first.
+    #[test]
+    fn a_refused_name_still_gives_the_count_then_the_error() {
+        let refused = crate::change_report::check_name(&key("item:../x", "onStart"));
+        let error = refused.clone().unwrap_err();
+        let message = failure(3, refused);
+        assert!(
+            message.starts_with("3 of Showdown's functions changed"),
+            "{message}"
+        );
+        assert!(
+            message.ends_with(&format!("--write`\n{error}")),
+            "{message}"
+        );
+        assert!(failure(3, Ok(())).ends_with("--write`"));
     }
 
     /// When Showdown deletes an effect, it's only in the file, and naming it has to clear it.

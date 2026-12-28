@@ -162,7 +162,7 @@ fn save(folder: &Path, key @ (effect, name): &Key, source: &str) -> Result<(), S
 
 /// Fails if an effect's or function's name could lead its file out of the folder. The names are
 /// Showdown's own, so this only guards against a surprise in the build.
-fn check_name((effect, name): &Key) -> Result<(), String> {
+pub fn check_name((effect, name): &Key) -> Result<(), String> {
     for part in [effect, name] {
         if part.contains(['/', '\\']) || part.contains("..") {
             return Err(format!(
