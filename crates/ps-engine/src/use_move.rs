@@ -38,8 +38,8 @@
 //! in (`Battle::inactive_in_slot`): it has HP, so nothing aims the move elsewhere, and
 //! it's named without its position, as off the field. The move goes through every step
 //! of a hit against it, accuracy included, but it isn't active, so an attack works out
-//! its damage without hurting it (`one_hit.rs`), and a status move can't change its
-//! stats (`status_move.rs`).
+//! its damage without hurting it (`hit_damages.rs`), and a status move can't change its
+//! stats (`status_move.rs`). A move such as Roar forces it out (`drag.rs`).
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds

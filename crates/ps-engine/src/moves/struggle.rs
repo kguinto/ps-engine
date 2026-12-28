@@ -85,17 +85,13 @@ fn announce(
     Ok(true)
 }
 
-/// Whether Struggle costs its recoil after hits that did no damage: when its last hit
-/// reached a target and did it none, `last` holding whom it did damage to and how
-/// much; in 2026.6.17, never; and before, once any hit didn't fail (`hit_any`).
-pub(crate) fn costs_without_damage(
-    battle: &Battle<'_>,
-    hit_any: bool,
-    last: &[(PokemonId, u32)],
-) -> bool {
+/// Whether Struggle costs its recoil after hits that did no damage, asked only once a
+/// hit affected a target: when its last hit reached a target and did it none, `last`
+/// holding whom it did damage to and how much; in 2026.6.17, never; and before, always.
+pub(crate) fn costs_without_damage(battle: &Battle<'_>, last: &[(PokemonId, u32)]) -> bool {
     let patch = battle.state.patch();
     if patch < ONLY_FOR_DAMAGE_FROM {
-        hit_any
+        true
     } else if patch < FOR_NO_DAMAGE_AGAIN_FROM {
         false
     } else {

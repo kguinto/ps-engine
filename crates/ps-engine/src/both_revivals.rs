@@ -26,9 +26,11 @@
 //! (`BattleState::off_field_in_slot`), and switches back in after the answer
 //! ([`asked_again`]). If the player passes again, the moves left run while it waits, and
 //! the player is asked again after each, until it revives someone or the end of the turn
-//! comes, after which the Pokémon switches back in. Not supported, an `Unported` error:
-//! a move aimed at the waiting Pokémon (`use_move.rs`), and any other switch request
-//! while it waits.
+//! comes, after which the Pokémon switches back in. A move aimed at the waiting Pokémon
+//! plays on: an attack works out its damage without hurting it (`hit_damages.rs`), a
+//! status move can't change its stats, heal it or give it a status (`status_move.rs`),
+//! and a move such as Roar forces it out, so it stays on the bench (`drag.rs`). Not
+//! supported, an `Unported` error: any other switch request while it waits.
 
 use std::borrow::Cow;
 
