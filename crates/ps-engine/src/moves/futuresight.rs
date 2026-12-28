@@ -73,7 +73,9 @@ const RESTART_FROM: PatchId = PatchId {
 };
 
 /// The turn to land from which Showdown's `onStart` hints, before [`RESTART_FROM`],
-/// that the attack will never land, though one used on turn 253 or 254 still does.
+/// that the attack will never land, though one used on turn 253 or 254 still does. It's
+/// compared with the condition's `ending_turn`, which is the turn it's used on plus 1,
+/// so 254 means used on turn 253.
 const OLD_HINT_FROM: u16 = 254;
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {

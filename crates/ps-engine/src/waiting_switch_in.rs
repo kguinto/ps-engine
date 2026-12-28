@@ -65,9 +65,11 @@ pub(crate) fn defer(
         return Ok(false);
     }
     // Nothing reaches this: a revived Pokémon always switches back in before effects
-    // wait here. One revived behind a move moved up switches back in ahead of that move
-    // (`switch_back.rs`), and one that waits through a switch request does so only with
-    // no move moved up to come (`revival.rs`), which returned above.
+    // wait here. One revived behind a move moved up switches back in before the waiting
+    // effects run, whichever of it and that move goes first (`switch_back.rs` sorts the
+    // two by priority, then Speed, then a tie), and one that waits through a switch
+    // request does so only with no move moved up to come (`revival.rs`), which returned
+    // above.
     if !battle.inactive_in_slot.is_empty() {
         return Err(unported(
             "a Pokémon revived with Revival Blessing waiting to switch back in",
