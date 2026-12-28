@@ -13,6 +13,7 @@
 //   wrong with the last one.
 // - `random` records numbered random battles into a folder. Several processes can
 //   record them together, each doing one part, counted from 0.
+//   A part may be `parts` or more, so `cargo xtask parity explore` can start at any battle.
 //
 // An error is printed with its stack but without Node's excerpt of the source, which
 // makes a failed recording in CI easier to read.

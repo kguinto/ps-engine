@@ -82,6 +82,20 @@ impl Repo {
         self.random_battles().join("done")
     }
 
+    /// The folder for `cargo xtask parity explore`: new random battles, numbered past
+    /// the fixed ones, in `battles/`, and its report of how they differ from Showdown.
+    /// Each run starts it afresh.
+    #[must_use]
+    pub fn explored(&self) -> PathBuf {
+        self.root.join(".cache/parity/explore")
+    }
+
+    /// The folder of new random battles that `cargo xtask parity explore` played.
+    #[must_use]
+    pub fn explored_battles(&self) -> PathBuf {
+        self.explored().join("battles")
+    }
+
     /// The folder where the viewer's traces, views and pages go.
     #[must_use]
     pub fn views(&self) -> PathBuf {
