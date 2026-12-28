@@ -7,7 +7,9 @@
 //! ignores the target's types, so it can be used at a Dark type. Showdown keeps the turn
 //! it lands at, from its own count of turns that starts at 0 and wraps at 256: one used
 //! on turn 255 or later never lands, which a hint says, as it says when such a stuck
-//! attack makes another fail.
+//! attack makes another fail. Before patch 2026.9.9, Showdown's condition has no
+//! `onRestart`, so the second hint isn't given, and the first is given from turn 253,
+//! though an attack used on turn 253 or 254 still lands.
 //!
 //! The condition acts at step 3 of the end of the turn, ordered by the Speed of whoever
 //! is in the slot, even if that Pokémon has fainted. Once its turn has come, it's taken
@@ -61,6 +63,19 @@ const GUARDS_KEPT_FROM: PatchId = PatchId {
     day: 9,
 };
 
+/// The first patch whose Showdown gives the condition an `onRestart`, with its hint for
+/// a stuck attack, and whose `onStart` hints that the attack will never land only from
+/// [`NEVER`] rather than from [`OLD_HINT_FROM`].
+const RESTART_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
+
+/// The turn to land from which Showdown's `onStart` hints, before [`RESTART_FROM`],
+/// that the attack will never land, though one used on turn 253 or 254 still does.
+const OLD_HINT_FROM: u16 = 254;
+
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     instead: Some(foresee),
     ..AttackHooks::NONE
@@ -112,6 +127,10 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
         .get::<FutureMove>()
         .copied();
     if let Some(marked) = marked {
+        // Before 2026.9.9 the condition has no `onRestart`, so adding it again just fails.
+        if battle.state.patch() < RESTART_FROM {
+            return Some(Refusal::Loud);
+        }
         battle.trace_handler(condition_effect(), bearer, Handler::Restart);
         if marked.ending_turn >= NEVER {
             hint(
@@ -130,7 +149,12 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
     };
     battle.start_slot_condition(slot, SlotCondition::FutureMove(state), None);
     battle.trace_handler(condition_effect(), bearer, Handler::Start);
-    if ending_turn >= NEVER {
+    let hinted_from = if battle.state.patch() < RESTART_FROM {
+        OLD_HINT_FROM
+    } else {
+        NEVER
+    };
+    if ending_turn >= hinted_from {
         hint(
             battle,
             "In Gen 8+, Future attacks will never resolve when used on the 255th turn or later.",

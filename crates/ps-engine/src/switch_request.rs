@@ -7,7 +7,8 @@
 //! field, as one a Red Card dragged out (`drag.rs`), or out of HP, are dropped, and so are
 //! those of a side with no one to bring in, unless reviving. Each Pokémon leaving with HP
 //! gets Pursuit's chance, by sides then slots, which checks for waiting effects (`Update`)
-//! though Champions has no Pursuit; Showdown skips it for Revival Blessing, whose user
+//! though Champions has no Pursuit (from patch 2026.9.9; before it, Showdown's chance
+//! had no check); Showdown skips it for Revival Blessing, whose user
 //! doesn't leave, and for Baton Pass and Shed Tail. Then one request asks every player
 //! with a slot to fill (`replacements.rs`), and the rest of the turn, if any, is kept in
 //! the state (`RestOfTurn`).
@@ -42,7 +43,16 @@ use crate::conditions::RevivalBlessing;
 use crate::self_switch::{passes, revival_blessing};
 use crate::send_out::SwitchAction;
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
-use crate::{MoveId, PokemonId, Position, SideId, Slot, StepError};
+use crate::{MoveId, PatchId, PokemonId, Position, SideId, Slot, StepError};
+
+/// The first patch whose Showdown checks for waiting effects after Pursuit's chance for a
+/// Pokémon marked to leave (`runPursuitActivation`). Before it, `runAction` gave that
+/// chance with only Pursuit's event (`BeforeSwitchOut`) and no check.
+const CHECKED_AFTER_PURSUIT_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 /// The action a switch request ends, which names the moment of the switches it asks for
 /// (`replacements.rs`).
@@ -79,7 +89,7 @@ pub(crate) fn ask(
     for &(_, _, by) in &leaving {
         let reviving = by == Some(revival_blessing());
         let passing = by.is_some_and(|by| passes(battle, by).is_some());
-        if !reviving && !passing {
+        if !reviving && !passing && battle.state.patch() >= CHECKED_AFTER_PURSUIT_FROM {
             battle.check_waiting()?;
         }
     }
