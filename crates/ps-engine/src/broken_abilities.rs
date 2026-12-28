@@ -61,6 +61,11 @@ pub(crate) struct ActiveMove {
     /// data, which the Showdown each patch before 2026.6.17 is checked against clears
     /// once the cost is taken, or once `TryMove` stops the move (`moves/steelbeam.rs`).
     pub recoil_owed: bool,
+    /// Whether it has side effects its data doesn't list, as Fling has from the item it
+    /// throws, which Showdown pushes onto the move's `secondaries` (`moves/fling.rs`).
+    /// Status guards that speak up only for a move with none ask it
+    /// (`set_status::plain_move`).
+    pub secondaries_added: bool,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -83,6 +88,7 @@ impl Battle<'_> {
             category: self.patch.moves[id.as_str()].category,
             multihit: false,
             recoil_owed: self.patch.moves[id.as_str()].mind_blown_recoil == Some(true),
+            secondaries_added: false,
         });
     }
 
@@ -101,6 +107,7 @@ impl Battle<'_> {
             category: self.patch.moves[id.as_str()].category,
             multihit: false,
             recoil_owed: false,
+            secondaries_added: false,
         });
     }
 
@@ -126,12 +133,16 @@ impl Battle<'_> {
         })
     }
 
-    /// Whether this Pokémon's ability does nothing now: it's suppressed, as by Gastro Acid
-    /// (`suppressed_abilities.rs`), it isn't active in its slot (`revival.rs`), or it's
-    /// breakable and a move being used ignores it.
+    /// Whether this Pokémon's ability does nothing now: it's off the field, as a Future
+    /// Sight user that has switched out is when the attack lands, it's suppressed, as by
+    /// Gastro Acid (`suppressed_abilities.rs`), it isn't active in its slot
+    /// (`revival.rs`), or it's breakable and a move being used ignores it. Showdown's
+    /// `ignoringAbility` is true off the field too, as `ignoringItem` is
+    /// ([`Battle::ignoring_item`]).
     pub(crate) fn ability_ignored(&self, holder: PokemonId) -> bool {
         let ability = self.state.pokemon(holder).ability();
-        self.ability_suppressed(holder)
+        self.state.position(holder).is_none()
+            || self.ability_suppressed(holder)
             || self.inactive_in_slot == Some(holder)
             || (self.suppressing_ability(holder)
                 && self.ability_has(ability, AbilityFlag::Breakable))

@@ -25,7 +25,7 @@ use crate::Visibility;
 use crate::after_move::AfterMove;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionHooks, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hooks};
 use crate::move_aborted::MoveAborted;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag, TypeName};
@@ -147,18 +147,13 @@ fn uses_up(battle: &Battle<'_>, id: MoveId) -> bool {
     battle.patch.moves[id.as_str()].r#type == TypeName::Electric && id.as_str() != "charge"
 }
 
-/// Ends the condition, if it's there.
+/// Ends the condition, if it's there and its holder has HP left, as Showdown's
+/// `removeVolatile`: a holder knocked out by its own move, as by Supercell Slam's crash,
+/// keeps it, with nothing said, until it faints.
 fn end(battle: &mut Battle<'_>, holder: PokemonId) {
-    if battle
-        .state
-        .pokemon(holder)
-        .volatiles()
-        .get::<Charge>()
-        .is_none()
-    {
+    if !battle.remove_volatile(holder, "charge") {
         return;
     }
-    battle.remove_condition(At::Volatile(holder, "charge"));
     let args = vec![
         battle.pokemon_arg(holder),
         Arg::BareEffect(effect()),
