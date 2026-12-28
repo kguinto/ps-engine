@@ -51,6 +51,8 @@
 //! rolls are named as the harness names them. The sorting of moves when choices are made
 //! is settled again before the first move, so it isn't a moment.
 
+use std::borrow::Cow;
+
 use crate::battle::Battle;
 use crate::conditions::commanding;
 use crate::send_out::{self, SwitchAction};
@@ -150,8 +152,12 @@ pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<()
         white_herb_checks,
     } = queue;
     // White Herb's checks run as the turn goes on after a switch partway through it,
-    // before the effects of the Pokémon coming in (`replacements.rs`).
-    debug_assert!(white_herb_checks.is_empty(), "White Herb's checks have run");
+    // before the effects of the Pokémon coming in (`replacements.rs`), so none is left.
+    if !white_herb_checks.is_empty() {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "White Herb's queued check kept past the switch partway through the turn, before 2026.6.17",
+        )));
+    }
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     let mut switches = switches.into_iter();
     while let Some(switch) = switches.next() {
@@ -250,6 +256,7 @@ pub(crate) fn play_moves(
         }
         // The move may move up an action still to come, or add one (`prioritized.rs`).
         battle.queue = std::mem::take(&mut actions);
+        event_actions::none_queued(battle, "as the next move starts")?;
         use_move::run(battle, action)?;
         actions = std::mem::take(&mut battle.queue);
         drag::run(battle)?;
@@ -278,6 +285,7 @@ pub(crate) fn play_moves(
         crate::moves::encore::run_charges(battle)?;
     }
 
+    event_actions::none_queued(battle, "at the end of the turn")?;
     let before = emergency_exit::hp_of_active(battle);
     end_of_turn::run(battle)?;
     // The end of the turn takes the mark off the slot of a Pokémon whose player passed on

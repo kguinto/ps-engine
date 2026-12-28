@@ -23,6 +23,18 @@
 //! Showdown's `switchIn` cancels every action of the Pokémon going out. One that
 //! fainted keeps it, and the action runs but finds no item to use.
 //!
+//! Only a move run as an action of the turn queues one, since Showdown runs `AfterMove`
+//! only in `runMove`: a chosen move, Encore's or not, one moved up by Instruct or moved
+//! last by Quash, and a move Dancer uses again inside that action. A move used from
+//! inside another, as Copycat's or one Magic Bounce sends back, runs through `useMove`
+//! and queues nothing of its own. Neither do the actions Encore adds for Counter, Mirror
+//! Coat or Focus Punch (`beforeTurnMove` and `priorityChargeMove`), which run a callback
+//! and no move. Champions has no Pursuit, the one move Showdown runs outside an action
+//! of its own, so in the engine every check is queued inside a move's action in
+//! `turn.rs`, and runs right after it. If one is still queued as another move starts or
+//! as the turn ends, the engine stops with an error naming it, rather than run it in
+//! the wrong place.
+//!
 //! The actions still to come are kept in saved state when a switch request stops the
 //! turn (`TurnQueue`). Not ported, each stopping with an error naming it: actions queued
 //! behind a move moved up to go next (order 3, as after Instruct), or behind Counter's
@@ -96,6 +108,19 @@ pub(crate) fn run_queued(battle: &mut Battle<'_>, goes_first: bool) -> Result<bo
     let holders = battle.queued_herb_checks();
     battle.herb_checks.clear();
     run(battle, &holders)
+}
+
+/// Returns an error naming `place` if a White Herb check is still queued there, as when
+/// a move run outside the turn's move actions queued it: it would otherwise run after
+/// the next move, in the wrong place.
+pub(crate) fn none_queued(battle: &Battle<'_>, place: &'static str) -> Result<(), StepError> {
+    if battle.herb_checks.is_empty() {
+        Ok(())
+    } else {
+        Err(StepError::Unported(Cow::Owned(format!(
+            "White Herb's queued check still waiting {place}, before 2026.6.17"
+        ))))
+    }
 }
 
 /// Runs the White Herb checks kept with the rest of a turn that stopped for a switch,

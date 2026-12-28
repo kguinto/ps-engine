@@ -141,7 +141,9 @@ pub(crate) fn stop(
         ..TurnQueue::default()
     };
     let asked = switch_request::ask(battle, None, Ending::Move(after), Some(queue))?;
-    // The checks wait in the state, with the moves (`replacements.rs`).
+    // The checks wait in the state, with the moves (`replacements.rs`). With no request,
+    // the queue made here is thrown away, so they stay in `battle.herb_checks` and run
+    // after this move as usual (`turn.rs`).
     if asked {
         battle.herb_checks.clear();
     }

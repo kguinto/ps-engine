@@ -692,3 +692,94 @@ fn white_herb_checks_tied_as_queued_before_2026_6_17_are_unported() {
         )
     );
 }
+
+#[test]
+fn white_herb_checks_waiting_through_revival_blessings_request_are_unported() {
+    // Red's Snorlax uses Memento and faints, and is replaced by the third. Next turn,
+    // Pawmot, the fastest, uses Revival Blessing, and Blue's Snorlax holding White Herb
+    // queues its check after it. The request for whom to revive goes on with the moves
+    // alone (`revival.rs`), so the engine stops rather than lose the check.
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-A").unwrap(),
+        patch: Some(PatchId {
+            year: 2026,
+            month: 4,
+            day: 11,
+        }),
+        game_type: GameType::Doubles,
+        players: [
+            player(
+                "Red",
+                vec![
+                    set("snorlax", None, &["memento"]),
+                    set("pawmot", None, &["nastyplot", "revivalblessing"]),
+                    set("snorlax", None, &["nastyplot"]),
+                ],
+            ),
+            player(
+                "Blue",
+                vec![
+                    set("snorlax", None, &["nastyplot"]),
+                    set("snorlax", Some("whiteherb"), &["nastyplot"]),
+                ],
+            ),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let teams = Choices {
+        p1: Some(SideChoice::Team(vec![0, 1, 2])),
+        p2: Some(SideChoice::Team(vec![0, 1])),
+    };
+    let state = step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state;
+    let slot = |index: u8, target: Option<Position>| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let blue = || Some(SideChoice::Slots(vec![slot(0, None), slot(0, None)]));
+    let turn = step(
+        &state,
+        &Choices {
+            p1: Some(SideChoice::Slots(vec![
+                slot(0, Some(Position::P2A)),
+                slot(0, None),
+            ])),
+            p2: blue(),
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    let replaced = step(
+        &turn.state,
+        &Choices {
+            p1: Some(SideChoice::Slots(vec![SlotChoice::Switch(2)])),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    let error = step(
+        &replaced.state,
+        &Choices {
+            p1: Some(SideChoice::Slots(vec![slot(0, None), slot(1, None)])),
+            p2: blue(),
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap_err()
+    .error;
+    assert_eq!(
+        error,
+        StepError::Unported(
+            "White Herb's queued check waiting through Revival Blessing's request, before 2026.6.17"
+                .into()
+        )
+    );
+}
