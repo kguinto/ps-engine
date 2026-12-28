@@ -378,10 +378,11 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
 
 /// Reads a step's choices into the engine's terms. A switch to a Pokémon by name looks
 /// it up in the battle, as Showdown does: by its name, ignoring case, or its species.
-pub(crate) fn read_choices(
-    choices: &Choices,
-    state: &BattleState,
-) -> Result<ps_engine::Choices, String> {
+///
+/// # Errors
+///
+/// If a choice can't be read, or names a Pokémon or move the battle doesn't have.
+pub fn read_choices(choices: &Choices, state: &BattleState) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
         let pokemon = |name: &str| {
             let lineup = state.side(side).lineup();

@@ -306,7 +306,7 @@ questions! {
     /// Does some other side effect happen?
     SideEffect = "effect",
 
-    /// Whose move starts what it does before the turn first, as Counter does?
+    /// Who readies their move before the turn first, as Counter does?
     BeforeTurnOrder = "before-turn-order",
     /// Who switches first?
     SwitchOrder = "switch-order",
