@@ -12,7 +12,7 @@
 // Everything comes from the battle's number, so the same number always gives the
 // same battle, and a battle that goes wrong can be made again.
 
-import { LegalPool, toId } from './legal-sets.ts';
+import { LegalPool, toId } from './legal-pool.ts';
 import { Picker } from './picker.ts';
 import { Session } from './recorder.ts';
 import { RefusedChoice } from './refused-choice.ts';

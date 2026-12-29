@@ -1,5 +1,5 @@
 // Lists what each Pokémon in a scenario could become so that its team is legal, nearest to what
-// it was first. make-legal.ts tries them.
+// it was first. legal-search.ts tries them.
 //
 // A set can keep its species, with a legal ability in place of one it can't have and a filler
 // move in place of one it can't learn. Or another species can stand in for it: one that has
@@ -11,21 +11,56 @@
 // What the scenario needs is every move that isn't only a filler, and the ability, unless it's
 // Honey Gather or never named. A move or ability that the scenario names is always needed.
 
-import { NO_POINTS, PLAIN_NATURE, toId } from './legal-sets.ts';
-import type { LegalPool } from './legal-sets.ts';
+import { NO_POINTS, PLAIN_NATURE, toId } from './legal-pool.ts';
+import type { LegalPool } from './legal-pool.ts';
 import type { NamedThings } from './named-things.ts';
-import {
-  FILLER_MOVES,
-  fillerMoves,
-  pointsForSpeed,
-  quietAbilities,
-  speedOf,
-} from './quiet-sets.ts';
+import { FILLER_MOVES, fillerMoves, quietAbilities } from './fillers.ts';
 import type { PokemonSet, Stats } from './scenario.ts';
 import type { Dex } from './showdown.ts';
 
 /** The most species tried in place of one. */
 const MOST_STAND_INS = 24;
+
+/** Natures that change Speed, and one that changes nothing. */
+const NATURES = [PLAIN_NATURE, 'sassy', 'timid'];
+
+/** A Pokémon's Speed as Showdown works it out for Champions, at level 50. */
+export function speedOf(dex: Dex, set: PokemonSet): number {
+  const stat = dex.species.get(set.species).baseStats.spe + set.stat_points.spe + 20;
+  const nature = dex.natures.get(set.nature);
+
+  if (nature.plus === 'spe') {
+    return Math.floor((stat * 110) / 100);
+  }
+
+  return nature.minus === 'spe' ? Math.floor((stat * 90) / 100) : stat;
+}
+
+/**
+ * The nature and Speed points that give a species this Speed, keeping `others` in the other
+ * stats, or null if none do.
+ */
+export function pointsForSpeed(
+  dex: Dex,
+  set: PokemonSet,
+  speed: number,
+): { nature: string; stat_points: Stats } | null {
+  const others = Object.entries(set.stat_points)
+    .filter(([stat]) => stat !== 'spe')
+    .reduce((sum, [, points]) => sum + (points as number), 0);
+
+  for (const nature of NATURES) {
+    for (let spe = 0; spe <= Math.min(32, 66 - others); spe += 1) {
+      const stat_points = { ...set.stat_points, spe };
+
+      if (speedOf(dex, { ...set, nature, stat_points }) === speed) {
+        return { nature, stat_points };
+      }
+    }
+  }
+
+  return null;
+}
 
 /** What a set could become. */
 export interface Variants {

@@ -1,12 +1,12 @@
 // Says what a scenario names: the moves, abilities, items and species in its file's name, its
 // `about`, its `subjects` and the log lines it expects. Those are what it's about, so
-// make-legal.ts doesn't swap them for something quieter.
+// legal-variants.ts doesn't swap them for something quieter.
 //
 // A Pokémon named only to say whose log line it is, as in `|-crit|p2a: Snorlax`, doesn't count:
 // rewritten-text.ts writes that again if the Pokémon changes. Nor does a filler move it uses.
 
-import { toId } from './legal-sets.ts';
-import { FILLER_MOVES } from './quiet-sets.ts';
+import { toId } from './legal-pool.ts';
+import { FILLER_MOVES } from './fillers.ts';
 import type { Scenario } from './scenario.ts';
 
 /** Text as its words, in lower case, with a space at each end. */

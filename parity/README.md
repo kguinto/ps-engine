@@ -248,11 +248,13 @@ cargo xtask parity make-legal --dry-run             # what it can and can't rewr
 cargo xtask parity make-legal turn/order-by-speed   # rewrite and record one, or a folder
 ```
 
-`harness/src/make-legal.ts` keeps each Pokémon if it can, with a legal ability and a filler move
-in place of what it can't have. Otherwise it finds another species that has everything the
-scenario needs, as close as possible, with the same Speed. It fills each side to six with quiet
-Pokémon picked at random, always the same ones for the same `--seed`. A scenario is only
-rewritten if all of this holds:
+It keeps each Pokémon if it can, with a legal ability and a filler move in place of what it can't
+have. Otherwise it finds another species that has everything the scenario needs, as close as
+possible, with the same Speed (`harness/src/legal-variants.ts`). It tries these together until the
+battle goes the same way (`legal-search.ts`). For each try, it fills each side to six with quiet
+Pokémon picked at random, always the same ones for the same `--seed`, plays the battle and compares
+it (`team-trial.ts`). `make-legal.ts` is the program that runs this, and `kept-code.ts` the one that
+then checks which code ran. A scenario is only rewritten if all of this holds:
 
 - **It goes the same way:** the log has the same moves, misses, critical hits, blocks and
   effects, in the same order, for the Pokémon in the same places, and the same conditions after

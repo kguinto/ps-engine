@@ -1,5 +1,6 @@
-// Makes sets that do as little as Champions' rules allow, for the Pokémon in a scenario that
-// aren't what it's about.
+// What fills a place without doing much: the moves and abilities that do as little as Champions'
+// rules allow, and whole Pokémon made of them for the bench. They're for the Pokémon in a scenario
+// that aren't what it's about.
 //
 // Scenarios used to give these Honey Gather and Nasty Plot, which most Pokémon can't have. The
 // legal stand-ins for them are ranked here:
@@ -10,13 +11,13 @@
 //   entering or every turn as worse. An ability with no function can still act, as Levitate
 //   does, so a few are ranked by hand.
 //
-// A ranking is only a first guess: make-legal.ts plays each battle, and passes over a set that
+// A ranking is only a first guess: team-trial.ts plays each battle, and legal-search.ts passes over a set that
 // makes itself heard.
 
-import { NO_POINTS, PLAIN_NATURE, toId } from './legal-sets.ts';
-import type { LegalPool } from './legal-sets.ts';
+import { NO_POINTS, PLAIN_NATURE, toId } from './legal-pool.ts';
+import type { LegalPool } from './legal-pool.ts';
 import type { Picker } from './picker.ts';
-import type { PokemonSet, Stats } from './scenario.ts';
+import type { PokemonSet } from './scenario.ts';
 import type { Dex } from './showdown.ts';
 
 /** Moves that only raise their user's own stats, quietest first. */
@@ -79,47 +80,6 @@ export const quietAbilities = (dex: Dex, species: string): string[] =>
 export function fillerMoves(dex: Dex, species: string): string[] {
   const known = dex.species.getMovePool(species);
   return [...FILLER_MOVES, ...LAST_RESORTS].filter(move => known.has(move));
-}
-
-/** Natures that change Speed, and one that changes nothing. */
-const NATURES = [PLAIN_NATURE, 'sassy', 'timid'];
-
-/** A Pokémon's Speed as Showdown works it out for Champions, at level 50. */
-export function speedOf(dex: Dex, set: PokemonSet): number {
-  const stat = dex.species.get(set.species).baseStats.spe + set.stat_points.spe + 20;
-  const nature = dex.natures.get(set.nature);
-
-  if (nature.plus === 'spe') {
-    return Math.floor((stat * 110) / 100);
-  }
-
-  return nature.minus === 'spe' ? Math.floor((stat * 90) / 100) : stat;
-}
-
-/**
- * The nature and Speed points that give a species this Speed, keeping `others` in the other
- * stats, or null if none do.
- */
-export function pointsForSpeed(
-  dex: Dex,
-  set: PokemonSet,
-  speed: number,
-): { nature: string; stat_points: Stats } | null {
-  const others = Object.entries(set.stat_points)
-    .filter(([stat]) => stat !== 'spe')
-    .reduce((sum, [, points]) => sum + (points as number), 0);
-
-  for (const nature of NATURES) {
-    for (let spe = 0; spe <= Math.min(32, 66 - others); spe += 1) {
-      const stat_points = { ...set.stat_points, spe };
-
-      if (speedOf(dex, { ...set, nature, stat_points }) === speed) {
-        return { nature, stat_points };
-      }
-    }
-  }
-
-  return null;
 }
 
 /** Species with an ability quiet enough to sit on any bench. */

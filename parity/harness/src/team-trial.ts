@@ -1,0 +1,221 @@
+// Plays a scenario with one choice of legal teams, and says whether it went the same way.
+//
+// It fills both teams up to six, plays the scenario's choices with them (full-team-choices.ts),
+// compares the battle with the scenario's (same-battle.ts), and writes its `expect` and `about`
+// again (rewritten-text.ts). The result is a rewrite, or why there's none and how far off it was,
+// which legal-search.ts goes by as it decides which teams to try next.
+//
+// The Pokémon that fill the teams are quiet ones picked at random, from a number made from the
+// scenario's name and the run's seed, so the same run always gives the same teams.
+
+import { createHash } from 'node:crypto';
+
+import { benchMember } from './fillers.ts';
+import { playWithFullTeams } from './full-team-choices.ts';
+import type { FullTeamBattle } from './full-team-choices.ts';
+import type { LegalPool } from './legal-pool.ts';
+import { sameSpecies } from './legal-variants.ts';
+import { Picker } from './picker.ts';
+import { RefusedChoice } from './refused-choice.ts';
+import { aboutText, expectedText, writtenAt } from './rewritten-text.ts';
+import type { Written } from './rewritten-text.ts';
+import { compareBattles } from './same-battle.ts';
+import type { PokemonSet, Recording, Scenario, Step } from './scenario.ts';
+import type { Dex, Showdown } from './showdown.ts';
+import { UnplayableChoices } from './unplayable-choices.ts';
+
+/** A scenario with its name and what Showdown did in it. */
+export interface Original {
+  name: string;
+  scenario: Scenario;
+  recording: Recording;
+}
+
+/** Why a scenario has no rewrite, from the first of these that applies. */
+export type Reason =
+  | 'nobody legal has what it needs'
+  | 'Item Clause'
+  | 'it ends sooner than a full team can'
+  | "it can't be played with full teams"
+  | 'it goes differently'
+  | 'the log lacks what it expects'
+  | 'its about names a Pokémon that became two';
+
+/** How far apart counts as a battle that can't be played. */
+export const UNPLAYABLE = 1000;
+
+/** How a battle went with one arrangement of sets. */
+export interface Tried {
+  sets: PokemonSet[];
+  /** How far from the scenario's, or 0 if it's the same. */
+  apart: number;
+  problem: { reason: Reason; detail: string } | null;
+  rewrite: Scenario | null;
+}
+
+/** Which purpose the bench's picks are for, so that they don't repeat a random battle's. */
+const PICKS_FOR_BENCH = 2;
+
+/** A number from a scenario's name, always the same. */
+const numberOf = (name: string) => createHash('sha256').update(name).digest().readUInt32BE();
+
+/** Plays one scenario with whatever teams it's given. */
+export class TeamTrial {
+  readonly #showdown: Showdown;
+
+  readonly #pool: LegalPool;
+
+  readonly #name: string;
+
+  readonly #scenario: Scenario;
+
+  readonly #recording: Recording;
+
+  readonly #seed: number;
+
+  readonly #before: Written[][];
+
+  /** Whether the scenario is about a tie, so that its ties have to stay. */
+  readonly tied: boolean;
+
+  /** How many Pokémon the first side had. */
+  readonly split: number;
+
+  constructor(
+    showdown: Showdown,
+    pool: LegalPool,
+    { name, scenario, recording }: Original,
+    seed: number,
+  ) {
+    this.#showdown = showdown;
+    this.#pool = pool;
+    this.#name = name;
+    this.#scenario = scenario;
+    this.#recording = recording;
+    this.#seed = seed;
+    this.#before = this.#written(recording.steps[0] as Step);
+    this.split = scenario.players[0].team.length;
+    this.tied = /\b(?:tie[ds]?|tying|same speed)\b/i.test(
+      `${name.replaceAll('-', ' ')} ${scenario.about}`,
+    );
+  }
+
+  get #dex(): Dex {
+    return this.#pool.validator.dex;
+  }
+
+  #nameOf(move: string): string {
+    return this.#dex.moves.get(move).name;
+  }
+
+  #written(step: Step): Written[][] {
+    return writtenAt(step, move => this.#nameOf(move));
+  }
+
+  /** Whether the Pokémon at `i` has the species of one before it on its side. */
+  clashes(sets: PokemonSet[], i: number): boolean {
+    const from = i < this.split ? 0 : this.split;
+    return sets.slice(from, i).some(other => sameSpecies(this.#dex, other, sets[i] as PokemonSet));
+  }
+
+  /** Plays the scenario with these sets, both sides' together, and this seed. */
+  play(sets: PokemonSet[], seed: string): Tried {
+    const failed = (apart: number, reason: Reason, detail: string): Tried => ({
+      sets,
+      apart,
+      problem: { reason, detail },
+      rewrite: null,
+    });
+
+    if (sets.some((_, i) => this.clashes(sets, i))) {
+      return failed(Infinity, 'it goes differently', 'Species Clause');
+    }
+
+    const filled = this.#fill(sets, seed);
+    let battle: FullTeamBattle;
+
+    try {
+      battle = playWithFullTeams(this.#showdown, filled, this.#recording, [
+        this.split,
+        sets.length - this.split,
+      ]);
+    } catch (error) {
+      if (error instanceof RefusedChoice || error instanceof UnplayableChoices) {
+        return failed(UNPLAYABLE, "it can't be played with full teams", error.message);
+      }
+
+      throw error;
+    }
+
+    const after = this.#written(battle.steps[0]?.[0] as Step);
+    const { apart, first } = compareBattles(
+      {
+        teams: this.#scenario.players.map(({ team }) => team),
+        names: this.#before.map(side => side.map(p => p.name)),
+        recording: this.#recording,
+      },
+      { teams: this.#teams(sets), names: after.map(side => side.map(p => p.name)), battle },
+      { nameOf: (kind, id) => this.#dex[kind].get(id).name, withTies: this.tied },
+    );
+
+    if (this.#recording.winner !== null && battle.winner === null) {
+      return failed(500 + apart, 'it ends sooner than a full team can', first ?? '');
+    }
+
+    if (first !== null) {
+      return failed(apart, 'it goes differently', first);
+    }
+
+    const log = battle.steps.flatMap(steps => steps.flatMap(step => step.log)).join('\n');
+    const expect = expectedText(this.#scenario.expect, log, this.#before, after);
+
+    if ('missing' in expect) {
+      return failed(0.5, 'the log lacks what it expects', expect.missing);
+    }
+
+    const about = aboutText(this.#scenario.about, this.#before, after);
+
+    if (about === null) {
+      return failed(0.25, 'its about names a Pokémon that became two', this.#scenario.about);
+    }
+
+    return {
+      sets,
+      apart: 0,
+      problem: null,
+      rewrite: { ...filled, about, expect: expect.texts, choices: battle.choices },
+    };
+  }
+
+  /** Each side's own Pokémon. */
+  #teams(sets: PokemonSet[]): PokemonSet[][] {
+    return [sets.slice(0, this.split), sets.slice(this.split)];
+  }
+
+  /** The scenario with these sets, and its teams filled up to six. */
+  #fill(sets: PokemonSet[], seed: string): Scenario {
+    const pick = new Picker(
+      this.#showdown,
+      PICKS_FOR_BENCH,
+      (numberOf(this.#name) + this.#seed) % 2 ** 32,
+    );
+    const teams = this.#teams(sets);
+    const [red, blue] = this.#scenario.players;
+
+    for (const team of teams) {
+      while (team.length < this.#pool.validator.ruleTable.minTeamSize) {
+        const taken = new Set(team.map(set => this.#dex.species.get(set.species).num));
+        team.push(benchMember(pick, this.#pool, taken));
+      }
+    }
+
+    return {
+      ...this.#scenario,
+      seed,
+      players: [
+        { ...red, team: teams[0] as PokemonSet[] },
+        { ...blue, team: teams[1] as PokemonSet[] },
+      ],
+    };
+  }
+}

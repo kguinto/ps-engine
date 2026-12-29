@@ -23,7 +23,7 @@ import { dirname, join } from 'node:path';
 import { buildFor, readBuilds } from './builds.ts';
 import { findLegalTeams, isLegal } from './legal-search.ts';
 import type { Rewrite } from './legal-search.ts';
-import { LegalPool } from './legal-sets.ts';
+import { LegalPool } from './legal-pool.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 

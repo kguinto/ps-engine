@@ -1,5 +1,5 @@
 // Reduces a battle to what happened in it, leaving out who the Pokémon are, so that a scenario
-// can be compared with a copy of itself that has other teams. make-legal.ts accepts a copy only if
+// can be compared with a copy of itself that has other teams. team-trial.ts accepts a copy only if
 // the two outlines are the same.
 //
 // The outline is Showdown's log, in order, with a Pokémon written as its position alone, HP as
