@@ -98,6 +98,11 @@ only changes when `--write` accepts a new hash, so it says which version the por
 checked against. A change to how Showdown builds its JavaScript also changes hashes: check the
 port again and write the file.
 
+`.github/workflows/showdown-changes.yml` runs the check on Showdown's latest commit every day.
+`--write` only accepts the newest patch's code, so a later change stays listed until the next
+patch. The run therefore fails only the first time it sees a set of changes, and after that
+just lists them in its summary.
+
 `--older` compares the same functions between each older patch's build and the newest's, by
 hash, each listed with its own patch's regulation, so the maintainer can say of each difference
 whether the game changed or Showdown was fixed. For each patch it gives how many functions are
@@ -363,6 +368,10 @@ error in its output.
 `keep` copies one of the battles into `scenarios/` with the same teams, seed and choices,
 so it records as the same battle, and says in its `about` where it first goes wrong. It
 expects nothing yet: cut it down by hand, give it an `expect`, then record and view it.
+
+`.github/workflows/nightly-random-battles.yml` runs `explore` for 30 minutes every night, on
+numbers no other night plays. The report is in the run's summary and its artifact, and the run
+fails if a battle differs from Showdown or couldn't be recorded.
 
 ### The same result everywhere
 

@@ -96,6 +96,10 @@ cargo xtask parity site preview <data> <folder> ...     # a PR's website, with o
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev), and a preview for each PR. It
 runs with a Cloudflare token, so it must never check out or run a PR's code.
 
+Two workflows run on a schedule, and can be started by hand: `nightly-random-battles.yml` plays
+new random battles (`explore`), and `showdown-changes.yml` checks Showdown's latest commit
+every day for changes to code the engine was ported from. `parity/README.md` explains both.
+
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
 critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the
 recording afterwards, with `cargo xtask parity view`, to make sure it shows what the scenario
