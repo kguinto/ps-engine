@@ -12,93 +12,15 @@
 // Everything comes from the battle's number, so the same number always gives the
 // same battle, and a battle that goes wrong can be made again.
 
+import { LegalPool, toId } from './legal-sets.ts';
 import { Picker } from './picker.ts';
 import { Session } from './recorder.ts';
 import { RefusedChoice } from './refused-choice.ts';
 import type { Choices, PokemonSet, Scenario, Stats } from './scenario.ts';
-import type { ActiveRequest, Request, Showdown, Validator } from './showdown.ts';
-import { formatOf } from './showdown.ts';
+import type { ActiveRequest, Request, Showdown } from './showdown.ts';
 
 /** Long enough for nearly every battle to finish. */
 const MAX_STEPS = 150;
-
-/** A name as Showdown's id for it: lower case, letters and digits only. */
-const toId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
-
-/** A set as Showdown's validator wants it. */
-const forValidator = (set: PokemonSet) => ({
-  name: set.species,
-  species: set.species,
-  gender: set.gender,
-  ability: set.ability,
-  item: set.item ?? '',
-  nature: set.nature,
-  level: 50,
-  // Showdown takes a set with no Stat Points at all for a mistake.
-  evs: Object.values(set.stat_points).some(n => n > 0)
-    ? { ...set.stat_points }
-    : { ...set.stat_points, hp: 1 },
-  moves: [...set.moves],
-});
-
-/** Everything that's legal in a regulation, according to Showdown. */
-class Pool {
-  readonly validator: Validator;
-
-  readonly species: string[];
-
-  readonly items: string[];
-
-  readonly natures: string[];
-
-  constructor(showdown: Showdown, regulation: string) {
-    this.validator = showdown.TeamValidator.get(formatOf(showdown, regulation).id);
-    const { dex } = this.validator;
-    this.natures = dex.natures.all().map(n => n.id);
-
-    const bare = (species: string, item: string | null): PokemonSet | null => {
-      const { abilities, gender } = dex.species.get(species);
-      const move = [...dex.species.getMovePool(species)][0];
-
-      if (!move) {
-        return null;
-      }
-
-      return {
-        nickname: null,
-        species,
-        gender: (gender || 'M') as PokemonSet['gender'],
-        shiny: false,
-        ability: toId(abilities['0'] as string),
-        item,
-        nature: 'serious',
-        stat_points: spread([], 0),
-        moves: [move],
-      };
-    };
-
-    const legal = (set: PokemonSet | null) => set !== null && this.problems(set) === null;
-    this.species = dex.species
-      .all()
-      .filter(s => !s.isNonstandard && !s.battleOnly && legal(bare(s.id, null)))
-      .map(s => s.id);
-    const holder = this.species[0] as string;
-    this.items = dex.items
-      .all()
-      .filter(i => !i.isNonstandard && legal(bare(holder, i.id)))
-      .map(i => i.id);
-
-    if (this.species.length < 100 || this.items.length < 50) {
-      throw new Error(
-        `only ${this.species.length} species and ${this.items.length} items are legal`,
-      );
-    }
-  }
-
-  problems(set: PokemonSet): string[] | null {
-    return this.validator.validateSet(forValidator(set), {});
-  }
-}
 
 /** Puts up to 32 Stat Points in each stat, in order, until they run out. */
 function spread(order: (keyof Stats)[], total: number): Stats {
@@ -130,7 +52,7 @@ interface Taken {
  */
 function randomSet(
   pick: Picker,
-  pool: Pool,
+  pool: LegalPool,
   taken: Taken,
   stones: Map<string, string[]>,
   plain: string[],
@@ -166,7 +88,7 @@ function randomSet(
   return pool.problems(set) ? null : set;
 }
 
-function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
+function randomTeam(pick: Picker, pool: LegalPool): PokemonSet[] {
   const { dex } = pool.validator;
   const stones = new Map<string, string[]>();
 
@@ -194,7 +116,7 @@ function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
     }
   }
 
-  const problems = pool.validator.validateTeam(team.map(forValidator));
+  const problems = pool.teamProblems(team);
 
   if (problems) {
     throw new Error(`made an illegal team: ${problems.join('; ')}`);
@@ -284,12 +206,12 @@ function randomChoice(pick: Picker, request: Request): string {
   return (request.active ?? []).map(act).join(', ');
 }
 
-const pools = new Map<string, Pool>();
+const pools = new Map<string, LegalPool>();
 
 /** Makes up a battle and plays it to find out what can be chosen. The same number
  * always gives the same battle. */
 export function randomScenario(showdown: Showdown, regulation: string, number: number): Scenario {
-  const pool = pools.get(regulation) ?? new Pool(showdown, regulation);
+  const pool = pools.get(regulation) ?? new LegalPool(showdown, regulation);
   pools.set(regulation, pool);
   const pick = new Picker(showdown, 1, number);
   const team = randomTeam(pick, pool);
