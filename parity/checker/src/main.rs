@@ -11,7 +11,8 @@
 //!
 //! `explore` checks the new random battles `cargo xtask parity explore` played, and writes
 //! its report, which `explore_report.rs` in the library describes. `keep` saves one of them
-//! as a scenario, to cut down by hand.
+//! as a scenario, to cut down by hand. `verdicts` checks the rewritten scenarios that
+//! `cargo xtask parity make-legal` made, before it puts any in the repo.
 //!
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
 //!
@@ -23,6 +24,7 @@
 //! - `site` makes the website CI publishes, from a folder `data` wrote, perhaps in
 //!   another branch's CI. `site.rs` in the library says why that folder isn't trusted.
 
+use std::collections::BTreeMap;
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -39,6 +41,7 @@ use parity::pages;
 use parity::site::{self, Addresses};
 use parity::threads;
 use parity::trace::Trace;
+use parity::verdict::Verdict;
 use parity::view::{self, About, View};
 
 const USAGE: &str = "\
@@ -46,6 +49,7 @@ usage: parity check [--write | --compare <before folder> <reports folder>]
        parity fingerprint <file> [--same-as <file>]
        parity explore <battles folder> <report folder> <first> <last>
        parity keep <battle.json> <scenario.json>
+       parity verdicts <battles folder> <verdicts.json>
        parity view <scenario> <trace.json> <view.json>
        parity render <view.json> [--step <n>] [--changes log|player|all]
        parity pages <folder> <scenario>...
@@ -72,6 +76,7 @@ fn main() -> ExitCode {
             explore(Path::new(battles), Path::new(reports), first, last)
         }
         ["keep", battle, scenario] => keep(Path::new(battle), Path::new(scenario)),
+        ["verdicts", battles, output] => verdicts(Path::new(battles), Path::new(output)),
         ["view", name, trace, output] => view(name, trace, output),
         ["render", input, ref options @ ..] => render(input, options),
         ["pages", folder, ref names @ ..] if !names.is_empty() => {
@@ -184,6 +189,27 @@ fn keep(battle: &Path, scenario_file: &Path) -> Result<(), String> {
     );
     let json = serde_json::to_string_pretty(&scenario).expect("a scenario can be written");
     write_file(scenario_file, &(json + "\n"))
+}
+
+/// Checks every battle in a folder and the folders in it, and writes how each went, by its path
+/// in the folder without `.json`: nothing if it matches, or the whole verdict.
+fn verdicts(battles: &Path, output: &Path) -> Result<(), String> {
+    let files = BattleFiles::find()?;
+    let paths = json_files(battles)?;
+    let check = |path: &std::path::PathBuf| -> Result<(String, Option<String>), String> {
+        let (scenario, recording) = read_battle(path)?;
+        let verdict = files.check(&scenario, &recording)?.verdict;
+        let name = path.strip_prefix(battles).unwrap_or(path);
+        Ok((
+            name.with_extension("").display().to_string(),
+            (verdict != Verdict::Match).then(|| verdict.to_string()),
+        ))
+    };
+    let all = threads::each(&paths, check)
+        .into_iter()
+        .collect::<Result<BTreeMap<_, _>, String>>()?;
+    let json = serde_json::to_string_pretty(&all).expect("verdicts can be written");
+    write_file(output, &(json + "\n"))
 }
 
 /// Lays out a scenario, or a random battle such as `random/0279`, with its trace.

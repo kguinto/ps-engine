@@ -18,7 +18,7 @@ but much else isn't supported yet.
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
 | `parity/checker/tests/example` | A scenario, its recording and the recording's trace, for the checker's tests. The recording and trace are written by `parity/harness`; never edit them by hand |
 | `parity/files` | The `parity-files` crate. Where parity's files are, and how to read the two written by hand. `xtask` and `parity` share it, so it can't depend on `ps-engine` |
-| `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
+| `parity/harness` | TypeScript that runs inside Showdown and writes down what it does. `make-legal.ts` also rewrites scenarios so that their teams are legal |
 | `parity/scenarios` | Battles to play on both Showdown and the engine |
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
 | `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, or that the maintainer left out for now, so it isn't counted. Everything else is: ask before adding to it |
@@ -75,6 +75,7 @@ Showdown's source.
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
 cargo xtask parity coverage                             # update exercised.json, verified.json and the engine's effect list
+cargo xtask parity make-legal --dry-run turn            # which scenarios can get legal teams; without --dry-run, rewrite them
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update status.md and status.json
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
@@ -99,6 +100,11 @@ runs with a Cloudflare token, so it must never check out or run a PR's code.
 Two workflows run on a schedule, and can be started by hand: `nightly-random-battles.yml` plays
 new random battles (`explore`), and `showdown-changes.yml` checks Showdown's latest commit
 every day for changes to code the engine was ported from. `parity/README.md` explains both.
+
+A new scenario's teams have to be legal, as Showdown's validator judges them: six Pokémon on each
+side, each with an ability and moves it can have, and no species or item twice on a side.
+`make-legal` rewrites older ones, and parity/README.md says how it decides that one still tests
+the same thing.
 
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
 critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the

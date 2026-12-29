@@ -6,6 +6,7 @@ mod code_hashes;
 mod coverage;
 mod explore;
 mod harness;
+mod make_legal;
 mod older_patches;
 mod parity;
 mod showdown;
@@ -41,6 +42,13 @@ usage: cargo xtask <command>
                                       .cache/parity/explore/report.md and report.json
   parity keep <number> <scenario>     save a battle `explore` played as a scenario, to
                                       cut down by hand
+  parity make-legal [--dry-run] [--seed <n>] [<scenario>...]
+                                      rewrite scenarios, or all of them, so that both
+                                      teams are legal, where one plays the same way,
+                                      still runs the same code and matches the engine;
+                                      list the rest and why, in
+                                      .cache/parity/legal-teams/report.md; --dry-run only
+                                      writes the report
   parity showdown-changes [<folder>]  check that the code of Showdown's that a battle can
                                       reach is as parity/showdown-code.txt says it was
                                       checked, in the newest patch's build or the one in
@@ -105,6 +113,7 @@ fn main() -> ExitCode {
         ["parity", "coverage"] => coverage::write(),
         ["parity", "explore", args @ ..] => explore::explore(args),
         ["parity", "keep", number, name] => explore::keep(number, name),
+        ["parity", "make-legal", args @ ..] => make_legal::run(args),
         ["parity", "pairs"] => parity::pairs(),
         ["parity", "showdown-changes", "--write", effects @ ..] => showdown_changes::write(effects),
         ["parity", "showdown-changes", "--older"] => older_patches::compare(),

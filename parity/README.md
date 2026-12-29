@@ -242,6 +242,47 @@ recording has the same path under `recordings/`, so renaming one means moving bo
 recording again isn't needed, since a recording notes what the scenario says, not where
 it is.
 
+A new scenario's teams have to be legal in its regulation and patch, as Showdown's own team
+validator judges them: six Pokémon on each side with abilities and moves they can have, no
+species or item twice on a side, and legal Stat Points. Showdown plays teams that aren't, since
+the harness doesn't ask the validator, so nothing fails yet if one isn't. Many older scenarios
+aren't legal, and `make-legal` rewrites them:
+
+```sh
+cargo xtask parity make-legal --dry-run             # what it can and can't rewrite, and why
+cargo xtask parity make-legal turn/order-by-speed   # rewrite and record one, or a folder
+```
+
+It keeps each Pokémon if it can, with a legal ability and a filler move in place of what it can't
+have. Otherwise it finds another species that has everything the scenario needs, as close as
+possible, with the same Speed (`harness/src/legal-variants.ts`). It tries these together until the
+battle goes the same way (`legal-search.ts`). For each try, it fills each side to six with quiet
+Pokémon picked at random, always the same ones for the same `--seed`, plays the battle and compares
+it (`team-trial.ts`). `make-legal.ts` is the program that runs this, and `kept-code.ts` the one that
+then checks which code ran. A scenario is only rewritten if all of this holds:
+
+- **It goes the same way:** the log has the same moves, misses, critical hits, blocks and
+  effects, in the same order, for the Pokémon in the same places, and the same conditions after
+  each step. How much damage a hit did isn't compared. A scenario about a tie also has to have the
+  same ties, settled the same way.
+- **Its `expect` still holds.** Only what follows from another Pokémon is written again: its
+  name, its full HP and the filler it uses. Any other number has to be the same.
+- **It runs the same code** of Showdown's, measured as coverage does: every block and every roll's
+  answer, for its subjects and everything else. The exceptions are what was replaced, passing over
+  an empty bench, bringing a single Pokémon, sorting ties it isn't about, and leaving a fainted
+  Pokémon in its place where the full team now replaces it.
+- **Its `about` still says who it means:** a name in it can change, but not if it could then mean
+  two Pokémon.
+- **The engine matches it:** the checker's `verdicts` command plays every rewrite on the engine before
+  any is copied into the repo.
+
+It may give a scenario another seed, and add a step where a Pokémon that had nobody to replace it
+now has. The rest are left as they are, and `.cache/parity/legal-teams/report.md` says why: often
+nobody legal has what the scenario needs, or it ends when a side has no one left. Read each new
+recording and its `about`, as for any other. The report has notes on those to read most
+carefully: a name in the `about` changed, or it seems to compare amounts, such as damage, between
+Pokémon that are now different.
+
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
 recording afterwards to make sure it shows what the scenario is for.

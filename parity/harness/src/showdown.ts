@@ -13,7 +13,7 @@ import { realpathSync } from 'node:fs';
 import { createRequire, setSourceMapsSupport } from 'node:module';
 import { resolve } from 'node:path';
 
-import type { GameType } from './scenario.ts';
+import type { GameType, Stats } from './scenario.ts';
 
 /** Showdown's random number generator. */
 export interface Prng {
@@ -87,7 +87,17 @@ export interface Request {
   forceSwitch?: boolean[];
   active?: ActiveRequest[];
   side: {
-    pokemon: { condition: string; active: boolean; commanding?: boolean; reviving?: boolean }[];
+    pokemon: {
+      /** Its side and name, such as `p1: Snorlax`. */
+      ident: string;
+      /** Its species, level and gender, such as `Snorlax, L50, M`. */
+      details: string;
+      condition: string;
+      active: boolean;
+      moves: string[];
+      commanding?: boolean;
+      reviving?: boolean;
+    }[];
   };
 }
 
@@ -181,6 +191,8 @@ export interface Species {
   abilities: Record<string, string>;
   isNonstandard: string | null;
   battleOnly?: unknown;
+  baseStats: Stats;
+  types: string[];
 }
 
 /** An item in the dex. */
@@ -200,15 +212,22 @@ export interface Dex {
   data: Record<'Abilities' | 'Items' | 'Moves' | 'Pokedex' | 'Conditions', DataTable>;
   species: DexTable<Species> & { getMovePool(id: string): Set<string> };
   items: DexTable<Item>;
-  natures: DexTable<{ id: string }>;
+  abilities: DexTable<Effect>;
+  moves: DexTable<Effect>;
+  types: { names(): string[] };
+  natures: DexTable<{ id: string; plus?: string; minus?: string }>;
   formats: DexTable<{ id: string; name: string; mod: string }>;
   mod(id: string): Dex;
+  /** Whether a type of attack can hit a Pokémon of these types. */
+  getImmunity(attack: string, types: string[]): boolean;
+  /** How well it hits, as a power of two: 1 is double, -1 is half. */
+  getEffectiveness(attack: string, types: string[]): number;
 }
 
 /** Checks teams against a format's rules. */
 export interface Validator {
   dex: Dex;
-  ruleTable: { evLimit: number | null; pickedTeamSize: number };
+  ruleTable: { evLimit: number | null; pickedTeamSize: number; minTeamSize: number };
   validateSet(set: object, teamHas: object): string[] | null;
   validateTeam(team: object[]): string[] | null;
 }

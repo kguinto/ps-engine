@@ -1,0 +1,216 @@
+// Lists what each Pokémon in a scenario could become so that its team is legal, nearest to what
+// it was first. legal-search.ts tries them.
+//
+// A set can keep its species, with a legal ability in place of one it can't have and a filler
+// move in place of one it can't learn. Or another species can stand in for it: one that has
+// everything the scenario needs of it, and is as close as possible in what hits it, how well,
+// and its stats, with the same Speed if Stat Points and a nature can give it. The Speed
+// matters most: with the same Speed, the same moves come in the same order and the same ties
+// draw the same numbers.
+//
+// What the scenario needs is every move that isn't only a filler, and the ability, unless it's
+// Honey Gather or never named. A move or ability that the scenario names is always needed.
+
+import { NO_POINTS, PLAIN_NATURE, toId } from './legal-pool.ts';
+import type { LegalPool } from './legal-pool.ts';
+import type { NamedThings } from './named-things.ts';
+import { FILLER_MOVES, fillerMoves, quietAbilities } from './fillers.ts';
+import type { PokemonSet, Stats } from './scenario.ts';
+import type { Dex } from './showdown.ts';
+
+/** The most species tried in place of one. */
+const MOST_STAND_INS = 24;
+
+/** Natures that change Speed, and one that changes nothing. */
+const NATURES = [PLAIN_NATURE, 'sassy', 'timid'];
+
+/** A Pokémon's Speed as Showdown works it out for Champions, at level 50. */
+export function speedOf(dex: Dex, set: PokemonSet): number {
+  const stat = dex.species.get(set.species).baseStats.spe + set.stat_points.spe + 20;
+  const nature = dex.natures.get(set.nature);
+
+  if (nature.plus === 'spe') {
+    return Math.floor((stat * 110) / 100);
+  }
+
+  return nature.minus === 'spe' ? Math.floor((stat * 90) / 100) : stat;
+}
+
+/**
+ * The nature and Speed points that give a species this Speed, keeping `others` in the other
+ * stats, or null if none do.
+ */
+export function pointsForSpeed(
+  dex: Dex,
+  set: PokemonSet,
+  speed: number,
+): { nature: string; stat_points: Stats } | null {
+  const others = Object.entries(set.stat_points)
+    .filter(([stat]) => stat !== 'spe')
+    .reduce((sum, [, points]) => sum + (points as number), 0);
+
+  for (const nature of NATURES) {
+    for (let spe = 0; spe <= Math.min(32, 66 - others); spe += 1) {
+      const stat_points = { ...set.stat_points, spe };
+
+      if (speedOf(dex, { ...set, nature, stat_points }) === speed) {
+        return { nature, stat_points };
+      }
+    }
+  }
+
+  return null;
+}
+
+/** What a set could become. */
+export interface Variants {
+  /** Sets of the same species, nearest first. Just the set itself if it's legal. */
+  kept: PokemonSet[];
+  /** Sets of other species, nearest first. */
+  standIns: PokemonSet[];
+  /** What the scenario needs of it, in words, for when nothing legal has it all. */
+  needs: string;
+}
+
+/** Whether a move is only there to fill a turn. */
+const isFiller = (dex: Dex, named: NamedThings, move: string) =>
+  FILLER_MOVES.includes(move) && !named.has(move, dex.moves.get(move).name);
+
+/** The set with its nature changed if Showdown would take its lack of Stat Points for a mistake. */
+export function withPlainNature(set: PokemonSet): PokemonSet {
+  const empty = Object.values(set.stat_points).every(points => points === 0);
+  return empty && set.nature === 'serious' ? { ...set, nature: PLAIN_NATURE } : set;
+}
+
+/** How differently two species take hits, and how far apart their stats are. */
+function distance(dex: Dex, from: string, to: string): number {
+  const [a, b] = [dex.species.get(from), dex.species.get(to)];
+  const taken = (attack: string, types: string[]) =>
+    dex.getImmunity(attack, types) ? dex.getEffectiveness(attack, types) : -4;
+  const hits = dex.types
+    .names()
+    .filter(type => type !== 'Stellar')
+    .reduce((sum, type) => sum + Math.abs(taken(type, a.types) - taken(type, b.types)), 0);
+  const stats = (Object.keys(NO_POINTS) as (keyof Stats)[])
+    .filter(stat => stat !== 'spe')
+    .reduce((sum, stat) => sum + Math.abs(a.baseStats[stat] - b.baseStats[stat]), 0);
+  return hits + stats / 25;
+}
+
+/** Lists what each of a scenario's sets could become. */
+export class LegalVariants {
+  readonly #pool: LegalPool;
+
+  readonly #named: NamedThings;
+
+  constructor(pool: LegalPool, named: NamedThings) {
+    this.#pool = pool;
+    this.#named = named;
+  }
+
+  get #dex() {
+    return this.#pool.validator.dex;
+  }
+
+  /** What a set could become. */
+  of(original: PokemonSet): Variants {
+    const set = withPlainNature(original);
+    const dex = this.#dex;
+    const { name } = dex.species.get(set.species);
+    const pinned =
+      this.#named.species(name, 'file') || Boolean(dex.items.get(set.item ?? '').megaStone);
+    const needed = set.moves.filter(move => !isFiller(dex, this.#named, move));
+    const ability = this.#neededAbility(set);
+    const words = [
+      ...(ability === null ? [] : [dex.abilities.get(ability).name]),
+      ...needed.map(move => dex.moves.get(move).name),
+    ];
+    return {
+      kept: this.#pool.problems(set) === null ? [set] : this.#kept(set),
+      standIns: pinned ? [] : this.#standIns(set, needed, ability),
+      needs: `${name}${pinned ? ' (named)' : ''} with ${words.join(', ') || 'nothing needed'}`,
+    };
+  }
+
+  /** The ability a stand-in has to have, or null for any. */
+  #neededAbility({ ability }: PokemonSet): string | null {
+    return this.#named.has(ability, this.#dex.abilities.get(ability).name) ? ability : null;
+  }
+
+  /** The same species with only what it can't have replaced. */
+  #kept(set: PokemonSet): PokemonSet[] {
+    const dex = this.#dex;
+
+    if (!this.#pool.species.includes(set.species)) {
+      return [];
+    }
+
+    const own = quietAbilities(dex, set.species);
+    const needed = this.#neededAbility(set);
+    const abilities = own.includes(set.ability) ? [set.ability] : own.filter(() => needed === null);
+    return abilities.flatMap(ability => this.#withFillers({ ...set, ability }));
+  }
+
+  /** The set with each filler it can't learn replaced, one variant for each filler it can. */
+  #withFillers(set: PokemonSet, most = 3): PokemonSet[] {
+    const dex = this.#dex;
+    const known = dex.species.getMovePool(set.species);
+    const isGap = (move: string) => !known.has(move) && isFiller(dex, this.#named, move);
+    const spare = fillerMoves(dex, set.species).filter(move => !set.moves.includes(move));
+    const gaps = set.moves.filter(isGap).length;
+    const choices = gaps === 0 ? 1 : Math.min(most, spare.length - gaps + 1);
+
+    return Array.from({ length: Math.max(choices, 0) }, (_, first) => {
+      const next = spare.slice(first)[Symbol.iterator]();
+      return { ...set, moves: set.moves.map(m => (isGap(m) ? (next.next().value as string) : m)) };
+    }).filter(variant => this.#pool.problems(variant) === null);
+  }
+
+  /** Other species that have everything needed, nearest first. */
+  #standIns(set: PokemonSet, needed: string[], ability: string | null): PokemonSet[] {
+    const dex = this.#dex;
+    const { num } = dex.species.get(set.species);
+    const speed = speedOf(dex, set);
+    const found: { set: PokemonSet; distance: number }[] = [];
+
+    for (const id of this.#pool.species) {
+      const species = dex.species.get(id);
+      const known = dex.species.getMovePool(id);
+      const own = quietAbilities(dex, id);
+
+      if (
+        species.num !== num &&
+        needed.every(move => known.has(move)) &&
+        (ability === null || own.includes(ability))
+      ) {
+        const plain = { ...set, species: id };
+        const tuned = pointsForSpeed(dex, plain, speed);
+        const [variant] = this.#withFillers(
+          {
+            ...plain,
+            ...tuned,
+            gender: (species.gender || (set.gender === 'N' ? 'M' : set.gender)) as 'M' | 'F' | 'N',
+            ability: ability ?? (own.includes(set.ability) ? set.ability : (own[0] as string)),
+          },
+          1,
+        );
+
+        if (variant) {
+          found.push({
+            set: variant,
+            distance: distance(dex, set.species, id) + (tuned ? 0 : 20),
+          });
+        }
+      }
+    }
+
+    return found
+      .toSorted((a, b) => a.distance - b.distance || a.set.species.localeCompare(b.set.species))
+      .slice(0, MOST_STAND_INS)
+      .map(({ set: variant }) => variant);
+  }
+}
+
+/** Whether two sets are the same Pokémon to Species Clause. */
+export const sameSpecies = (dex: Dex, a: PokemonSet, b: PokemonSet) =>
+  dex.species.get(toId(a.species)).num === dex.species.get(toId(b.species)).num;

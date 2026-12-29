@@ -96,6 +96,13 @@ impl Repo {
         self.explored().join("battles")
     }
 
+    /// The folder where `cargo xtask parity make-legal` works: a rewrite of each scenario, or why
+    /// it has none, and its report. Each run starts it afresh.
+    #[must_use]
+    pub fn legal_teams(&self) -> PathBuf {
+        self.root.join(".cache/parity/legal-teams")
+    }
+
     /// The folder where the viewer's traces, views and pages go.
     #[must_use]
     pub fn views(&self) -> PathBuf {

@@ -30,53 +30,13 @@ import { dirname, join } from 'node:path';
 
 import { buildFor, newestBuild, readBuilds } from './builds.ts';
 import type { Build } from './builds.ts';
+import { missing, recordAndCheck, recordingText } from './checked-recording.ts';
 import { randomScenario } from './random.ts';
-import { replay } from './playback.ts';
 import { record } from './recorder.ts';
-import { repeatedNames } from './repeated-names.ts';
-import type { Recording, Scenario } from './scenario.ts';
+import type { Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
-import type { Showdown } from './showdown.ts';
 import { RefusedChoice } from './refused-choice.ts';
 import { UnplayableChoices } from './unplayable-choices.ts';
-
-/** What a scenario expects to see but doesn't. */
-function missing(scenario: Scenario, recording: Recording): string[] {
-  const log = recording.steps.flatMap(step => step.log).join('\n');
-  return scenario.expect.filter(text => !log.includes(text));
-}
-
-/** A recording with each step on its own line, so that changes can be read. */
-function format({ steps, ...rest }: Recording): string {
-  const { setup, winner, ...source } = rest;
-  const fields = Object.entries({ ...source, winner, setup }).map(
-    ([key, value]) => `${JSON.stringify(key)}: ${JSON.stringify(value)}`,
-  );
-  const lines = steps.map(step => `  ${JSON.stringify(step)}`).join(',\n');
-  return `{\n${fields.join(',\n')},\n"steps": [\n${lines}\n]\n}\n`;
-}
-
-/** Records a battle, and makes sure that it plays back the same and uses no name twice. */
-function recordAndCheck(
-  showdown: Showdown,
-  scenario: Scenario,
-  source: { showdown: string; scenario: string },
-) {
-  const recording = record(showdown, scenario, source);
-  const difference = replay(showdown, scenario, recording);
-
-  if (difference) {
-    throw new Error(`it doesn't play back the same: ${difference}`);
-  }
-
-  const repeated = repeatedNames(recording.steps);
-
-  if (repeated.length > 0) {
-    throw new Error(`the engine couldn't tell its answers apart: ${repeated.join('; ')}`);
-  }
-
-  return recording;
-}
 
 /** Reads a scenario, and finds the build to play it on. */
 function open(builds: Build[], file: string) {
@@ -103,7 +63,7 @@ function recordInto(builds: Build[], file: string, output: string) {
   }
 
   mkdirSync(dirname(output), { recursive: true });
-  writeFileSync(output, format(recording));
+  writeFileSync(output, recordingText(recording));
 }
 
 /**

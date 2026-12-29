@@ -333,7 +333,7 @@ fn trace(names: &[String]) -> Result<(), String> {
 
 /// The files of the named scenarios, or of all of them. A folder's name means
 /// everything in it.
-fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
     let mut found = Vec::new();
     let mut folders = vec![repo().scenarios()];
     while let Some(folder) = folders.pop() {
