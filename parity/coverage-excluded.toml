@@ -45,8 +45,9 @@
 #
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
 # checks that ps-data has none of the abilities, items, moves and Pokémon that an entry says
-# are missing, in `effects` or `needs`. ps-data has no list of conditions, so an entry for one
-# has to say in `needs` what would bring it into a battle.
+# are missing, in `effects` or `needs`, unless its kind is `left-out`, since a battle can reach
+# those. ps-data has no list of conditions, so an entry for one has to say in `needs` what
+# would bring it into a battle.
 #
 # When moving to a newer version of Showdown or ps-data, read every entry again, even if the
 # tests pass. They can't tell that a `needs` list is missing something new, such as another
@@ -1348,6 +1349,13 @@ kind = "left-out"
 reason = "it refuses `testfight`, the Fight button's test of whether the last active Pokémon may be locked into a move, with no error, only a new request showing what's disabled. The engine takes a turn's choices at once, and leaves how they're collected to the harness or app around it, so the maintainer chose to leave `testfight` out (#200, #249), though a battle can reach it. Its refusal when the Fight button is known to be safe is still run"
 blocks = [
   { effect = "engine:side", callback = "chooseMove", code = 'this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…' },
+]
+
+[[excluded]]
+kind = "left-out"
+reason = "only Politoed learned the move, and only before 2026.9.9, so no Pokémon can use it on the newest patch, which is where coverage is measured: the maintainer chose to leave it out for now (#531), though a battle can reach it on 2026.4.11 and 2026.6.17"
+effects = [
+  "move:pound",
 ]
 
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
