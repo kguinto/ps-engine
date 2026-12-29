@@ -46,6 +46,8 @@ import { readingNotes } from './rewritten-text.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 import type { Showdown } from './showdown.ts';
+import { changedUses, useNotes, watchBattleUses } from './battle-uses.ts';
+import type { BattleUse } from './battle-uses.ts';
 
 /** What one battle ran. */
 interface Tested {
@@ -54,6 +56,8 @@ interface Tested {
   used: Set<string>;
   /** Each answer to a roll's question, such as `item:focusband focusband true`. */
   answers: Set<string>;
+  /** What it used of the Pokémon that the scenario had. */
+  uses: BattleUse[];
 }
 
 /** A build of Showdown that battles are measured on. */
@@ -153,23 +157,31 @@ class KeptCode {
   }
 
   /** What a recorded battle runs. */
-  async #test(on: Measuring, scenario: Scenario, recording: Recording): Promise<Tested> {
+  async #test(
+    on: Measuring,
+    scenario: Scenario,
+    recording: Recording,
+    members: number[],
+  ): Promise<Tested> {
     // Whatever ran before this battle.
     await this.#counter.ran();
     const used = new Set<string>();
     const answers = new Set<string>();
+    let uses: BattleUse[] = [];
     const difference = replay(on.showdown, scenario, recording, (battle, names) => {
       watchUses(battle, on.showdown, on.withoutCode, effect => used.add(effect));
       watchOutcomes(battle, names, on.moves, ({ effect, question, answer }) => {
         answers.add(`${effect} ${question} ${answer}`);
       });
+      // Last, since those tell effects by their code, and this wraps abilities'.
+      uses = watchBattleUses(battle, members);
     });
 
     if (difference) {
       throw new Error(`it doesn't play back as recorded: ${difference}`);
     }
 
-    return { ran: await this.#counter.ran(), used, answers };
+    return { ran: await this.#counter.ran(), used, answers, uses };
   }
 
   /** What the scenario tested that the rewrite doesn't. */
@@ -209,7 +221,8 @@ class KeptCode {
     rewrites: Scenario[],
   ): Promise<Rewrite> {
     const on = await this.#on(original.scenario);
-    const before = await this.#test(on, original.scenario, original.recording);
+    const members = original.scenario.players.map(({ team }) => team.length);
+    const before = await this.#test(on, original.scenario, original.recording, members);
     let detail = '';
 
     for (const scenario of rewrites) {
@@ -226,7 +239,7 @@ class KeptCode {
 
       // One at a time, because what ran is everything since the last battle.
       // oxlint-disable-next-line no-await-in-loop
-      const after = await this.#test(on, scenario, recording);
+      const after = await this.#test(on, scenario, recording, members);
       const gone = replacedIn(original.scenario, scenario);
       const replaced = scenario.choices.length > original.scenario.choices.length;
       const lost = this.#lost(on, before, after, gone).filter(
@@ -234,7 +247,13 @@ class KeptCode {
       );
 
       if (lost.length === 0) {
-        const notes = readingNotes(original.scenario, scenario);
+        const notes = [
+          ...readingNotes(original.scenario, scenario),
+          ...useNotes(changedUses(before.uses, after.uses), ({ side, member }) => {
+            const { species = '' } = scenario.players[side]?.team[member] ?? {};
+            return on.showdown.Dex.mod('champions').species.get(species).name;
+          }),
+        ];
         return { scenario, recording, text, recording_text: recordingText(recording), notes };
       }
 
