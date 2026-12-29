@@ -162,6 +162,7 @@ test('a full team replaces a Pokémon that had nobody behind it, and it acts fro
 /** A Pokémon as the log writes it. */
 const written = (name: string, maxhp: number, moves: string[]) => ({
   name,
+  species: name,
   details: `${name}, L50, M`,
   maxhp,
   moves,
@@ -218,6 +219,59 @@ test('a name in the about changes with its Pokémon, unless it could mean two', 
   );
   assert.equal(aboutText(about, side('Snorlax', 'Snorlax'), side('Snorlax', 'Emolga')), null);
   assert.equal(aboutText(about, side('Snorlax'), side('Garchomp')), null);
+  assert.equal(aboutText('Two Snorlaxs', side('Snorlax'), side('Emolga')), 'Two Emolgas');
+});
+
+/** An `about` written again for a battle where the Snorlax beside Dondozo became this one. */
+const becomes = (about: string, name: string) =>
+  aboutText(about, side('Dondozo', 'Snorlax'), side('Dondozo', name));
+
+/** One side with a nicknamed Pokémon of this species. */
+const nicknamed = (species: string) => [[{ ...written('Rex', 100, []), species }]];
+
+test('no Pokémon can become one the about names already', () => {
+  assert.equal(becomes('Its boosts end when Dondozo faints', 'Dondozo'), null);
+
+  // A log and the dex leave out the forme that an about can name.
+  for (const [about, name] of [
+    ["Mega Gengar's Shadow Tag", 'Gengar'],
+    ['It turns into Palafin-Hero', 'Palafin'],
+    ['Two Golisopods switch out', 'Golisopod'],
+    ["Farfetch'd holds a Leek", 'Farfetch’d'],
+  ] as const) {
+    assert.equal(becomes(about, name), null, about);
+  }
+
+  for (const [about, name] of [
+    ['Gengarite stays on its holder', 'Gengar'],
+    ['Hypnosis misses', 'Hypno'],
+  ] as const) {
+    assert.equal(becomes(about, name), about);
+  }
+
+  // A nickname hides it in the log, but not from who reads the teams.
+  assert.equal(aboutText('Garchomp hits', nicknamed('Snorlax'), nicknamed('Garchomp')), null);
+});
+
+/** The species of the Pokémon that only fill the teams, without their formes. */
+function benches(found: Found): string[] {
+  assert.ok('rewrites' in found, JSON.stringify(found));
+  return found.rewrites.flatMap(({ players }) =>
+    players.flatMap(({ team }) =>
+      team.slice(2).map(({ species }) => pool.validator.dex.species.get(species).baseSpecies),
+    ),
+  );
+}
+
+test('the bench has no Pokémon that the about names', () => {
+  const original = leftovers();
+  const quiet = benches(rewrite(original));
+  original.about += `, unlike Mega ${[...new Set(quiet)].join("'s, ")}`;
+  const now = benches(rewrite(original));
+  assert.deepEqual(
+    now.filter(species => quiet.includes(species)),
+    [],
+  );
 });
 
 test('a rewrite that may no longer show a comparison is pointed out', () => {

@@ -17,7 +17,7 @@ import type { LegalPool } from './legal-pool.ts';
 import { sameSpecies } from './legal-variants.ts';
 import { Picker } from './picker.ts';
 import { RefusedChoice } from './refused-choice.ts';
-import { aboutText, expectedText, writtenAt } from './rewritten-text.ts';
+import { aboutText, expectedText, namesSpecies, writtenAt } from './rewritten-text.ts';
 import type { Written } from './rewritten-text.ts';
 import { compareBattles } from './same-battle.ts';
 import type { PokemonSet, Recording, Scenario, Step } from './scenario.ts';
@@ -39,7 +39,7 @@ export type Reason =
   | "it can't be played with full teams"
   | 'it goes differently'
   | 'the log lacks what it expects'
-  | 'its about names a Pokémon that became two';
+  | 'its about could mean two Pokémon';
 
 /** How far apart counts as a battle that can't be played. */
 export const UNPLAYABLE = 1000;
@@ -75,6 +75,9 @@ export class TeamTrial {
 
   readonly #before: Written[][];
 
+  /** The dex numbers of the species its `about` names. */
+  readonly #named: Set<number>;
+
   /** Whether the scenario is about a tie, so that its ties have to stay. */
   readonly tied: boolean;
 
@@ -94,6 +97,12 @@ export class TeamTrial {
     this.#recording = recording;
     this.#seed = seed;
     this.#before = this.#written(recording.steps[0] as Step);
+    this.#named = new Set(
+      pool.species
+        .map(id => this.#dex.species.get(id))
+        .filter(({ baseSpecies }) => namesSpecies(scenario.about, baseSpecies))
+        .map(({ num }) => num),
+    );
     this.split = scenario.players[0].team.length;
     this.tied = /\b(?:tie[ds]?|tying|same speed)\b/i.test(
       `${name.replaceAll('-', ' ')} ${scenario.about}`,
@@ -109,7 +118,11 @@ export class TeamTrial {
   }
 
   #written(step: Step): Written[][] {
-    return writtenAt(step, move => this.#nameOf(move));
+    return writtenAt(
+      step,
+      move => this.#nameOf(move),
+      species => this.#dex.species.get(species).baseSpecies,
+    );
   }
 
   /** Whether the Pokémon at `i` has the species of one before it on its side. */
@@ -176,7 +189,7 @@ export class TeamTrial {
     const about = aboutText(this.#scenario.about, this.#before, after);
 
     if (about === null) {
-      return failed(0.25, 'its about names a Pokémon that became two', this.#scenario.about);
+      return failed(0.25, 'its about could mean two Pokémon', this.#scenario.about);
     }
 
     return {
@@ -192,7 +205,14 @@ export class TeamTrial {
     return [sets.slice(0, this.split), sets.slice(this.split)];
   }
 
-  /** The scenario with these sets, and its teams filled up to six. */
+  #numberOf({ species }: PokemonSet): number {
+    return this.#dex.species.get(species).num;
+  }
+
+  /**
+   * The scenario with these sets, and its teams filled up to six. No Pokémon that fills one has a
+   * name that its `about` has, or will have once it's written again.
+   */
   #fill(sets: PokemonSet[], seed: string): Scenario {
     const pick = new Picker(
       this.#showdown,
@@ -201,10 +221,14 @@ export class TeamTrial {
     );
     const teams = this.#teams(sets);
     const [red, blue] = this.#scenario.players;
+    const standIns = sets.filter((_, i) =>
+      namesSpecies(this.#scenario.about, this.#before.flat()[i]?.name as string),
+    );
+    const named = [...this.#named, ...standIns.map(set => this.#numberOf(set))];
 
     for (const team of teams) {
       while (team.length < this.#pool.validator.ruleTable.minTeamSize) {
-        const taken = new Set(team.map(set => this.#dex.species.get(set.species).num));
+        const taken = new Set([...named, ...team.map(set => this.#numberOf(set))]);
         team.push(benchMember(pick, this.#pool, taken));
       }
     }

@@ -272,7 +272,7 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
   an empty bench, bringing a single Pokémon, sorting ties it isn't about, and leaving a fainted
   Pokémon in its place where the full team now replaces it.
 - **Its `about` still says who it means:** a name in it can change, but not if it could then mean
-  two Pokémon.
+  two Pokémon. No other Pokémon, on the bench or off it, becomes one that it names either.
 - **The engine matches it:** the checker's `verdicts` command plays every rewrite on the engine before
   any is copied into the repo.
 

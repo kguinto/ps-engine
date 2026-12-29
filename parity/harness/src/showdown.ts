@@ -186,6 +186,8 @@ interface DexTable<T> {
 export interface Species {
   id: string;
   name: string;
+  /** Its name without a forme, such as `Slowbro` for Slowbro-Galar, which is what a log calls it. */
+  baseSpecies: string;
   num: number;
   gender: string;
   abilities: Record<string, string>;

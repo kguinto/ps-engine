@@ -9,9 +9,11 @@
 // expects every one that its log has, since the text may have been there for either, and there
 // has to be one.
 //
-// In `about`, only names change. If two Pokémon of one name became different ones, or one became
-// another that the `about` names too, the text could mean either, so there's no `about` to write.
-// Whether the rest of the sentence is still true isn't something a program can tell, so the
+// In `about`, only names change. If two Pokémon of one name became different ones, or any became
+// one that the `about` names already, the text could mean either, so there's no `about` to write.
+// That goes for a Pokémon the `about` doesn't name too: "when Dondozo is knocked out" is no longer
+// clear once the Snorlax facing it is another Dondozo. team-trial.ts keeps the same names off the
+// bench. Whether the rest of the sentence is still true isn't something a program can tell, so the
 // copy's notes point at the two ways it's most likely not to be: a name in it changed, or it
 // compares amounts, such as damage, that two of the same Pokémon showed and two different ones
 // no longer do.
@@ -22,6 +24,8 @@ import type { Request } from './showdown.ts';
 /** A Pokémon as the log writes it. */
 export interface Written {
   name: string;
+  /** Its species without a forme, which is also its name unless it has a nickname. */
+  species: string;
   /** Its details, such as `Snorlax, L50, M`. */
   details: string;
   maxhp: number;
@@ -125,19 +129,29 @@ export function expectedText(
 export const writtenAt = (
   { requests }: Pick<Step, 'requests'>,
   moveName: (id: string) => string,
+  baseSpecies: (species: string) => string,
 ): Written[][] =>
   [requests.p1, requests.p2].map(request =>
     (request as Request).side.pokemon.map(({ ident, details, condition, moves }) => ({
       name: ident.slice('p1: '.length),
+      species: baseSpecies(details.split(',')[0] as string),
       details,
       maxhp: Number(condition.split('/')[1]),
       moves: moves.map(id => moveName(id)),
     })),
   );
 
-/** A name as a whole word, with the article before it if there is one. */
-const named = (name: string) =>
-  new RegExp(String.raw`\b(an? )?${name.replace(/[^\w ]/g, String.raw`\$&`)}(?!\w)`, 'gi');
+/**
+ * A name as a whole word, with the article before it if there is one, and the `s` of several. Words
+ * may come around it, as in `Mega Gengar's` or `Palafin-Hero`, but it isn't in `Gengarite`.
+ */
+const named = (name: string) => {
+  const letters = name.replace(/[^\w ’]/g, String.raw`\$&`).replaceAll('’', "['’]");
+  return new RegExp(String.raw`\b(an? )?${letters}(s?)(?!\w)`, 'gi');
+};
+
+/** Whether an `about` names a species, given without its forme, in any forme. */
+export const namesSpecies = (about: string, species: string): boolean => named(species).test(about);
 
 /** Words that compare amounts. */
 const COMPARES =
@@ -154,6 +168,17 @@ function renamed(before: string[], after: string[]): Map<string, Set<string>> {
 
 /** `about` with the names of the Pokémon that changed, or null if one could mean two. */
 export function aboutText(about: string, before: Written[][], after: Written[][]): string | null {
+  const takesAName = before.some((side, s) =>
+    side.some(({ species }, i) => {
+      const now = after[s]?.[i]?.species as string;
+      return now !== species && namesSpecies(about, now);
+    }),
+  );
+
+  if (takesAName) {
+    return null;
+  }
+
   const names = renamed(
     before.flat().map(p => p.name),
     before.flatMap((side, s) => side.map((_, i) => after[s]?.[i]?.name as string)),
@@ -162,14 +187,14 @@ export function aboutText(about: string, before: Written[][], after: Written[][]
 
   for (const [old, [now = old, ...others]] of names) {
     if (named(old).test(about) && (now !== old || others.length > 0)) {
-      if (others.length > 0 || named(now).test(about)) {
+      if (others.length > 0) {
         return null;
       }
 
       const [article, capital] = /^[aeiou]/i.test(now) ? ['an ', 'An '] : ['a ', 'A '];
-      text = text.replace(named(old), (_, had: string = '') => {
+      text = text.replace(named(old), (_, had: string = '', several: string = '') => {
         const has = had.startsWith('A') ? capital : article;
-        return (had && has) + now;
+        return (had && has) + now + several;
       });
     }
   }
