@@ -3,7 +3,7 @@
 // make-legal.ts doesn't swap them for something quieter.
 //
 // A Pokémon named only to say whose log line it is, as in `|-crit|p2a: Snorlax`, doesn't count:
-// expected-text.ts writes that again if the Pokémon changes. Nor does a filler move it uses.
+// rewritten-text.ts writes that again if the Pokémon changes. Nor does a filler move it uses.
 
 import { toId } from './legal-sets.ts';
 import { FILLER_MOVES } from './quiet-sets.ts';

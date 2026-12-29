@@ -11,8 +11,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
-import { aboutText, readingNotes } from '../src/about-text.ts';
-import { expectedText } from '../src/expected-text.ts';
 import { findLegalTeams, isLegal } from '../src/legal-search.ts';
 import type { Found } from '../src/legal-search.ts';
 import { LegalPool } from '../src/legal-sets.ts';
@@ -20,6 +18,7 @@ import { NamedThings } from '../src/named-things.ts';
 import { Picker } from '../src/picker.ts';
 import { benchMember, pointsForSpeed, speedOf } from '../src/quiet-sets.ts';
 import { record } from '../src/recorder.ts';
+import { aboutText, expectedText, readingNotes } from '../src/rewritten-text.ts';
 import type { Choices, PokemonSet, Scenario } from '../src/scenario.ts';
 import { showdown, showdownCommit } from './showdown.ts';
 

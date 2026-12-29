@@ -8,7 +8,7 @@
 //   effect's rolls went;
 // - each block of every other effect's code, unless that effect was only there with a move or
 //   ability that was replaced;
-// - each block of the battle engine's code, except the two that only a small team runs (`SMALL_TEAM`),
+// - each block of the battle engine's code, except the two that only a small team runs,
 //   those that only put things in order, and, where the rewrite brings in a
 //   replacement the scenario had nobody for, those that pass over a fainted Pokémon.
 //
@@ -27,10 +27,9 @@
 // with the rewrite it chose and its recording, or with why it chose none.
 
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { readingNotes } from './about-text.ts';
 import { buildFor, readBuilds } from './builds.ts';
 import type { Build } from './builds.ts';
 import { missing, recordAndCheck, recordingText } from './checked-recording.ts';
@@ -39,11 +38,11 @@ import type { Ran } from './code-blocks.ts';
 import { abilitiesItemsAndMoves, effectCallbacks } from './effects.ts';
 import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
 import { engineCallbacks } from './engine-code.ts';
+import type { Rewrite } from './legal-search.ts';
 import type { Located } from './measure.ts';
 import { ENGINE as ENGINE_ROLLS, watchOutcomes } from './outcomes.ts';
 import { replay } from './playback.ts';
-import { rewriteFiles } from './rewrite-files.ts';
-import type { Rewrite } from './rewrite-files.ts';
+import { readingNotes } from './rewritten-text.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 import type { Showdown } from './showdown.ts';
@@ -258,7 +257,14 @@ const kept = new KeptCode(await BlockCounter.start(), readBuilds(versions), game
 const read = (kind: string, name: string): unknown =>
   JSON.parse(readFileSync(join(parity, kind, `${name}.json`), 'utf8'));
 
-for (const { name, file } of rewriteFiles(folder, Number(part), Number(parts))) {
+// Each process takes every nth file.
+const files = globSync('*/*.json', { cwd: folder })
+  .toSorted()
+  .filter((_, i) => i % Number(parts) === Number(part));
+
+for (const path of files) {
+  const name = path.slice(0, -'.json'.length);
+  const file = join(folder, path);
   const found = JSON.parse(readFileSync(file, 'utf8')) as Rewrite;
 
   if ('rewrites' in found) {

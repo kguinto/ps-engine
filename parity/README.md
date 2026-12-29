@@ -262,8 +262,8 @@ rewritten if all of this holds:
   name, its full HP and the filler it uses. Any other number has to be the same.
 - **It runs the same code** of Showdown's, measured as coverage does: every block and every roll's
   answer, for its subjects and everything else. The exceptions are what was replaced, passing over
-  an empty bench, bringing a single Pokémon, sorting ties it isn't about, and leaving a fainted Pokémon in its place where
-  the full team now replaces it.
+  an empty bench, bringing a single Pokémon, sorting ties it isn't about, and leaving a fainted
+  Pokémon in its place where the full team now replaces it.
 - **Its `about` still says who it means:** a name in it can change, but not if it could then mean
   two Pokémon.
 - **The engine matches it.**

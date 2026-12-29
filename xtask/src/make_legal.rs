@@ -1,7 +1,7 @@
 //! Rewrites scenarios so that both teams are legal, for `cargo xtask parity make-legal`.
 //!
 //! Each scenario goes through three programs, which pass it on as a file in
-//! `.cache/parity/legal-teams/rewrites/` (`parity/harness/src/rewrite-files.ts` has its form):
+//! `.cache/parity/legal-teams/rewrites/` (`Rewrite` in `parity/harness/src/legal-search.ts` is its form):
 //!
 //! 1. `parity/harness/src/make-legal.ts` looks for legal teams that play the battle the same way.
 //! 2. `parity/harness/src/kept-code.ts` picks the first that still runs all the code of

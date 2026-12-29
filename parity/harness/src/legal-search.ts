@@ -14,9 +14,6 @@
 
 import { createHash } from 'node:crypto';
 
-import { aboutText } from './about-text.ts';
-import { expectedText, writtenAt } from './expected-text.ts';
-import type { Written } from './expected-text.ts';
 import { playWithFullTeams } from './full-team-choices.ts';
 import type { FullTeamBattle } from './full-team-choices.ts';
 import { LegalVariants, sameSpecies } from './legal-variants.ts';
@@ -29,6 +26,8 @@ import { RefusedChoice } from './refused-choice.ts';
 import type { PokemonSet, Recording, Scenario, Step } from './scenario.ts';
 import type { Dex, Showdown } from './showdown.ts';
 import { compareBattles } from './same-battle.ts';
+import { aboutText, expectedText, writtenAt } from './rewritten-text.ts';
+import type { Written } from './rewritten-text.ts';
 import { UnplayableChoices } from './unplayable-choices.ts';
 
 /** Why a scenario has no rewrite, from the first of these that applies. */
@@ -43,6 +42,25 @@ export type Reason =
 
 /** Rewrites of a scenario, nearest first, or why there are none. */
 export type Found = { rewrites: Scenario[] } | { reason: Reason; detail: string };
+
+/**
+ * How far a scenario has got, as its file in the rewrites folder has it. make-legal.ts writes the
+ * rewrites it found, or why there are none; kept-code.ts puts the one it chose in their place,
+ * recorded, or why it chose none; and xtask has the checker play that on the engine.
+ */
+export type Rewrite =
+  | { rewrites: Scenario[] }
+  | {
+      scenario: Scenario;
+      recording: Recording;
+      /** What goes in the scenario's file, which the recording has the hash of. */
+      text: string;
+      /** What goes in the recording's file. */
+      recording_text: string;
+      /** What to look at when reading it. */
+      notes: string[];
+    }
+  | { reason: string; detail: string };
 
 /** How many rewrites are enough to choose from. */
 const ENOUGH = 10;

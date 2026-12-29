@@ -15,15 +15,15 @@
 //
 // <versions> is JSON: the Showdown builds there are, oldest first. A scenario is its name, such as
 // `turn/leftovers-fastest-first`, and gets a file by that name in the rewrites folder
-// (rewrite-files.ts).
+// (`Rewrite` in legal-search.ts).
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { buildFor, readBuilds } from './builds.ts';
 import { findLegalTeams, isLegal } from './legal-search.ts';
+import type { Rewrite } from './legal-search.ts';
 import { LegalPool } from './legal-sets.ts';
-import type { Rewrite } from './rewrite-files.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 
