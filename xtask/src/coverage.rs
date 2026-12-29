@@ -104,6 +104,8 @@ pub(crate) fn game_data() -> Result<PathBuf, String> {
 mod tests {
     use std::fs;
 
+    use parity_files::ExclusionKind;
+
     use super::*;
 
     #[test]
@@ -159,7 +161,8 @@ mod tests {
 
     /// Whether ps-data has something in any patch: an item, a Pokémon, an ability that one has
     /// or a move that one learns. If it gets one that an exclusion says is missing, a battle
-    /// could reach the code, whether or not one has yet.
+    /// could reach the code, whether or not one has yet. An entry left out for now is passed
+    /// over: a battle can reach it, so ps-data may well have it, as an older patch has Pound.
     #[test]
     fn ps_data_has_nothing_that_an_exclusion_says_is_missing() {
         let mut had = std::collections::BTreeSet::new();
@@ -188,6 +191,9 @@ mod tests {
                     matches!(kind, Some("item" | "pokemon" | "ability" | "move")),
                     "{need} isn't something ps-data could have"
                 );
+            }
+            if exclusion.kind == ExclusionKind::LeftOut {
+                continue;
             }
             for missing in exclusion.effects.iter().chain(&exclusion.needs) {
                 assert!(!had.contains(missing), "ps-data has {missing}");

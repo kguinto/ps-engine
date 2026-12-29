@@ -97,6 +97,10 @@ cargo xtask parity site preview <data> <folder> ...     # a PR's website, with o
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev), and a preview for each PR. It
 runs with a Cloudflare token, so it must never check out or run a PR's code.
 
+Two workflows run on a schedule, and can be started by hand: `nightly-random-battles.yml` plays
+new random battles (`explore`), and `showdown-changes.yml` checks Showdown's latest commit
+every day for changes to code the engine was ported from. `parity/README.md` explains both.
+
 A new scenario's teams have to be legal, as Showdown's validator judges them: six Pokémon on each
 side, each with an ability and moves it can have, and no species or item twice on a side.
 `make-legal` rewrites older ones, and parity/README.md says how it decides that one still tests
