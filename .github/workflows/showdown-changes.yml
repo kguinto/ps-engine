@@ -1,0 +1,105 @@
+# Checks Showdown's latest commit every day for changes to code a Champions battle can reach,
+# with `cargo xtask parity showdown-changes`, against parity/showdown-code.txt.
+#
+# The file only moves on with a new patch, so a change stays listed until then. So that it
+# isn't reported every day, the job fails only the first time it sees a set of changes: it
+# keeps a hash of each set it has reported as the name of a cache entry. Reading the entry
+# every day keeps GitHub from deleting it; if it's deleted, the changes are reported again.
+# Anything else that goes wrong, such as a build that fails, fails the job every time.
+#
+# The job summary has the list. The artifact has each changed function before and after.
+
+name: Showdown changes
+
+on:
+  schedule:
+    - cron: "41 5 * * *" # 05:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: showdown-changes
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  latest:
+    name: Code changed in Showdown's latest commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: parity/harness/.nvmrc
+      # The newest patch's build, whose code the file was checked against, so the check can
+      # show each changed function before and after. The same key as CI's.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/showdown
+          key: showdown-${{ runner.os }}-${{ hashFiles('parity/versions.toml') }}
+      - run: cargo xtask showdown fetch
+      # Built as `cargo xtask showdown fetch` builds a patch's commit, with install scripts
+      # off, in a folder named for the commit.
+      - name: Build Showdown's latest commit
+        run: |
+          dir="$RUNNER_TEMP/latest"
+          git clone --quiet --depth=1 https://github.com/smogon/pokemon-showdown.git "$dir"
+          commit=$(git -C "$dir" rev-parse HEAD)
+          (cd "$dir" && npm ci --ignore-scripts --no-audit --no-fund && node build)
+          mv "$dir" "$RUNNER_TEMP/$commit"
+          echo "LATEST=$RUNNER_TEMP/$commit" >> "$GITHUB_ENV"
+      # The check fails both for changes and for anything that goes wrong, so its last line
+      # tells them apart. The link to GitHub's diff names the latest commit, which moves
+      # every day, so it's left out of the hash.
+      - name: Compare it with the code the engine was checked against
+        id: check
+        run: |
+          list="$RUNNER_TEMP/changes.txt"
+          if cargo xtask parity showdown-changes "$LATEST" > "$list" 2>&1; then
+            cat "$list"
+            exit 0
+          fi
+          cat "$list"
+          { echo '```'; cat "$list"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -q "functions changed since they were checked" "$list" || exit 1
+          hash=$({
+            grep -E '^(changed|new|gone):|^  [a-z]+:' "$list"
+            if [ -d .cache/parity/showdown-changes/after ]; then
+              find .cache/parity/showdown-changes/after -type f -print0 | sort -z | xargs -0 sha256sum
+            fi
+          } | sha256sum | cut -d ' ' -f 1)
+          echo "$hash" > "$RUNNER_TEMP/reported"
+          echo "changes=$hash" >> "$GITHUB_OUTPUT"
+      - name: Look for these changes among those already reported
+        id: reported
+        if: steps.check.outputs.changes != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/reported
+          key: showdown-changes-reported-${{ steps.check.outputs.changes }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.check.outputs.changes != '' && steps.reported.outputs.cache-hit != 'true'
+        with:
+          name: showdown-changes
+          path: .cache/parity/showdown-changes
+          include-hidden-files: true # .cache is one
+          if-no-files-found: ignore
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.check.outputs.changes != '' && steps.reported.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/reported
+          key: showdown-changes-reported-${{ steps.check.outputs.changes }}
+      - name: Fail if there are changes not reported before
+        if: steps.check.outputs.changes != '' && steps.reported.outputs.cache-hit != 'true'
+        run: |
+          echo "Showdown changed code a battle can reach: see the summary"
+          exit 1
