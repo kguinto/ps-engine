@@ -1,25 +1,48 @@
 {
   "about": "Life Orb hurts its holder when its Future Sight lands",
-  "subjects": ["condition:futuremove"],
+  "subjects": [
+    "condition:futuremove"
+  ],
   "expect": [
-    "|-end|p2a: Snorlax|move: Future Sight",
+    "|-end|p2a: Garganacl|move: Future Sight",
     "|[from] item: Life Orb"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,0000000000000000000000000000001b",
   "players": [
     {
       "name": "Red",
       "team": [
         {
           "nickname": null,
-          "species": "espeon",
+          "species": "alakazam",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "synchronize",
           "item": "lifeorb",
-          "nature": "serious",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 5
+          },
+          "moves": [
+            "futuresight",
+            "doubleteam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -29,18 +52,37 @@
             "spe": 0
           },
           "moves": [
-            "futuresight",
-            "irondefense"
+            "amnesia"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "azumarill",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "hugepower",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cofagrigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "mummy",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,6 +93,46 @@
           },
           "moves": [
             "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "charizard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "blaze",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "basculegionf",
+          "gender": "F",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
           ]
         }
       ]
@@ -60,32 +142,52 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "garganacl",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "clearbody",
           "item": null,
-          "nature": "serious",
+          "nature": "sassy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 0
+            "spe": 1
           },
           "moves": [
-            "nastyplot"
+            "irondefense"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "dondozo",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "unaware",
           "item": null,
-          "nature": "serious",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 1
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "registeel",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -95,7 +197,67 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "emolga",
+          "gender": "M",
+          "shiny": false,
+          "ability": "motordrive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mamoswine",
+          "gender": "M",
+          "shiny": false,
+          "ability": "snowcloak",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "venusaur",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -103,8 +265,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",
