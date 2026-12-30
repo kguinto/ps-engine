@@ -89,7 +89,9 @@ mod tests {
             p1: Some(SideChoice::Team(vec![0])),
             p2: Some(SideChoice::Team(vec![9])),
         };
-        let mut stopped = ps_engine::step(&preview(), &refused, Rolls::likeliest()).unwrap_err();
+        let mut stopped = ps_engine::step(&preview(), &refused, Rolls::likeliest()).expect_err(
+            "relies on the engine refusing a team choice that names a Pokémon past the team",
+        );
         stopped.error = error;
         Err(stopped)
     }

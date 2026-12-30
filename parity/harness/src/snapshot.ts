@@ -4,7 +4,8 @@
 // speed Showdown last worked out for each Pokémon. A snapshot after each decision
 // catches mistakes there. It holds the field, each side's conditions, and each
 // Pokémon's HP, status, item, ability, types, stats, stat changes, volatile effects
-// and moves, and the number each effect's state was given as it started
+// and moves, who Illusion disguises it as, on the field or off it (as its place in
+// its team), and the number each effect's state was given as it started
 // (`effect-orders.ts`).
 //
 // Pokémon are listed in the order their team was entered, because Showdown reorders

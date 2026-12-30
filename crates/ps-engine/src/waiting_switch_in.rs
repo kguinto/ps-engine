@@ -69,7 +69,9 @@ pub(crate) fn defer(
     // effects run, whichever of it and that move goes first (`switch_back.rs` sorts the
     // two by priority, then Speed, then a tie), and one that waits through a switch
     // request does so only with no move moved up to come (`revival.rs`), which returned
-    // above.
+    // above. A switch request made by the move moved up while it waits behind that move
+    // never reaches this either: `switch_back::play_behind` refuses it with `Unported`
+    // when the moves stop for it.
     if !battle.inactive_in_slot.is_empty() {
         return Err(unported(
             "a Pokémon revived with Revival Blessing waiting to switch back in",

@@ -92,8 +92,7 @@ fn run_on_field(
         battle.trace_field_ties(name);
         return Ok(());
     }
-    let mut reacting: Vec<Position> = waiting.iter().map(|w| w.1).collect();
-    reacting.dedup();
+    let reacting: Vec<Position> = waiting.iter().map(|w| w.1).collect();
     let holders = battle.speed_sort_field(field, &reacting, name)?;
     // Each Pokémon's own hooks, in its place among the Pokémon: an action's order is
     // compared first, so only one Pokémon's own hooks can tie.

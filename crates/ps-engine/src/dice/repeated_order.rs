@@ -1,7 +1,8 @@
 //! An order of positions where a group names a position more than once: one for each of
 //! a holder's things in the tie, as when two holders each have two White Herb checks
 //! queued before 2026.6.17 (`event_actions.rs`). Only an order of positions comes here
-//! ([`Dice::order`], [`Dice::field_order`]), and only for such a group, so every other order roll keeps its own path.
+//! ([`Dice::order`], [`Dice::field_order`]), and only for such a group, so every other
+//! order roll keeps its own path.
 //!
 //! The things one position stands for are alike, so an order is a sequence of positions,
 //! and a chosen one is read as a sequence: each place takes the next of that position

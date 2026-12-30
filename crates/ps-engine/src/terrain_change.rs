@@ -10,12 +10,13 @@
 //! them all: the roll then lists every order of each tied group, with Showdown's odds,
 //! and takes as many numbers from a list as Showdown's shuffle does, though where a
 //! Pokémon that doesn't react goes changes nothing, so the roll says it matters only if
-//! two that react are tied together. When nobody reacts, no order can
-//! change anything, so the ties are only traced.
+//! two that react are tied together. When nobody reacts, no order can change anything,
+//! so the ties are only traced.
 //!
-//! Only the terrain seeds react in Champions (`effects/items/terrainseeds.rs`). An item
-//! its holder ignores, as under Klutz or Magic Room, doesn't, as Showdown's `runEvent`
-//! leaves it out (`ignored_items.rs`).
+//! Only the terrain seeds (`effects/items/terrainseeds.rs`) and Mimicry
+//! (`effects/abilities/mimicry.rs`) react in Champions. A seed its holder ignores, as
+//! under Klutz or Magic Room, doesn't, as Showdown's `runEvent` leaves it out
+//! (`ignored_items.rs`).
 //!
 //! Clearing the terrain, as Ice Spinner and Steel Roller do, ends it as running out does
 //! (`conditions/terrain.rs` writes the `-fieldend` line), then runs the event. Nothing
@@ -58,6 +59,12 @@ impl Battle<'_> {
             self.trace_field_ties(name);
             return Ok(());
         }
+        // `reacting` is fixed here, before the sort, while each Pokémon's hooks are read
+        // again on its turn below. One that gained a hook partway through wouldn't count
+        // toward whether the order's roll matters. Nothing in Champions gains one before its
+        // turn: only the terrain seeds and Mimicry react to the terrain. Mimicry changes
+        // only its holder's types, which gives no one a hook, and Symbiosis gives a new
+        // item only to the ally that has just used its seed, whose turn is over.
         for position in self.speed_sort_field(field, &reacting, name)? {
             let Some(id) = self.state.at(position) else {
                 continue;
