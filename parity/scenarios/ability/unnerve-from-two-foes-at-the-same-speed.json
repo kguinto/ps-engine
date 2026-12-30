@@ -5,7 +5,7 @@
   ],
   "expect": [
     "|-ability|p1a: Corviknight|Unnerve",
-    "|-ability|p1b: Corviknight|Unnerve",
+    "|-ability|p1b: Tyranitar|Unnerve",
     "|-setboost|p2a: Snorlax|atk|6|[from] move: Belly Drum"
   ],
   "regulation": "M-D",
@@ -22,7 +22,7 @@
           "shiny": false,
           "ability": "unnerve",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -37,12 +37,32 @@
         },
         {
           "nickname": null,
-          "species": "corviknight",
+          "species": "tyranitar",
           "gender": "M",
           "shiny": false,
           "ability": "unnerve",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 6
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "heracross",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -52,7 +72,67 @@
             "spe": 0
           },
           "moves": [
-            "irondefense"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueye",
+          "gender": "M",
+          "shiny": false,
+          "ability": "longreach",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "lycanroc",
+          "gender": "M",
+          "shiny": false,
+          "ability": "steadfast",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "salazzle",
+          "gender": "F",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
           ]
         }
       ]
@@ -65,7 +145,7 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": "sitrusberry",
           "nature": "serious",
           "stat_points": {
@@ -82,12 +162,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "drampa",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "berserk",
           "item": null,
-          "nature": "serious",
+          "nature": "sassy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -99,14 +179,94 @@
           "moves": [
             "amnesia"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "terrakion",
+          "gender": "N",
+          "shiny": false,
+          "ability": "justified",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mabosstiff",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guarddog",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueye",
+          "gender": "M",
+          "shiny": false,
+          "ability": "longreach",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "infernape",
+          "gender": "M",
+          "shiny": false,
+          "ability": "ironfist",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
