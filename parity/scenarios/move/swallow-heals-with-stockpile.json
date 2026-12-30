@@ -1,6 +1,8 @@
 {
   "about": "Swallow uses up one Stockpile to heal a quarter of the user’s HP, and fails without any",
-  "subjects": ["move:swallow"],
+  "subjects": [
+    "move:swallow"
+  ],
   "expect": [
     "|-heal|p1a: Swalot|",
     "|-end|p1a: Swalot|Stockpile",
@@ -18,7 +20,7 @@
           "species": "swalot",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "liquidooze",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -39,9 +41,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,7 +53,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "quaquaval",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "azumarill",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hugepower",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "lycanrocmidnight",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "bellibolt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "electromorphosis",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
           ]
         }
       ]
@@ -64,9 +146,9 @@
           "species": "pawmot",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "ironfist",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -77,7 +159,7 @@
           },
           "moves": [
             "superfang",
-            "nastyplot"
+            "bulkup"
           ]
         },
         {
@@ -85,9 +167,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -97,7 +179,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pidgeot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "bigpecks",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "lopunny",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonelegant",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hippowdon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandforce",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
           ]
         }
       ]
@@ -105,8 +267,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
