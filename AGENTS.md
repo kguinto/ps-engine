@@ -148,7 +148,12 @@ base no longer does, or if something verified there no longer is.
   caller sets it, so a caller can replay the turn with the result it chooses.
   Parity checks still set Showdown's own pick by name, so the harness has to
   give it the same name. A random pick isn't something unsupported: code that
-  still stops at one is to be fixed, not copied.
+  still stops at one is to be fixed, not copied. The one exception is a tie
+  whose order can't change any battle. It runs in a fixed order with no roll,
+  if Showdown's code shows that at most one of the tied effects can ever act.
+  Allow each pair by name, say why in the module's doc comment, and add a test
+  for any part that depends on ps-data. Any other tie without a roll name is
+  still an error.
 - **Roll names are unstable until the first release.** Saved data refers to
   them, so rename or remove one only on purpose, and say why in a
   `## Roll names changed` section of the PR body (CI fails without it). CI reads
