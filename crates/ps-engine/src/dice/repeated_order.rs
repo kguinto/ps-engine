@@ -173,6 +173,7 @@ mod tests {
 
     const A: Position = Position::P1A;
     const B: Position = Position::P2A;
+    const C: Position = Position::P1B;
 
     #[test]
     fn unequal_counts_give_each_sequence_its_share() {
@@ -214,6 +215,26 @@ mod tests {
                 denominator: 6
             }
         );
+    }
+
+    #[test]
+    fn three_positions_one_repeated_give_twelve_sequences() {
+        let mut dice = Dice::new(Rolls::likeliest());
+        dice.order(id(), &[vec![A, A, B, C]]).unwrap();
+        let record = &dice.finish().records[0];
+        // Showdown shuffles the four things into 4! = 24 orders, all as likely. The two
+        // A's can swap without changing the sequence, so each of the 24 / 2! = 12
+        // sequences comes from 2 of the 24 orders: 1/12 each.
+        assert_eq!(record.options.len(), 12);
+        for option in &record.options {
+            assert_eq!(
+                option.odds,
+                Odds {
+                    numerator: 1,
+                    denominator: 12
+                }
+            );
+        }
     }
 
     #[test]
