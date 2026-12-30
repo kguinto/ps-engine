@@ -3,13 +3,14 @@
 //! effects' states were given as they started are written by `effect_orders.rs`.
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
-//! weren't brought. There's an entry of slot conditions for each slot on the field. Of
+//! weren't brought, and Illusion's disguise by the place of the one it looks like in
+//! that order. There's an entry of slot conditions for each slot on the field. Of
 //! the side conditions the engine has, Spikes and Toxic Spikes have layers.
 
 use std::collections::BTreeMap;
 
 use ps_engine::conditions::{ConditionKind, Conditions};
-use ps_engine::{BattleState, Pokemon, PokemonId, SideId, Slot};
+use ps_engine::{BattleState, CurrentAbilityState, Pokemon, PokemonId, SideId, Slot};
 
 use crate::recording::{PokemonSnapshot, SideCondition, SideSnapshot, Snapshot, Timed};
 
@@ -116,6 +117,10 @@ fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> Po
             .iter()
             .map(|slot| (slot.id.to_string(), slot.pp, slot.max_pp))
             .collect(),
+        illusion: match pokemon.current_ability_state() {
+            CurrentAbilityState::Illusion { looks_like } => Some(looks_like.index),
+            _ => None,
+        },
     }
 }
 

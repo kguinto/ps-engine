@@ -304,7 +304,8 @@ The checker plays each recording on the engine with Showdown's random results, a
 compares each step in order: the rolls and ties, then the log, the requests and the
 state. The state includes the number Showdown gave each effect's state as it started (its
 `effectOrder`), which breaks some ties; those are compared last, once the rest of the state
-matches. It reports the first difference, with what came just before. The engine's
+matches. It also includes who Illusion disguises each Pokémon as, on the field or off it,
+which the log doesn't always show. It reports the first difference, with what came just before. The engine's
 log, requests and state are typed, and know nothing of Showdown's text formats;
 `checker/src/showdown/` writes them in Showdown's form to be compared. The log is
 compared with both halves of each `|split|`, so HP is checked both as its own player

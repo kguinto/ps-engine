@@ -357,6 +357,15 @@ impl Pokemon {
         self.item_history
     }
 
+    /// What its current ability keeps of its own, such as who Illusion disguises it as:
+    /// Showdown's `abilityState`, and its `illusion`. It lasts until the ability changes
+    /// or it leaves the field, but for Illusion's disguise before patch 2026.12.2, which
+    /// is kept off the field.
+    #[must_use]
+    pub const fn current_ability_state(&self) -> CurrentAbilityState {
+        self.ability_state
+    }
+
     /// What its abilities keep for the whole battle: whether each that acts only once in
     /// a battle has acted.
     #[must_use]
