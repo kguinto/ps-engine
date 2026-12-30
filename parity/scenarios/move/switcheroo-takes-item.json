@@ -1,9 +1,11 @@
 {
   "about": "Switcheroo takes the target’s item when the user has none",
-  "subjects": ["move:switcheroo"],
+  "subjects": [
+    "move:switcheroo"
+  ],
   "expect": [
-    "|-activate|p1a: Liepard|move: Trick|[of] p2a: Snorlax",
-    "|-item|p1a: Liepard|Metronome|[from] move: Switcheroo"
+    "|-activate|p1a: Persian|move: Trick|[of] p2a: Snorlax",
+    "|-item|p1a: Persian|Metronome|[from] move: Switcheroo"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -14,19 +16,19 @@
       "team": [
         {
           "nickname": null,
-          "species": "liepard",
+          "species": "persianalola",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "furcoat",
           "item": null,
-          "nature": "serious",
+          "nature": "sassy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 0
+            "spe": 5
           },
           "moves": [
             "switcheroo"
@@ -37,9 +39,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -49,7 +51,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "heliolisk",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandveil",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sceptile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -62,9 +144,69 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": "metronome",
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unaware",
+          "item": null,
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 1
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "beedrill",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sniper",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "persianalola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "furcoat",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -79,12 +221,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "luxray",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "guts",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -94,7 +236,27 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "victreebel",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -102,8 +264,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",
