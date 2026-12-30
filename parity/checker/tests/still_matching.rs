@@ -8,8 +8,9 @@
 //!
 //! - every scenario, unless `.cache/parity/status/status.json` was written and says it
 //!   didn't match then. A scenario added since should match too. Without the status, as in
-//!   a fresh checkout or the copy cargo-mutants builds in, that's every scenario, which is
-//!   how `main` stands. A stale status can only let more through, never fail more;
+//!   a fresh checkout, that's every scenario, which is how `main` stands. cargo-mutants'
+//!   copy takes `.cache/` with it, so it uses the local status if one was written. A stale
+//!   status can only let more through, never fail more;
 //! - as many random battles as the status says matched, or all of them without one. They're
 //!   in `.cache/parity/random`, made by `cargo xtask parity record`; if they aren't there,
 //!   they're skipped, and the test says so on its output.
