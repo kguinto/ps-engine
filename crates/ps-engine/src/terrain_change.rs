@@ -9,7 +9,8 @@
 //! anyone reacts, everyone on the field that hasn't fainted is sorted, as Showdown sorts
 //! them all: the roll then lists every order of each tied group, with Showdown's odds,
 //! and takes as many numbers from a list as Showdown's shuffle does, though where a
-//! Pokémon that doesn't react goes changes nothing. When nobody reacts, no order can
+//! Pokémon that doesn't react goes changes nothing, so the roll says it matters only if
+//! two that react are tied together. When nobody reacts, no order can
 //! change anything, so the ties are only traced.
 //!
 //! Only the terrain seeds react in Champions (`effects/items/terrainseeds.rs`). An item
@@ -41,21 +42,23 @@ impl Battle<'_> {
         let name = self.field_order_name(Question::TerrainOrder);
         // Everyone on the field that hasn't fainted, by recorded speed, as Showdown
         // sorts them whether or not they react.
-        let mut anyone_reacts = false;
+        let mut reacting = Vec::new();
         let mut field = Vec::new();
         for (position, id) in self.state.active() {
             if self.fainted(id) {
                 continue;
             }
-            anyone_reacts |= !hooks(self, id).is_empty();
+            if !hooks(self, id).is_empty() {
+                reacting.push(position);
+            }
             let speed = self.state.pokemon(id).recorded_speed();
             field.push(Ranked::new(Precedence::speed(speed), position));
         }
-        if !anyone_reacts {
+        if reacting.is_empty() {
             self.trace_field_ties(name);
             return Ok(());
         }
-        for position in self.speed_sort(field, name)? {
+        for position in self.speed_sort_field(field, &reacting, name)? {
             let Some(id) = self.state.at(position) else {
                 continue;
             };
@@ -212,6 +215,7 @@ mod tests {
             panic!("one roll, not {rolled:?}");
         };
         assert_eq!(record.value, RollValue::Order(order));
+        assert!(record.matters);
         assert_eq!(
             record.default,
             RollValue::Order(vec![
@@ -248,6 +252,7 @@ mod tests {
             panic!("one roll, not {rolled:?}");
         };
         assert_eq!(record.value, RollValue::Order(order));
+        assert!(!record.matters);
         assert_eq!(record.options.len(), 6);
         assert_eq!(record.numbers.len(), 2);
     }

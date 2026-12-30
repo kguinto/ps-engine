@@ -1,7 +1,7 @@
 //! An order of positions where a group names a position more than once: one for each of
 //! a holder's things in the tie, as when two holders each have two White Herb checks
-//! queued before 2026.6.17 (`event_actions.rs`). Only [`Dice::order`] comes here, and
-//! only for such a group, so every other order roll keeps its own path.
+//! queued before 2026.6.17 (`event_actions.rs`). Only an order of positions comes here
+//! ([`Dice::order`], [`Dice::field_order`]), and only for such a group, so every other order roll keeps its own path.
 //!
 //! The things one position stands for are alike, so an order is a sequence of positions,
 //! and a chosen one is read as a sequence: each place takes the next of that position
@@ -15,12 +15,14 @@ use super::{Dice, numbers_for};
 use crate::{Odds, Position, Rest, RollId, RollOption, RollRecord, RollValue, StepError};
 
 impl Dice<'_> {
-    /// [`Dice::order`] where some group has a position more than once.
+    /// [`Dice::order`] where some group has a position more than once, with whether its
+    /// roll could change anything.
     pub(super) fn repeated_order(
         &mut self,
         id: RollId,
         groups: &[Vec<Position>],
         chosen: Option<&Vec<Position>>,
+        matters: bool,
     ) -> Result<Vec<Vec<Position>>, StepError> {
         let ordered: Vec<Vec<Position>> = if let Some(order) = chosen {
             self.came_up.insert(id);
@@ -53,7 +55,7 @@ impl Dice<'_> {
             default: RollValue::Order(groups.concat()),
             value: RollValue::Order(ordered.concat()),
             chosen: chosen.is_some(),
-            matters: true,
+            matters,
             numbers: groups
                 .iter()
                 .zip(&ordered)

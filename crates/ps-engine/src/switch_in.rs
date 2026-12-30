@@ -15,7 +15,8 @@
 //! (`getAllActive(true)`, fainted or not), whether or not they have an effect, so once
 //! any effect acts, every tied group is rolled here too: the roll lists every order of
 //! each, with Showdown's odds, and takes as many numbers from a list as Showdown's
-//! shuffle does, though where a Pokémon with no effect goes changes nothing. When no
+//! shuffle does, though where a Pokémon with no effect goes changes nothing, so the roll
+//! says it matters only if two with an effect are tied together. When no
 //! effect acts, no order can change anything, so the ties are only traced.
 //!
 //! An effect is skipped if its holder has fainted or no longer has it by the time its
@@ -254,7 +255,8 @@ fn speed_order(
         return Ok(order);
     }
     battle.trace_tie(name, &groups, true);
-    let settled = battle.dice.order(name, &groups)?;
+    let acting: Vec<Position> = waiting.iter().map(|w| w.position).collect();
+    let settled = battle.dice.field_order(name, &groups, &acting)?;
     for (group, settled) in groups.iter().zip(settled) {
         let mut places: Vec<usize> = group
             .iter()
@@ -362,6 +364,7 @@ mod tests {
             panic!("one roll, not {rolled:?}");
         };
         assert_eq!(record.value, RollValue::Order(order));
+        assert!(record.matters);
         assert_eq!(
             record.default,
             RollValue::Order(vec![
@@ -398,6 +401,7 @@ mod tests {
             panic!("one roll, not {rolled:?}");
         };
         assert_eq!(record.value, RollValue::Order(order));
+        assert!(!record.matters);
         assert_eq!(record.options.len(), 6);
         assert_eq!(record.numbers.len(), 2);
         let group = vec![

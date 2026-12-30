@@ -133,7 +133,9 @@ pub struct RollRecord {
     /// Whether the caller set it by name.
     pub chosen: bool,
     /// Whether it could change anything. Showdown makes some rolls that can't, such
-    /// as the accuracy of a move that always hits.
+    /// as the accuracy of a move that always hits, or the order of everyone on the field
+    /// for an event that only some of them react to, where no two that react are tied
+    /// together. Such a roll still lists every result.
     pub matters: bool,
     /// Numbers that give this result when supplied through [`Rest::List`].
     pub numbers: Vec<u32>,
