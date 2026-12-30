@@ -8,7 +8,7 @@
 //! changes forme (`forme_change.rs`). Its forme, and the stats it has in it and in battle,
 //! are in `pokemon/forme.rs`; its moves in `pokemon/move_slot.rs`; what it keeps while it
 //! has transformed in `pokemon/transformed.rs`; what its abilities keep for the whole
-//! battle in `pokemon/ability_flags.rs`.
+//! battle in `per_battle_ability_state.rs`.
 //!
 //! Its details (in the log and the request) show only the forme it has for the rest of
 //! the battle, as Showdown's `details` do. Whether it can Mega Evolve is settled when the
@@ -20,7 +20,6 @@
 //! keeps its ability's, and one that faints keeps its status's. Which change hands out a
 //! number is in `numbering.rs`.
 
-mod ability_flags;
 mod forme;
 mod move_slot;
 mod transformed;
@@ -36,6 +35,7 @@ use crate::copied_boosts::ItemState;
 use crate::current_ability_state::CurrentAbilityState;
 use crate::item_history::ItemHistory;
 use crate::last_move::MoveUsed;
+use crate::per_battle_ability_state::PerBattleAbilityState;
 use crate::pokemon_types::{PokemonType, TypeChange};
 use crate::spec::SpecProblem;
 use crate::turn_history::TurnHistory;
@@ -49,10 +49,6 @@ pub use move_slot::MoveSlot;
 
 /// A Pokémon in a battle.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each is a separate flag of Showdown's, such as `syrupTriggered` and `bondTriggered`"
-)]
 pub struct Pokemon {
     name: String,
     species: SpeciesId,
@@ -86,18 +82,10 @@ pub struct Pokemon {
     /// What it keeps of the items it has held (`item_history.rs`).
     #[serde(default)]
     item_history: ItemHistory,
-    /// Whether its Supersweet Syrup has acted in this battle: Showdown's `syrupTriggered`,
-    /// which lasts through switching out and changes of ability.
+    /// What its abilities keep for the whole battle, through switching out and changes
+    /// of ability (`per_battle_ability_state.rs`).
     #[serde(default)]
-    syrup_triggered: bool,
-    /// Whether its Battle Bond has acted in this battle: Showdown's `bondTriggered`,
-    /// which lasts through switching out and changes of ability.
-    #[serde(default)]
-    bond_triggered: bool,
-    /// Whether its Zero to Hero has said it changed forme: Showdown's
-    /// `heroMessageDisplayed`, which lasts through switching out.
-    #[serde(default)]
-    hero_message_displayed: bool,
+    per_battle_ability_state: PerBattleAbilityState,
     nature: NatureId,
     stat_points: StatsTable,
     /// Its stats in its forme: Showdown's `baseStoredStats` (`pokemon/forme.rs`).
@@ -234,9 +222,7 @@ impl Pokemon {
             item: set.item,
             item_state: ItemState::NONE,
             item_history: ItemHistory::default(),
-            syrup_triggered: false,
-            bond_triggered: false,
-            hero_message_displayed: false,
+            per_battle_ability_state: PerBattleAbilityState::default(),
             nature: set.nature,
             stat_points: set.stat_points,
             hp: stats.hp,
@@ -369,6 +355,13 @@ impl Pokemon {
     #[must_use]
     pub const fn item_history(&self) -> ItemHistory {
         self.item_history
+    }
+
+    /// What its abilities keep for the whole battle: whether each that acts only once in
+    /// a battle has acted.
+    #[must_use]
+    pub const fn per_battle_ability_state(&self) -> PerBattleAbilityState {
+        self.per_battle_ability_state
     }
 
     /// HP left; 0 means it has fainted.
@@ -654,6 +647,10 @@ impl Pokemon {
 
     pub(crate) const fn set_item_history(&mut self, history: ItemHistory) {
         self.item_history = history;
+    }
+
+    pub(crate) const fn set_per_battle_ability_state(&mut self, state: PerBattleAbilityState) {
+        self.per_battle_ability_state = state;
     }
 }
 

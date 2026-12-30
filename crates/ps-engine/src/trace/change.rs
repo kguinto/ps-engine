@@ -25,6 +25,7 @@ use crate::conditions::{ConditionValue, StartOrder, Status};
 use crate::copied_boosts::ItemState;
 use crate::current_ability_state::CurrentAbilityState;
 use crate::last_move::MoveUsed;
+use crate::per_battle_ability_state::PerBattleAbilityState;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
 use crate::reveal::Revealed;
@@ -273,20 +274,15 @@ pub enum Change {
         /// After.
         to: ItemHistory,
     },
-    /// A Pokémon's Supersweet Syrup acted, which it can do once in a battle.
-    SyrupTriggered {
+    /// What a Pokémon's abilities keep for the whole battle: whether each that acts only
+    /// once in a battle, such as Supersweet Syrup, has acted.
+    PerBattleAbilityState {
         /// Whose.
         pokemon: PokemonRef,
-    },
-    /// A Pokémon's Battle Bond acted, which it can do once in a battle.
-    BondTriggered {
-        /// Whose.
-        pokemon: PokemonRef,
-    },
-    /// A Pokémon's Zero to Hero said it changed forme, which it does once in a battle.
-    HeroMessageDisplayed {
-        /// Whose.
-        pokemon: PokemonRef,
+        /// Before.
+        from: PerBattleAbilityState,
+        /// After.
+        to: PerBattleAbilityState,
     },
     /// The number of the state of a Pokémon's ability, item or status
     /// (`effectOrder`).
@@ -520,9 +516,7 @@ impl Change {
             Self::CurrentAbilityState { .. }
             | Self::ItemState { .. }
             | Self::ItemHistory { .. }
-            | Self::SyrupTriggered { .. }
-            | Self::BondTriggered { .. }
-            | Self::HeroMessageDisplayed { .. }
+            | Self::PerBattleAbilityState { .. }
             | Self::StartOrder { .. }
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }
