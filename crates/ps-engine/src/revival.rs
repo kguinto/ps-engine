@@ -93,6 +93,8 @@ pub(crate) fn read(
     choices: &Choices,
     sides: Sides,
 ) -> Result<Option<Option<PokemonId>>, StepError> {
+    // Unlike `replacements::check`, this leaves `off_field_in_slot` alone: reading a
+    // revival never looks at who's on the field, only at the lineup and who fainted.
     let at = battle
         .state
         .rest_of_turn
