@@ -151,7 +151,7 @@ pub(crate) const fn spread(kind: MoveTarget) -> bool {
 }
 
 /// Whether a move is aimed only once its user is sure to use it, after the checks that
-/// can stop it, as sleep and a flinch can: in doubles, one aimed its own way
+/// can stop it, as sleep, a flinch and having no PP left can: in doubles, one aimed its own way
 /// (`scripted_target.rs`), one aimed at a single Pokémon that the automatic choice
 /// left without a target, or one aimed at random, as Outrage is, chosen afresh by a user
 /// with Stalwart, which keeps its target ([`kept_target`]). Showdown picks a foe for each

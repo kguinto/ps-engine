@@ -85,7 +85,15 @@ impl Battle<'_> {
     /// (`t1:p1a:mistyterrain:terrain-order`), and otherwise after the moment, counted
     /// (`t1:switch-in:terrain-order`). A second change in the same use, which Showdown
     /// leaves unnamed, would share the first's name.
+    ///
+    /// A Pokémon coming in names it after the switch-in even while a move is still
+    /// active, as one Whirlwind drags in is: Showdown drags it in once the move's use is
+    /// over, before it clears the active move (`drag.rs`), so the harness names an
+    /// ability it brings in, such as Grassy Surge, `t1:switch-in:terrain-order`.
     pub(crate) fn field_order_name(&mut self, question: Question) -> RollId {
+        if self.moment == Moment::SwitchIn {
+            return self.count_moment(question);
+        }
         let using = self.active_move.and_then(|active| {
             let position = self.state.position(active.user)?;
             Some((position, Effect::Move(active.id).name()))
@@ -141,7 +149,7 @@ mod tests {
     use crate::state::BattleState;
     use crate::trace::{Holder, TraceEvent};
     use crate::{
-        ItemId, Odds, Position, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle,
+        ItemId, MoveId, Odds, Position, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle,
     };
 
     /// The sample battle, with p1a, p1b, p2a and p2b given the recorded speeds `speeds`,
@@ -279,5 +287,23 @@ mod tests {
             at(SideId::P2, Slot::B),
         ];
         assert_eq!(ties, vec![(vec![everyone], false)]);
+    }
+
+    #[test]
+    fn a_pokemon_dragged_in_names_the_order_after_the_switch_in() {
+        // Whirlwind is still active as the Pokémon it drags in comes in.
+        let (state, ids) = field_at("leftovers", [100; 4], &[]);
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        battle.moment = Moment::After(at(SideId::P2, Slot::B));
+        battle.start_active_move(ids[3], MoveId::new("whirlwind").unwrap());
+        battle.count_use(
+            at(SideId::P2, Slot::B),
+            Effect::Move(MoveId::new("whirlwind").unwrap()).name(),
+        );
+        let during = battle.field_order_name(Question::TerrainOrder);
+        assert_eq!(during.to_string(), "t1:p2b:whirlwind:terrain-order");
+        battle.moment = Moment::SwitchIn;
+        let dragged_in = battle.field_order_name(Question::TerrainOrder);
+        assert_eq!(dragged_in.to_string(), "t1:switch-in:terrain-order");
     }
 }

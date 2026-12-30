@@ -3,8 +3,8 @@
 //!
 //! In order: the move action is counted (Showdown's `activeMoveActions`, which Fake Out
 //! reads), then its targets are found (`targets.rs`), or for some moves only once
-//! nothing below can stop them (`targets::aimed_late`). Showdown's `BeforeMove` runs
-//! (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
+//! nothing has stopped them and PP is taken (`targets::aimed_late`). Showdown's
+//! `BeforeMove` runs (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
 //! Chop, a foe's Imprison, confusion or paralysis may stop the move, and then the
 //! `MoveAborted` event runs (`move_aborted.rs`). The move's own last check may stop it
 //! next, as Focus Punch's does when its user lost focus. PP is taken, or the move can't be used
@@ -167,10 +167,6 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.clear_active_move();
         return Ok(());
     }
-    let (aim, picked) = match aimed {
-        Some(aim) => (aim, None),
-        None => first_pick::aim_late(battle, &action, id, chosen, next_use)?,
-    };
     // The move's own last check, as Focus Punch's: it fails, with no `MoveAborted`.
     if moves::stopped_by_own_check(battle, user, id) {
         battle.clear_active_move();
@@ -192,6 +188,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.clear_active_move();
         return Ok(());
     }
+    let (aim, picked) = match aimed {
+        Some(aim) => (aim, None),
+        None => first_pick::aim_late(battle, &action, id, chosen, next_use)?,
+    };
     last_move::used(battle, user, id, action.target.or(picked), &aim);
     choicelock::lock(battle, user, id);
     // An action another move moved up, as Round does its partner's, comes from that
