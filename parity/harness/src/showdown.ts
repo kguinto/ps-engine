@@ -165,7 +165,11 @@ export interface Battle {
   effectState: EffectState;
   /** The move being used, if one is. */
   activeMove: ActiveMove | null;
-  dex: { moves: { get(move: unknown): ActiveMove } };
+  dex: {
+    moves: { get(move: unknown): ActiveMove };
+    /** Whether a type of attack can hit a Pokémon, by its types as they are now. */
+    getImmunity(attack: string, target: Pokemon): boolean;
+  };
   queue: { list: Action[] } & Record<string, AnyFunction>;
   actions: Record<string, AnyFunction>;
   field: {

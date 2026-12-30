@@ -11,18 +11,20 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
+import { changedUses, useNotes } from '../src/battle-uses.ts';
+import type { BattleUse } from '../src/battle-uses.ts';
+import type { Ran } from '../src/code-blocks.ts';
+import { benchMember } from '../src/fillers.ts';
+import { LegalPool } from '../src/legal-pool.ts';
 import { findLegalTeams, isLegal } from '../src/legal-search.ts';
 import type { Found } from '../src/legal-search.ts';
-import { LegalPool } from '../src/legal-pool.ts';
+import { pointsForSpeed, speedOf } from '../src/legal-variants.ts';
+import { onlyDuring, replacedFillers } from '../src/move-stretches.ts';
 import { NamedThings } from '../src/named-things.ts';
 import { Picker } from '../src/picker.ts';
-import { benchMember } from '../src/fillers.ts';
-import { pointsForSpeed, speedOf } from '../src/legal-variants.ts';
 import { record } from '../src/recorder.ts';
 import { aboutText, expectedText, readingNotes } from '../src/rewritten-text.ts';
 import type { Choices, PokemonSet, Scenario } from '../src/scenario.ts';
-import { changedUses, useNotes } from '../src/battle-uses.ts';
-import type { BattleUse } from '../src/battle-uses.ts';
 import { showdown, showdownCommit } from './showdown.ts';
 
 const regulation = 'M-D';
@@ -342,6 +344,134 @@ test('a filler that gives a boost is preferred where the boost is reset', () => 
   assert.match(log, /\|-boost\|p1b: [^]*\|-clearboost\|p1b: /);
 });
 
+test('a replacement keeps an immunity that the scenario sets aside', () => {
+  const original = scenario(
+    "Scrappy lets Sirfetch'd hit a Ghost type with Facade and Brick Break",
+    [set('sirfetchd', ['facade', 'brickbreak'], { ability: 'scrappy' }), snorlax()],
+    [set('gengar', ['nastyplot']), set('gengar', ['nastyplot'])],
+    [
+      { p1: 'team 12', p2: 'team 12' },
+      { p1: 'move 1 1, move 1', p2: 'move 1, move 1' },
+      { p1: 'move 2 2, move 1', p2: 'move 1, move 1' },
+    ],
+    ['|move|p1a: Sirfetch’d|Facade|p2a'],
+  );
+  const found = rewrite(original, 'ability/a-test');
+  assert.ok('rewrites' in found, JSON.stringify(found));
+  const { dex } = pool.validator;
+
+  for (const { players } of found.rewrites) {
+    for (const { species } of players[1].team.slice(0, 2)) {
+      const { types } = dex.species.get(species);
+      assert.ok(!dex.getImmunity('Fighting', types) && !dex.getImmunity('Normal', types), species);
+    }
+  }
+});
+
+/** The species of a rewrite's Pokémon that the scenario had, by side. */
+const castOf = ({ players }: Scenario, original: Scenario) =>
+  players.map(({ team }, i) =>
+    team
+      .slice(0, original.players[i]?.team.length)
+      .map(({ species }) => pool.validator.dex.species.get(species).num),
+  );
+
+// Both are from scenarios that got a stand-in on each side of the same species.
+for (const [name, red, blue, choices, expect, seed] of [
+  [
+    'Inner Focus stops its holder flinching from Fake Out, but its ally still flinches',
+    [set('lucario', ['nastyplot'], { ability: 'innerfocus' }), snorlax()],
+    [set('kangaskhan', ['fakeout']), set('mrmime', ['fakeout'])],
+    [
+      { p1: 'team 12', p2: 'team 12' },
+      { p1: 'move 1, move 1', p2: 'move 1 1, move 1 2' },
+    ],
+    ['|-damage|p1a: Lucario', '|move|p1a: Lucario|Nasty Plot', '|cant|p1b: Snorlax|flinch'],
+    1,
+  ],
+  [
+    'Quick Draw lets a slow Slowbro use Shell Side Arm before a faster foe',
+    [set('slowbrogalar', ['nastyplot', 'shellsidearm'], { ability: 'quickdraw' }), snorlax()],
+    [set('jolteon', ['round']), snorlax()],
+    [
+      { p1: 'team 12', p2: 'team 12' },
+      { p1: 'move 1, move 1', p2: 'move 1 2, move 1' },
+      { p1: 'move 2 2, move 1', p2: 'move 1 2, move 1' },
+    ],
+    ['|-activate|p1a: Slowbro|ability: Quick Draw'],
+    2,
+  ],
+] as const) {
+  test(`a stand-in that the other side has too is avoided: ${name.split(' ').slice(0, 2).join(' ')}`, () => {
+    const original = scenario(name, [...red], [...blue], [...choices], [...expect]);
+    original.seed = `sodium,${String(seed).padStart(32, '0')}`;
+    const found = rewrite(original, 'ability/a-test');
+    assert.ok('rewrites' in found, JSON.stringify(found));
+    const [first] = found.rewrites;
+    assert.ok(first);
+    const [mine, theirs] = castOf(first, original) as [number[], number[]];
+    assert.deepEqual(
+      mine.filter(num => theirs.includes(num)),
+      [],
+      JSON.stringify(first.players.map(({ team }) => team.map(({ species }) => species))),
+    );
+  });
+}
+
+/** A script in which only these characters ran. */
+function ranAt(from: number, to: number): Ran {
+  const marks = new Uint8Array(100);
+  marks.fill(1, from, to);
+  return new Map([['battle.js', marks]]);
+}
+
+test("engine code counts as a filler's only where nothing else ran it", () => {
+  const block = { file: 'battle.js', start: 10, end: 20 };
+  const ran = ranAt;
+  const filler = '1 0 nastyplot';
+  const fillers = new Set([filler]);
+  assert.ok(
+    onlyDuring(
+      [
+        { use: filler, ran: ran(12, 14) },
+        { use: null, ran: ran(50, 60) },
+      ],
+      fillers,
+      block,
+    ),
+  );
+  // Run between moves too, or by another move, it's still required.
+  assert.ok(
+    !onlyDuring(
+      [
+        { use: filler, ran: ran(12, 14) },
+        { use: null, ran: ran(15, 16) },
+      ],
+      fillers,
+      block,
+    ),
+  );
+  assert.ok(
+    !onlyDuring(
+      [
+        { use: filler, ran: ran(12, 14) },
+        { use: '0 0 surf', ran: ran(15, 16) },
+      ],
+      fillers,
+      block,
+    ),
+  );
+  assert.ok(!onlyDuring([{ use: filler, ran: ran(50, 60) }], fillers, block));
+
+  // A filler that the scenario is about isn't one that was replaced.
+  const original = leftovers();
+  const changed = structuredClone(original);
+  (changed.players[1].team[1] as PokemonSet).moves = ['amnesia'];
+  assert.deepEqual([...replacedFillers(original, changed)], ['1 1 nastyplot']);
+  original.subjects = ['move:nastyplot'];
+  assert.deepEqual([...replacedFillers(original, changed)], []);
+});
+
 /** A use of the first side's second Pokémon. */
 const use = (what: string, used: string, changed: boolean): BattleUse => ({
   side: 0,
@@ -418,6 +548,19 @@ test('a rewrite that may no longer show a comparison is pointed out', () => {
   ]);
 });
 
+test('HP that expect pins is pointed out where the rewrite has another seed', () => {
+  const original = leftovers();
+  original.expect.push('|-damage|p2a: Snorlax|166/235');
+  const reseeded = structuredClone(original);
+  assert.deepEqual(readingNotes(original, reseeded), []);
+  reseeded.seed = `sodium,${'3'.padStart(32, '0')}`;
+  // Full HP doesn't come from a roll.
+  assert.deepEqual(readingNotes(original, reseeded), [
+    'it has another seed, so HP that its expect pins may come from another roll: ' +
+      '"|-damage|p2a: Snorlax|166/235"',
+  ]);
+});
+
 test('a move counts as named in what a scenario says, not in a line that shows it moved', () => {
   const original = leftovers();
   original.expect.push('|move|p1b: Snorlax|Nasty Plot|', '|move|p1a: Garchomp|Dragon Claw|');
@@ -482,11 +625,22 @@ test('a rewrite is refused if it no longer runs what the scenario is about, and 
   const louder = structuredClone(compared);
   (louder.players[1].team[0] as PokemonSet).moves = ['amnesia'];
   (louder.players[1].team[0] as PokemonSet).ability = 'thickfat';
+  // Sleep Talk raises nothing, so it doesn't run the engine's code for raising stats that Nasty
+  // Plot did. That code went with the filler it was replaced with.
+  const quiet = structuredClone(compared);
+
+  for (const [player, member] of [
+    [0, 1],
+    [1, 0],
+  ] as const) {
+    (quiet.players[player].team[member] as PokemonSet).moves = ['sleeptalk'];
+  }
 
   for (const [name, before, rewrites] of [
     ['item/hollow', original, [hollow]],
     ['item/second', original, [hollow, good]],
     ['item/louder', compared, [louder]],
+    ['item/quiet', compared, [quiet, louder]],
   ] as const) {
     write(`scenarios/${name}.json`, before);
     write(`recordings/${name}.json`, recorded(before));
@@ -523,4 +677,7 @@ test('a rewrite is refused if it no longer runs what the scenario is about, and 
   const said = read('item/louder').notes?.join('\n') ?? '';
   assert.match(said, /Special Defense is at \+2/);
   assert.match(said, /thickfat/i);
+  const quieter = read('item/quiet');
+  assert.deepEqual(JSON.parse(quieter.text ?? ''), quiet, quieter.detail);
+  assert.deepEqual(quieter.notes, []);
 });

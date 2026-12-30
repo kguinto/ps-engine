@@ -16,6 +16,11 @@
 //   critical hit ignores it, so that isn't a difference, unless the boost it ignored is gone.
 // - **Abilities in hits:** those that change anything while a hit's accuracy or damage is worked
 //   out, even if the damage comes out the same.
+// - **Immunities set aside:** whether the target's types alone would have blocked each hit, as
+//   Ghost blocks Fighting. A hit only gets that far past such an immunity if something set it
+//   aside, such as Scrappy or Foresight, and then the log looks the same whatever the target is.
+//   So a replacement that changes this has lost what such a scenario shows, and team-trial.ts
+//   refuses it rather than noting it.
 // - **Resets, copies, swaps and Baton Pass:** whether each Pokémon has raised or lowered stats for
 //   them to act on. By how much, and mostly which, doesn't matter for that.
 // - **Healing:** whether a move restored its user's HP, as Recover does in place of a filler once
@@ -35,10 +40,12 @@ export interface BattleUse {
   /** Its place in the team as it was entered. */
   member: number;
   /** The stat, `boosts` for how many stats a hit counts as raised, `changes` for whatever acts on
-   * all its stat changes, `ability` for a hit, or `healing` for a move it used. */
+   * all its stat changes, `ability` for a hit, `healing` for a move it used, or `immunity` for a
+   * hit on it. */
   what: string;
   /** What was used: a stage, a count of raised stats, which ways its stats were changed, the
-   * ability if it did anything, or whether it was healed. */
+   * ability if it did anything, whether it was healed, or the hit's type and whether its own
+   * types block that. */
   used: string;
   /** Whether its stats were changed at all, even if that was ignored. */
   changed: boolean;
@@ -180,17 +187,37 @@ export function watchBattleUses(battle: Battle, members: readonly number[]): Bat
 
     return handlers;
   });
-  wrapCall(battle.actions, 'getDamage', (getDamage, user: Pokemon, target: Pokemon) => {
-    // A hit on one that only fills the team, or from one, has no counterpart.
-    const counts = watched.has(user) && watched.has(target);
-    damage.hits += counts ? 1 : 0;
+  wrapCall(
+    battle.actions,
+    'getDamage',
+    (
+      getDamage,
+      user: Pokemon,
+      target: Pokemon,
+      move: { type?: string; category?: string } | number | string,
+    ) => {
+      // A hit on one that only fills the team, or from one, has no counterpart.
+      const counts = watched.has(user) && watched.has(target);
+      const who = watched.get(target);
 
-    try {
-      return counts ? withAbilities(getDamage) : getDamage();
-    } finally {
-      damage.hits -= counts ? 1 : 0;
-    }
-  });
+      // Showdown also works out damage of a set amount, which has no type, and of a status move,
+      // which does none.
+      const hit = typeof move === 'object' && move.category !== 'Status' ? move.type : undefined;
+
+      if (counts && who && hit && hit !== '???') {
+        const blocked = battle.dex.getImmunity(hit, target) ? 'not blocked' : 'blocked';
+        uses.push({ ...who, what: 'immunity', used: `${hit}: ${blocked}`, changed: false });
+      }
+
+      damage.hits += counts ? 1 : 0;
+
+      try {
+        return counts ? withAbilities(getDamage) : getDamage();
+      } finally {
+        damage.hits -= counts ? 1 : 0;
+      }
+    },
+  );
   wrapCall(
     battle.actions,
     'hitStepAccuracy',
@@ -333,6 +360,13 @@ export function useNotes(others: ChangedUse[], nameOf: (use: BattleUse) => strin
 
     if (what === 'healing') {
       return `a filler heals: ${name}'s move left it ${after?.used ?? 'alone'}, where it was ${used}`;
+    }
+
+    if (what === 'immunity') {
+      return (
+        `a replacement changes an immunity that was set aside: ${name} takes ` +
+        `${after?.used ?? 'no such hit'}, where it took ${used}`
+      );
     }
 
     if (what === 'ability') {
