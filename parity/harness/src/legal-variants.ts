@@ -68,6 +68,10 @@ export interface Variants {
   kept: PokemonSet[];
   /** Sets of other species, nearest first. */
   standIns: PokemonSet[];
+  /** The sets of each of those species with every filler and unneeded ability they could have,
+   * for when the first few change something the battle uses. Listed only when asked, since there
+   * are many. */
+  every: () => PokemonSet[];
   /** What the scenario needs of it, in words, for when nothing legal has it all. */
   needs: string;
 }
@@ -125,9 +129,17 @@ export class LegalVariants {
       ...(ability === null ? [] : [dex.abilities.get(ability).name]),
       ...needed.map(move => dex.moves.get(move).name),
     ];
+    const isLegal = this.#pool.problems(set) === null;
+    const variants = (most?: number) => ({
+      kept: isLegal ? [set] : this.#kept(set, most),
+      standIns: pinned ? [] : this.#standIns(set, needed, ability, most),
+    });
     return {
-      kept: this.#pool.problems(set) === null ? [set] : this.#kept(set),
-      standIns: pinned ? [] : this.#standIns(set, needed, ability),
+      ...variants(),
+      every: () => {
+        const { kept, standIns } = variants(Infinity);
+        return [...kept, ...standIns];
+      },
       needs: `${name}${pinned ? ' (named)' : ''} with ${words.join(', ') || 'nothing needed'}`,
     };
   }
@@ -138,7 +150,7 @@ export class LegalVariants {
   }
 
   /** The same species with only what it can't have replaced. */
-  #kept(set: PokemonSet): PokemonSet[] {
+  #kept(set: PokemonSet, most?: number): PokemonSet[] {
     const dex = this.#dex;
 
     if (!this.#pool.species.includes(set.species)) {
@@ -148,7 +160,7 @@ export class LegalVariants {
     const own = quietAbilities(dex, set.species);
     const needed = this.#neededAbility(set);
     const abilities = own.includes(set.ability) ? [set.ability] : own.filter(() => needed === null);
-    return abilities.flatMap(ability => this.#withFillers({ ...set, ability }));
+    return abilities.flatMap(ability => this.#withFillers({ ...set, ability }, most));
   }
 
   /** The set with each filler it can't learn replaced, one variant for each filler it can. */
@@ -166,12 +178,13 @@ export class LegalVariants {
     }).filter(variant => this.#pool.problems(variant) === null);
   }
 
-  /** Other species that have everything needed, nearest first. */
-  #standIns(set: PokemonSet, needed: string[], ability: string | null): PokemonSet[] {
+  /** Other species that have everything needed, nearest first, each with its quietest ability and
+   * first filler, or all of them if there can be more than one. */
+  #standIns(set: PokemonSet, needed: string[], ability: string | null, most = 1): PokemonSet[] {
     const dex = this.#dex;
     const { num } = dex.species.get(set.species);
     const speed = speedOf(dex, set);
-    const found: { set: PokemonSet; distance: number }[] = [];
+    const found: { sets: PokemonSet[]; id: string; distance: number }[] = [];
 
     for (const id of this.#pool.species) {
       const species = dex.species.get(id);
@@ -185,19 +198,21 @@ export class LegalVariants {
       ) {
         const plain = { ...set, species: id };
         const tuned = pointsForSpeed(dex, plain, speed);
-        const [variant] = this.#withFillers(
-          {
-            ...plain,
-            ...tuned,
-            gender: (species.gender || (set.gender === 'N' ? 'M' : set.gender)) as 'M' | 'F' | 'N',
-            ability: ability ?? (own.includes(set.ability) ? set.ability : (own[0] as string)),
-          },
-          1,
+        const gender = species.gender || (set.gender === 'N' ? 'M' : set.gender);
+        const quietest = own.includes(set.ability) ? set.ability : (own[0] as string);
+        // The quietest comes first.
+        const abilities = most > 1 ? [...new Set([quietest, ...own])] : [quietest];
+        const variants = (ability === null ? abilities : [ability]).flatMap(having =>
+          this.#withFillers(
+            { ...plain, ...tuned, gender: gender as PokemonSet['gender'], ability: having },
+            most,
+          ),
         );
 
-        if (variant) {
+        if (variants.length > 0) {
           found.push({
-            set: variant,
+            sets: variants,
+            id,
             distance: distance(dex, set.species, id) + (tuned ? 0 : 20),
           });
         }
@@ -205,9 +220,9 @@ export class LegalVariants {
     }
 
     return found
-      .toSorted((a, b) => a.distance - b.distance || a.set.species.localeCompare(b.set.species))
+      .toSorted((a, b) => a.distance - b.distance || a.id.localeCompare(b.id))
       .slice(0, MOST_STAND_INS)
-      .map(({ set: variant }) => variant);
+      .flatMap(({ sets }) => sets);
   }
 }
 

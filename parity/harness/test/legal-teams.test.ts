@@ -21,6 +21,8 @@ import { pointsForSpeed, speedOf } from '../src/legal-variants.ts';
 import { record } from '../src/recorder.ts';
 import { aboutText, expectedText, readingNotes } from '../src/rewritten-text.ts';
 import type { Choices, PokemonSet, Scenario } from '../src/scenario.ts';
+import { changedUses, useNotes } from '../src/battle-uses.ts';
+import type { BattleUse } from '../src/battle-uses.ts';
 import { showdown, showdownCommit } from './showdown.ts';
 
 const regulation = 'M-D';
@@ -251,6 +253,124 @@ test('no Pokémon can become one the about names already', () => {
 
   // A nickname hides it in the log, but not from who reads the teams.
   assert.equal(aboutText('Garchomp hits', nicknamed('Snorlax'), nicknamed('Garchomp')), null);
+  // Its species is what the about names, so that's what changes.
+  assert.equal(
+    aboutText('A Snorlax rests', nicknamed('Snorlax'), nicknamed('Emolga')),
+    'An Emolga rests',
+  );
+});
+
+/** An `about` written again for a battle with one Pokémon a side. */
+const rewritten = (about: string, before: [string, string], after: [string, string]) =>
+  aboutText(
+    about,
+    before.flatMap(name => side(name)),
+    after.flatMap(name => side(name)),
+  );
+
+test('no other Pokémon can become one that the about names once it is written again', () => {
+  const about = 'Snorlax uses Curse';
+  assert.equal(rewritten(about, ['Snorlax', 'Garchomp'], ['Emolga', 'Emolga']), null);
+  assert.equal(rewritten(about, ['Snorlax', 'Emolga'], ['Emolga', 'Emolga']), null);
+  assert.equal(
+    rewritten('Snorlax hits Garchomp', ['Snorlax', 'Garchomp'], ['Emolga', 'Emolga']),
+    null,
+  );
+  // It could already mean either of these.
+  assert.equal(rewritten(about, ['Snorlax', 'Snorlax'], ['Emolga', 'Emolga']), 'Emolga uses Curse');
+});
+
+/** Flash Fire makes the second Flamethrower on a Snorlax stronger, as long as its filler doesn't
+ * raise Special Defense. */
+const twoHits = () =>
+  scenario(
+    "Flash Fire strengthens Arcanine's own Flamethrower",
+    [set('arcanine', ['flamethrower'], { ability: 'flashfire' }), snorlax()],
+    [snorlax(), set('torkoal', ['flamethrower'])],
+    [
+      { p1: 'team 12', p2: 'team 12' },
+      { p1: 'move 1 1, move 1', p2: 'move 1, move 1 1' },
+      { p1: 'move 1 1, move 1', p2: 'move 1, move 1 1' },
+    ],
+    ['|-start|p1a: Arcanine|ability: Flash Fire'],
+  );
+
+test("a filler that doesn't change what a hit uses is preferred", () => {
+  const found = rewrite(twoHits());
+  assert.ok('rewrites' in found, JSON.stringify(found));
+  const log = recorded(found.rewrites[0] as Scenario)
+    .steps.flatMap(step => step.log)
+    .join('\n');
+  // Everyone else sees it out of 100.
+  const hp = [...log.matchAll(/\|(?:switch|-damage)\|p2a: .*?\|(\d+)\/(?!100\b)\d+/g)].map(m =>
+    Number(m[1]),
+  );
+  assert.equal(hp.length, 3, log);
+  const [full = 0, once = 0, twice = 0] = hp;
+  assert.ok(once - twice > full - once, hp.join(', '));
+});
+
+test("an ability that doesn't change a hit is preferred", () => {
+  const original = twoHits();
+  // With only physical hits, no filler for the target matters but one that raises Defense.
+  (original.players[0].team[0] as PokemonSet).moves = ['firefang'];
+  original.about = original.about.replace('Flamethrower', 'Fire Fang');
+  const found = rewrite(original);
+  assert.ok('rewrites' in found, JSON.stringify(found));
+  // The quietest that Snorlax has halves the damage of Fire moves.
+  assert.notEqual(found.rewrites[0]?.players[1].team[0]?.ability, 'thickfat');
+});
+
+test('a filler that gives a boost is preferred where the boost is reset', () => {
+  const original = scenario(
+    "A Pokémon with Curious Medicine comes in and removes its partner's stat changes",
+    [snorlax(), snorlax(), set('slowkinggalar', ['nastyplot'], { ability: 'curiousmedicine' })],
+    // Slower than Snorlax, so that no filler has to win a tie.
+    [set('slowbro', ['nastyplot']), set('torkoal', ['irondefense'])],
+    [
+      { p1: 'team 123', p2: 'team 12' },
+      { p1: 'move 1, move 1', p2: 'move 1, move 1' },
+      { p1: 'switch 3, move 1', p2: 'move 1, move 1' },
+    ],
+    ['|-clearboost|p1b: Snorlax|[from] ability: Curious Medicine'],
+  );
+  const found = rewrite(original);
+  assert.ok('rewrites' in found, JSON.stringify(found));
+  const log = recorded(found.rewrites[0] as Scenario)
+    .steps.flatMap(step => step.log)
+    .join('\n');
+  assert.match(log, /\|-boost\|p1b: [^]*\|-clearboost\|p1b: /);
+});
+
+/** A use of the first side's second Pokémon. */
+const use = (what: string, used: string, changed: boolean): BattleUse => ({
+  side: 0,
+  member: 1,
+  what,
+  used,
+  changed,
+});
+
+/** The notes about a battle and its copy that use these. */
+const notes = (before: BattleUse[], after: BattleUse[]) =>
+  useNotes(changedUses(before, after), () => 'Snorlax');
+
+test('a filler that changes what the battle uses is noted', () => {
+  const plain = use('spd', '0', false);
+  assert.deepEqual(notes([plain, plain], [plain, plain]), []);
+  assert.deepEqual(notes([plain, plain], [plain, use('spd', '+2', true)]), [
+    "a filler changes a stat that a hit uses: Snorlax's Special Defense is at +2, where it was at 0",
+  ]);
+  // A critical hit ignores a boost, which has to be there to be ignored.
+  assert.deepEqual(notes([plain], [use('spd', '0', true)]), []);
+  assert.match(
+    notes([use('spd', '0', true)], [plain])[0] ?? '',
+    /what was ignored|ignored is gone/,
+  );
+  assert.deepEqual(notes([use('changes', 'raised', true)], [use('changes', 'unchanged', false)]), [
+    "a filler changes what there is to reset, copy or pass on: Snorlax's stats are unchanged, " +
+      'where they were raised',
+  ]);
 });
 
 /** The species of the Pokémon that only fill the teams, without their formes. */
@@ -272,6 +392,18 @@ test('the bench has no Pokémon that the about names', () => {
     now.filter(species => quiet.includes(species)),
     [],
   );
+});
+
+test('the bench has no move or ability that the scenario names, if it can', () => {
+  const named = { has: (id: string) => ['nastyplot', 'swordsdance', 'overgrow'].includes(id) };
+
+  for (let seed = 0; seed < 20; seed += 1) {
+    const { ability, moves } = benchMember(new Picker(showdown, 2, seed), pool, new Set(), named);
+    assert.ok(![ability, ...moves].some(id => named.has(id)), `${ability} ${moves.join(' ')}`);
+  }
+
+  // It's better to have one of them than nobody.
+  assert.ok(benchMember(new Picker(showdown, 2, 0), pool, new Set(), { has: () => true }));
 });
 
 test('a rewrite that may no longer show a comparison is pointed out', () => {
@@ -329,7 +461,7 @@ test('the bench is legal, and never has a species twice', () => {
   assert.equal(pool.teamProblems(team), null);
 });
 
-test('a rewrite that no longer runs what the scenario is about is refused', t => {
+test('a rewrite is refused if it no longer runs what the scenario is about, and noted if louder', t => {
   const folder = mkdtempSync(join(tmpdir(), 'kept-code-'));
   t.after(() => rmSync(folder, { recursive: true }));
   const original: Scenario = { ...leftovers(), subjects: ['item:leftovers'] };
@@ -346,12 +478,18 @@ test('a rewrite that no longer runs what the scenario is about is refused', t =>
     writeFileSync(join(folder, path), JSON.stringify(value));
   };
 
-  for (const [name, rewrites] of [
-    ['item/hollow', [hollow]],
-    ['item/second', [hollow, good]],
+  const compared = twoHits();
+  const louder = structuredClone(compared);
+  (louder.players[1].team[0] as PokemonSet).moves = ['amnesia'];
+  (louder.players[1].team[0] as PokemonSet).ability = 'thickfat';
+
+  for (const [name, before, rewrites] of [
+    ['item/hollow', original, [hollow]],
+    ['item/second', original, [hollow, good]],
+    ['item/louder', compared, [louder]],
   ] as const) {
-    write(`scenarios/${name}.json`, original);
-    write(`recordings/${name}.json`, recorded(original));
+    write(`scenarios/${name}.json`, before);
+    write(`recordings/${name}.json`, recorded(before));
     write(`rewrites/${name}.json`, { rewrites });
   }
 
@@ -375,9 +513,14 @@ test('a rewrite that no longer runs what the scenario is about is refused', t =>
       reason?: string;
       detail?: string;
       text?: string;
+      notes?: string[];
     };
   const refused = read('item/hollow');
   assert.equal(refused.reason, 'it no longer runs all it did');
   assert.match(refused.detail ?? '', /item:leftovers onResidual/);
   assert.deepEqual(JSON.parse(read('item/second').text ?? ''), good);
+  // There's nothing better to choose, so it's chosen, with notes.
+  const said = read('item/louder').notes?.join('\n') ?? '';
+  assert.match(said, /Special Defense is at \+2/);
+  assert.match(said, /thickfat/i);
 });

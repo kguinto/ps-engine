@@ -13,10 +13,12 @@
 // one that the `about` names already, the text could mean either, so there's no `about` to write.
 // That goes for a Pokémon the `about` doesn't name too: "when Dondozo is knocked out" is no longer
 // clear once the Snorlax facing it is another Dondozo. team-trial.ts keeps the same names off the
-// bench. Whether the rest of the sentence is still true isn't something a program can tell, so the
-// copy's notes point at the two ways it's most likely not to be: a name in it changed, or it
-// compares amounts, such as damage, that two of the same Pokémon showed and two different ones
-// no longer do.
+// bench. The same goes for the names it gets, so a Garchomp can't become an Emolga once the Snorlax
+// that the `about` names has. Whether the rest of the sentence is still true isn't something a
+// program can tell, so the copy's notes point at two ways it's likely not to be: a name in it
+// changed, or it compares amounts, such as damage, that two of the same Pokémon showed and two
+// different ones no longer do. battle-uses.ts finds a third: a filler or ability that changes
+// something the battle uses.
 
 import type { Scenario, Step } from './scenario.ts';
 import type { Request } from './showdown.ts';
@@ -168,25 +170,18 @@ function renamed(before: string[], after: string[]): Map<string, Set<string>> {
 
 /** `about` with the names of the Pokémon that changed, or null if one could mean two. */
 export function aboutText(about: string, before: Written[][], after: Written[][]): string | null {
-  const takesAName = before.some((side, s) =>
-    side.some(({ species }, i) => {
-      const now = after[s]?.[i]?.species as string;
-      return now !== species && namesSpecies(about, now);
-    }),
-  );
+  // By species, since an `about` can name one that the log only calls by its nickname.
+  const was = before.flatMap(side => side.map(({ species }) => species));
+  const is = before.flatMap((side, s) => side.map((_, i) => after[s]?.[i]?.species as string));
 
-  if (takesAName) {
+  if (is.some((now, i) => now !== was[i] && namesSpecies(about, now))) {
     return null;
   }
 
-  const names = renamed(
-    before.flat().map(p => p.name),
-    before.flatMap((side, s) => side.map((_, i) => after[s]?.[i]?.name as string)),
-  );
   let text = about;
 
-  for (const [old, [now = old, ...others]] of names) {
-    if (named(old).test(about) && (now !== old || others.length > 0)) {
+  for (const [old, [now = old, ...others]] of renamed(was, is)) {
+    if (namesSpecies(about, old) && (now !== old || others.length > 0)) {
       if (others.length > 0) {
         return null;
       }
@@ -199,7 +194,11 @@ export function aboutText(about: string, before: Written[][], after: Written[][]
     }
   }
 
-  return text;
+  // A name it has now can't be for Pokémon that were different ones.
+  const shared = [...renamed(is, was)].some(
+    ([now, origins]) => origins.size > 1 && namesSpecies(text, now),
+  );
+  return shared ? null : text;
 }
 
 /** What to look at when reading a rewrite against its scenario. */

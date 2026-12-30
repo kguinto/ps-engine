@@ -256,9 +256,10 @@ cargo xtask parity make-legal turn/order-by-speed   # rewrite and record one, or
 It keeps each Pokémon if it can, with a legal ability and a filler move in place of what it can't
 have. Otherwise it finds another species that has everything the scenario needs, as close as
 possible, with the same Speed (`harness/src/legal-variants.ts`). It tries these together until the
-battle goes the same way (`legal-search.ts`). For each try, it fills each side to six with quiet
-Pokémon picked at random, always the same ones for the same `--seed`, plays the battle and compares
-it (`team-trial.ts`). `make-legal.ts` is the program that runs this, and `kept-code.ts` the one that
+battle goes the same way (`legal-search.ts`), and then looks for fillers and abilities that change
+nothing the battle uses (below). For each try, it fills each side to six with quiet Pokémon picked
+at random, always the same ones for the same `--seed`, plays the battle and compares it
+(`team-trial.ts`). `make-legal.ts` is the program that runs this, and `kept-code.ts` the one that
 then checks which code ran. A scenario is only rewritten if all of this holds:
 
 - **It goes the same way:** the log has the same moves, misses, critical hits, blocks and
@@ -276,12 +277,22 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
 - **The engine matches it:** the checker's `verdicts` command plays every rewrite on the engine before
   any is copied into the repo.
 
+A new filler or ability can still hide what a scenario shows, such as a boost to a move, by raising
+the Defense that the move's damage is measured against. So `battle-uses.ts` watches what the battle
+uses: the stat stages in its hits, the abilities that change a hit, stat changes that are reset or
+passed on, and healing. Where the first choice changes one of those, every other filler, ability and
+species that could take its place is tried (`quieter-rewrites.ts`). If none is better, the scenario
+is still rewritten, with a note in the report.
+
 It may give a scenario another seed, and add a step where a Pokémon that had nobody to replace it
 now has. The rest are left as they are, and `.cache/parity/legal-teams/report.md` says why: often
 nobody legal has what the scenario needs, or it ends when a side has no one left. Read each new
 recording and its `about`, as for any other. The report has notes on those to read most
-carefully: a name in the `about` changed, or it seems to compare amounts, such as damage, between
-Pokémon that are now different.
+carefully: a name in the `about` changed, a filler or ability changes something the battle uses, or
+the `about` seems to compare amounts, such as damage, between Pokémon that are now different.
+
+If a scenario's recording doesn't play back the same, the command stops, since the recording is
+stale and `cargo xtask parity check` fails on it too. Record it again first.
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new

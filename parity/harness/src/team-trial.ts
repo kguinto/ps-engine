@@ -10,12 +10,16 @@
 
 import { createHash } from 'node:crypto';
 
+import { changedUses, watchBattleUses } from './battle-uses.ts';
+import type { BattleUse, ChangedUse } from './battle-uses.ts';
 import { benchMember } from './fillers.ts';
 import { playWithFullTeams } from './full-team-choices.ts';
 import type { FullTeamBattle } from './full-team-choices.ts';
 import type { LegalPool } from './legal-pool.ts';
 import { sameSpecies } from './legal-variants.ts';
+import { NamedThings } from './named-things.ts';
 import { Picker } from './picker.ts';
+import { replay } from './playback.ts';
 import { RefusedChoice } from './refused-choice.ts';
 import { aboutText, expectedText, namesSpecies, writtenAt } from './rewritten-text.ts';
 import type { Written } from './rewritten-text.ts';
@@ -51,6 +55,8 @@ export interface Tried {
   apart: number;
   problem: { reason: Reason; detail: string } | null;
   rewrite: Scenario | null;
+  /** What its replacements change of what the battle uses. */
+  changes: ChangedUse[];
 }
 
 /** Which purpose the bench's picks are for, so that they don't repeat a random battle's. */
@@ -74,6 +80,9 @@ export class TeamTrial {
   readonly #seed: number;
 
   readonly #before: Written[][];
+
+  /** What the scenario's battle uses. */
+  readonly #uses: BattleUse[];
 
   /** The dex numbers of the species its `about` names. */
   readonly #named: Set<number>;
@@ -104,9 +113,37 @@ export class TeamTrial {
         .map(({ num }) => num),
     );
     this.split = scenario.players[0].team.length;
+    this.#uses = this.#usesOf();
     this.tied = /\b(?:tie[ds]?|tying|same speed)\b/i.test(
       `${name.replaceAll('-', ' ')} ${scenario.about}`,
     );
+  }
+
+  /**
+   * What the scenario's battle uses, found by playing it again.
+   *
+   * A recording that doesn't play back on its own build is stale, or the harness is broken, and
+   * `cargo xtask parity check` fails on it too. So this stops the whole run rather than calling
+   * the scenario one that can't be rewritten, which would hide it among those that truly can't,
+   * as kept-code.ts does for the same reason.
+   */
+  #usesOf(): BattleUse[] {
+    let uses: BattleUse[] = [];
+    const different = replay(this.#showdown, this.#scenario, this.#recording, battle => {
+      uses = watchBattleUses(battle, this.#members);
+    });
+
+    if (different) {
+      throw new Error(`${this.#name} doesn't play back as recorded: ${different}`);
+    }
+
+    return uses;
+  }
+
+  /** How many Pokémon each side had. */
+  get #members(): [number, number] {
+    const [red, blue] = this.#scenario.players;
+    return [red.team.length, blue.team.length];
   }
 
   get #dex(): Dex {
@@ -138,6 +175,7 @@ export class TeamTrial {
       apart,
       problem: { reason, detail },
       rewrite: null,
+      changes: [],
     });
 
     if (sets.some((_, i) => this.clashes(sets, i))) {
@@ -146,12 +184,18 @@ export class TeamTrial {
 
     const filled = this.#fill(sets, seed);
     let battle: FullTeamBattle;
+    let uses: BattleUse[] = [];
 
     try {
-      battle = playWithFullTeams(this.#showdown, filled, this.#recording, [
-        this.split,
-        sets.length - this.split,
-      ]);
+      battle = playWithFullTeams(
+        this.#showdown,
+        filled,
+        this.#recording,
+        this.#members,
+        started => {
+          uses = watchBattleUses(started, this.#members);
+        },
+      );
     } catch (error) {
       if (error instanceof RefusedChoice || error instanceof UnplayableChoices) {
         return failed(UNPLAYABLE, "it can't be played with full teams", error.message);
@@ -171,12 +215,14 @@ export class TeamTrial {
       { nameOf: (kind, id) => this.#dex[kind].get(id).name, withTies: this.tied },
     );
 
+    const others = changedUses(this.#uses, uses);
+
     if (this.#recording.winner !== null && battle.winner === null) {
       return failed(500 + apart, 'it ends sooner than a full team can', first ?? '');
     }
 
     if (first !== null) {
-      return failed(apart, 'it goes differently', first);
+      return { ...failed(apart, 'it goes differently', first), changes: others };
     }
 
     const log = battle.steps.flatMap(steps => steps.flatMap(step => step.log)).join('\n');
@@ -197,6 +243,7 @@ export class TeamTrial {
       apart: 0,
       problem: null,
       rewrite: { ...filled, about, expect: expect.texts, choices: battle.choices },
+      changes: others,
     };
   }
 
@@ -211,7 +258,8 @@ export class TeamTrial {
 
   /**
    * The scenario with these sets, and its teams filled up to six. No Pokémon that fills one has a
-   * name that its `about` has, or will have once it's written again.
+   * name that its `about` has, or will have once it's written again, nor a move or ability that the
+   * scenario names, if there's another.
    */
   #fill(sets: PokemonSet[], seed: string): Scenario {
     const pick = new Picker(
@@ -222,14 +270,15 @@ export class TeamTrial {
     const teams = this.#teams(sets);
     const [red, blue] = this.#scenario.players;
     const standIns = sets.filter((_, i) =>
-      namesSpecies(this.#scenario.about, this.#before.flat()[i]?.name as string),
+      namesSpecies(this.#scenario.about, this.#before.flat()[i]?.species as string),
     );
+    const things = new NamedThings(this.#name, this.#scenario);
     const named = [...this.#named, ...standIns.map(set => this.#numberOf(set))];
 
     for (const team of teams) {
       while (team.length < this.#pool.validator.ruleTable.minTeamSize) {
         const taken = new Set([...named, ...team.map(set => this.#numberOf(set))]);
-        team.push(benchMember(pick, this.#pool, taken));
+        team.push(benchMember(pick, this.#pool, taken, things));
       }
     }
 

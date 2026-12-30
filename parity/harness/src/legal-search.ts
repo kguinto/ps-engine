@@ -6,6 +6,11 @@
 // same. Where a team has a species twice, one of them has to change, and either is tried. If the
 // scenario's own seed doesn't work for any, the closest few are tried with other seeds.
 //
+// A filler or a new ability can still change something the battle uses, such as the Special
+// Defense that a hit is measured against (battle-uses.ts). This looks for teams without regard to
+// that, then quieter-rewrites.ts tries other fillers and abilities in what it found, and puts the
+// rewrites that change less first.
+//
 // It gives several rewrites if it finds them, nearest first, for kept-code.ts to choose from, since
 // it can't see here whether a rewrite runs the same code. Or it says why there are none.
 
@@ -13,6 +18,7 @@ import { LegalVariants, sameSpecies } from './legal-variants.ts';
 import type { Variants } from './legal-variants.ts';
 import type { LegalPool } from './legal-pool.ts';
 import { NamedThings } from './named-things.ts';
+import { quieterRewrites } from './quieter-rewrites.ts';
 import type { PokemonSet, Recording, Scenario } from './scenario.ts';
 import type { Dex, Showdown } from './showdown.ts';
 import { TeamTrial, UNPLAYABLE } from './team-trial.ts';
@@ -135,10 +141,22 @@ class Search {
       this.#trySeeds();
     }
 
-    const rewrites = this.#rewrites().slice(0, ENOUGH);
+    const first = this.#rewrites().slice(0, ENOUGH);
 
-    if (rewrites.length > 0) {
-      return { rewrites };
+    if (first.length > 0) {
+      const trials = {
+        split: this.#trial.split,
+        mostForOne: MOST_FOR_ONE,
+        closest: CLOSEST,
+        seeds: SEEDS,
+        play: (sets: PokemonSet[], seed: string) => this.#try(sets, seed),
+        seedOf,
+      };
+      return {
+        rewrites: quieterRewrites(first, options, trials).flatMap(({ rewrite }) =>
+          rewrite ? [rewrite] : [],
+        ),
+      };
     }
 
     const [closest] = this.#closest();
@@ -275,8 +293,9 @@ class Search {
     return [...bySets.values()];
   }
 
-  #rewrites(): Scenario[] {
-    return [...this.#tried.values()].flatMap(({ rewrite }) => (rewrite ? [rewrite] : []));
+  /** Everything tried that gave a rewrite, in the order it was tried. */
+  #rewrites(): Tried[] {
+    return [...this.#tried.values()].filter(({ rewrite }) => rewrite !== null);
   }
 
   /** Plays the scenario with these sets, unless that's been done. */
