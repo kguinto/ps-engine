@@ -1,0 +1,308 @@
+{
+  "about": "Tri Attack's own code, which picks a status, runs only for its own side effect, not for the flinch King's Rock adds: Galarian Slowking's Tri Attack makes Slowbro flinch, and nothing picks a status for it",
+  "subjects": ["item:kingsrock"],
+  "expect": [
+    "|cant|p1a: Slowbro|flinch"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000005",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "forretress",
+          "gender": "F",
+          "shiny": true,
+          "ability": "overcoat",
+          "item": "oranberry",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "helpinghand",
+            "doubleedge",
+            "dig",
+            "substitute"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueyehisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": "scopelens",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "grassyterrain",
+            "defog",
+            "nastyplot",
+            "gigadrain"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabilly",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": "mentalherb",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "aerialace",
+            "aircutter",
+            "taunt",
+            "endeavor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gourgeistsuper",
+          "gender": "F",
+          "shiny": false,
+          "ability": "frisk",
+          "item": "habanberry",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "worryseed",
+            "trick",
+            "foulplay",
+            "shadowball"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "azumarill",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sapsipper",
+          "item": "hardstone",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "bodyslam",
+            "waterfall",
+            "perishsong",
+            "tickle"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": "slowbronite",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "bodyslam",
+            "snowscape",
+            "fling",
+            "irontail"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "krookodile",
+          "gender": "F",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": "mysticwater",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "focusblast",
+            "skittersmack",
+            "knockoff",
+            "dragonpulse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "latios",
+          "gender": "M",
+          "shiny": false,
+          "ability": "levitate",
+          "item": "electricseed",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 2,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "chargebeam",
+            "agility",
+            "tailwind",
+            "zenheadbutt"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "taurospaldeablaze",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cudchew",
+          "item": "blackglasses",
+          "nature": "careful",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "stompingtantrum",
+            "smartstrike",
+            "substitute",
+            "sandstorm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowkinggalar",
+          "gender": "F",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": "kingsrock",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "triattack",
+            "irontail",
+            "sludgewave",
+            "waterpulse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "qwilfish",
+          "gender": "F",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": "shedshell",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "liquidation",
+            "dive",
+            "spite",
+            "fellstinger"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vanilluxe",
+          "gender": "M",
+          "shiny": false,
+          "ability": "weakarmor",
+          "item": "grassyseed",
+          "nature": "timid",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "magnetrise",
+            "irondefense",
+            "frostbreath",
+            "facade"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 6123",
+      "p2": "team 4123"
+    },
+    {
+      "p1": "move 4 2, move 1 -1",
+      "p2": "move 1 1, move 4 2"
+    }
+  ]
+}

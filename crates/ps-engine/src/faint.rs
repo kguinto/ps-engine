@@ -107,6 +107,19 @@ impl Battle<'_> {
         self.state.pokemon(id).hp() == 0 && !self.queued_to_faint(id)
     }
 
+    /// Whether a Pokémon is active on the field: Showdown's `isActive`. It isn't once
+    /// it's off the field, revived in its slot and waiting there to switch back in
+    /// (`Battle::inactive_in_slot`), or fainted, though a fainted Pokémon keeps its slot
+    /// until it's replaced. A Pokémon waiting in the faint queue still is, as Showdown
+    /// clears `isActive` only once it says the Pokémon fainted and its ability and
+    /// item have ended. A Pokémon that isn't active ignores its ability and its item
+    /// (`suppressed_abilities.rs`, `ignored_items.rs`).
+    pub(crate) fn is_active(&self, id: PokemonId) -> bool {
+        self.state.position(id).is_some()
+            && !self.inactive_in_slot.contains(&id)
+            && !self.fainted(id)
+    }
+
     /// Whether a Pokémon is waiting in the faint queue.
     pub(crate) fn queued_to_faint(&self, id: PokemonId) -> bool {
         self.faint_queue.iter().any(|queued| queued.target == id)
