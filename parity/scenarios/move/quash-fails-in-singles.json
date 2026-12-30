@@ -1,7 +1,11 @@
 {
   "about": "Quash fails in singles, even when the target has still to move",
-  "subjects": ["move:quash"],
-  "expect": ["|-fail|"],
+  "subjects": [
+    "move:quash"
+  ],
+  "expect": [
+    "|-fail|"
+  ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
@@ -17,9 +21,118 @@
           "shiny": false,
           "ability": "keeneye",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["quash"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "quash"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "delphox",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magician",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "trevenant",
+          "gender": "M",
+          "shiny": false,
+          "ability": "naturalcure",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "simisage",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gyarados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "torkoal",
+          "gender": "M",
+          "shiny": false,
+          "ability": "whitesmoke",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
         }
       ]
     },
@@ -31,17 +144,132 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mausholdfour",
+          "gender": "N",
+          "shiny": false,
+          "ability": "cheekpouch",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pyroar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillongarden",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "samurott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
   ],
   "choices": [
-    { "p1": "team 1", "p2": "team 1" },
-    { "p1": "move 1", "p2": "move 1" }
+    {
+      "p1": "team 123",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    }
   ]
 }

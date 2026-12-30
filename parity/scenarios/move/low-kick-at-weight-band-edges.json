@@ -5,9 +5,9 @@
   ],
   "expect": [
     "|move|p1a: Lopunny|Low Kick|p2a: Staraptor",
-    "|move|p1b: Lopunny|Low Kick|p2b: Flareon",
+    "|move|p1b: Maushold|Low Kick|p2b: Flareon",
     "|move|p1a: Lopunny|Low Kick|p2a: Venusaur",
-    "|move|p1b: Lopunny|Low Kick|p2b: Regidrago"
+    "|move|p1b: Maushold|Low Kick|p2b: Regidrago"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -21,9 +21,9 @@
           "species": "lopunny",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "cutecharm",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -38,12 +38,32 @@
         },
         {
           "nickname": null,
-          "species": "lopunny",
+          "species": "maushold",
+          "gender": "N",
+          "shiny": false,
+          "ability": "cheekpouch",
+          "item": null,
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 8
+          },
+          "moves": [
+            "lowkick"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tyrantrum",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "rockhead",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -53,7 +73,67 @@
             "spe": 0
           },
           "moves": [
-            "lowkick"
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "primarina",
+          "gender": "M",
+          "shiny": false,
+          "ability": "liquidvoice",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pinsir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hypercutter",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mrmime",
+          "gender": "M",
+          "shiny": false,
+          "ability": "filter",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
           ]
         }
       ]
@@ -66,7 +146,7 @@
           "species": "staraptor",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "reckless",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -78,7 +158,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "bulkup"
           ]
         },
         {
@@ -86,7 +166,7 @@
           "species": "flareon",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "flashfire",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -98,7 +178,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "calmmind"
           ]
         },
         {
@@ -106,7 +186,7 @@
           "species": "venusaur",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "chlorophyll",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -118,7 +198,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
           ]
         },
         {
@@ -126,7 +206,7 @@
           "species": "regidrago",
           "gender": "N",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "dragonsmaw",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -138,7 +218,47 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonpokeball",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -146,7 +266,7 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
+      "p1": "team 1234",
       "p2": "team 1234"
     },
     {

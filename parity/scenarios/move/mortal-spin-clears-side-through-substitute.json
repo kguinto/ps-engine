@@ -1,6 +1,8 @@
 {
   "about": "Mortal Spin still frees the user and clears its side when it only hits substitutes",
-  "subjects": ["move:mortalspin"],
+  "subjects": [
+    "move:mortalspin"
+  ],
   "expect": [
     "|-activate|p2b: Ariados|move: Substitute|[damage]",
     "|-end|p1a: Glimmora|Leech Seed|[from] move: Mortal Spin",
@@ -19,7 +21,7 @@
           "species": "glimmora",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "corrosion",
           "item": null,
           "nature": "quiet",
           "stat_points": {
@@ -31,7 +33,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot",
+            "irondefense",
             "mortalspin"
           ]
         },
@@ -40,9 +42,89 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "furfrou",
+          "gender": "M",
+          "shiny": false,
+          "ability": "furcoat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonguard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "basculegionf",
+          "gender": "F",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mrrime",
+          "gender": "M",
+          "shiny": false,
+          "ability": "tangledfeet",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -65,9 +147,9 @@
           "species": "whimsicott",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "chlorophyll",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -79,7 +161,7 @@
           "moves": [
             "leechseed",
             "substitute",
-            "nastyplot"
+            "growth"
           ]
         },
         {
@@ -87,7 +169,7 @@
           "species": "ariados",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "sniper",
           "item": null,
           "nature": "jolly",
           "stat_points": {
@@ -103,14 +185,94 @@
             "infestation",
             "substitute"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "sableye",
+          "gender": "M",
+          "shiny": false,
+          "ability": "prankster",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "leafeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "starmie",
+          "gender": "N",
+          "shiny": false,
+          "ability": "analytic",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",

@@ -5,7 +5,7 @@
 // were compiled earlier are only counted whole. It counts since it was last asked, so
 // asking after every battle tells the battles apart. The inspector answers a session in its own
 // thread before `post` returns, so it can also be asked in the middle of a battle, as
-// move-stretches.ts does at each move.
+// filler-stretches.ts does at each move.
 //
 // What it can't see: an `if` with no `else` whose condition was always true, and
 // different values taking the same path.

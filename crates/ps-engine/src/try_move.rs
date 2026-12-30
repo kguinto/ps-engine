@@ -7,11 +7,11 @@
 //! ([`Hooks::try_move`]: its status's, its conditions', its ability's and item's), the
 //! effects of the user's foes that check their foes' moves ([`Hooks::foe_try_move`],
 //! Showdown's `onFoeTryMove`), the effects of everyone on the field that check anyone's
-//! move, of those with HP left (`event_holders.rs`) ([`Hooks::any_try_move`], Showdown's `onAnyTryMove`), the user's side's
-//! conditions' and the field's, each from its effect's own file with Showdown's
-//! priority. So far Damp's holders stop a move that blows its user up
-//! (`effects/abilities/damp.rs`, priority 0), the holders of an ability such as Armor
-//! Tail stop a foe's move with raised priority aimed at their side
+//! move, of those with HP left (`event_holders.rs`) ([`Hooks::any_try_move`], Showdown's
+//! `onAnyTryMove`), the user's side's conditions' and the field's, each from its
+//! effect's own file with Showdown's priority. So far Damp's holders stop a move that
+//! blows its user up (`effects/abilities/damp.rs`, priority 0), the holders of an
+//! ability such as Armor Tail stop a foe's move with raised priority aimed at their side
 //! (`effects/abilities/priority_guard.rs`, priority 0), and then, if nothing stopped it,
 //! Metronome's condition counts the move (`conditions/metronome.rs`, priority -2). The
 //! first handler that stops the move ends the event, as Showdown's `runEvent` stops at

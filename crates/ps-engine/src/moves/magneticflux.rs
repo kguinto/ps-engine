@@ -17,7 +17,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let targets: Vec<_> = battle
-            .allies_and_self(user)
+            .with_hp_left(user.side)
             .into_iter()
             .filter(|&ally| {
                 battle.ability_works(ally, "plus") || battle.ability_works(ally, "minus")

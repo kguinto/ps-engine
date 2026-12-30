@@ -12,12 +12,11 @@
 //! ([`Hooks::any_after_move`], Showdown's `onAnyAfterMove`), as White Herb checks again.
 //! Showdown finds the user's own handlers even if it has just lost the last of its HP,
 //! but leaves out the `onAny` handlers of anyone with none, as the user of Struggle its
-//! recoil knocked out; and it finds none of the user's, its side's or anyone's once
-//! both the user and the target `runMove` picked have fainted, as after Explosion
-//! (`event_holders.rs`). An ability or item whose
-//! holder has fainted or lost it by its turn is passed over, as everywhere in the
-//! runner. Showdown's `onAllyAfterMove`, `onFoeAfterMove` and `onSourceAfterMove` aren't
-//! given by any effect in Champions.
+//! recoil knocked out; and it finds none of the user's, its side's or anyone's once both
+//! the user and the target `runMove` picked have fainted, as after Explosion
+//! (`event_holders.rs`). An ability or item whose holder has fainted or lost it by its
+//! turn is passed over, as everywhere in the runner. Showdown's `onAllyAfterMove`,
+//! `onFoeAfterMove` and `onSourceAfterMove` aren't given by any effect in Champions.
 //!
 //! Ties are settled by the roll named after the move's use, such as
 //! `t3:p1a:bulletseed:after-move:effect-order`, whose value names each tied handler by
@@ -53,7 +52,9 @@ enum Found {
 
 /// Runs the `AfterMove` event once `user` has used `usable` at `target`, the target
 /// Showdown's `runMove` picked, settling ties with the roll `name`: the move's own
-/// handler, then everyone else's.
+/// handler, then everyone else's. `target` is used only for the `isActive` check, as the
+/// event's source: while it is still on the field, the user's handlers and everyone's
+/// `onAny…` are found even after the user has fainted ([`Battle::event_holders`]).
 ///
 /// # Errors
 ///

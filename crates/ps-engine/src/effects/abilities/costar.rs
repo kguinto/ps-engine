@@ -14,7 +14,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: -2,
         run: |battle, holder| {
             let Some(ally) = battle
-                .allies_and_self(holder)
+                .with_hp_left(holder.side)
                 .into_iter()
                 .find(|id| *id != holder)
             else {

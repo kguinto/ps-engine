@@ -6,15 +6,14 @@
 //! effects' (`onBasePower`), with its conditions', such as a gem's, Helping Hand's and
 //! Charge's, those of the user and its allies (`onAllyBasePower`, as Steely Spirit
 //! has), the target's (`onSourceBasePower`, as Dry Skin has), anyone's with HP left
-//! (`onAnyBasePower`, as Fairy Aura has; `event_holders.rs`) and the terrain's. Each multiplier is chained
-//! in turn, and a hook is given the chain so far, which Technician reads, as
-//! Showdown's `this.event.modifier`. The result is applied once. The power it starts
-//! from is the move's own, worked out before the critical hit is rolled
+//! (`onAnyBasePower`, as Fairy Aura has; `event_holders.rs`) and the terrain's. Each
+//! multiplier is chained in turn, and a hook is given the chain so far, which Technician
+//! reads, as Showdown's `this.event.modifier`. The result is applied once. The power it
+//! starts from is the move's own, worked out before the critical hit is rolled
 //! ([`starting_power`]), as Showdown's `basePowerCallback` is. It's at least 1 (a move
-//! whose code works out 0 isn't ported), but the result can round down to 0, as a
-//! power of 1 halved does: the attack then does no damage, as Showdown's `getDamage`
-//! returns 0 there. `damage.rs` uses it, and the trace shows it as the `base-power`
-//! step.
+//! whose code works out 0 isn't ported), but the result can round down to 0, as a power
+//! of 1 halved does: the attack then does no damage, as Showdown's `getDamage` returns 0
+//! there. `damage.rs` uses it, and the trace shows it as the `base-power` step.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;

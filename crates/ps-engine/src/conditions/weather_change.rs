@@ -11,12 +11,13 @@
 //! `…:weather-order`, named after the move being used, if there is one, as
 //! `t5:p2a:snowscape:weather-order`, and otherwise after the moment, as the terrain's are
 //! (`terrain_change.rs`); a Pokémon coming in, even one Roar drags in, names it after
-//! the switch-in, `t5:switch-in:weather-order`. Once anyone reacts, everyone on the field that hasn't fainted
-//! is sorted, as Showdown sorts them all: the roll then lists every order of each tied
-//! group, with Showdown's odds, and takes as many numbers from a list as Showdown's
-//! shuffle does, though where a Pokémon that doesn't react goes changes nothing, so the
-//! roll says it matters only if two that react are tied together. When nobody reacts,
-//! no order can change anything, so the ties are only traced.
+//! the switch-in, `t5:switch-in:weather-order`. Once anyone reacts, everyone on the
+//! field that hasn't fainted is sorted, as Showdown sorts them all: the roll then lists
+//! every order of each tied group, with Showdown's odds, and takes as many numbers from
+//! a list as Showdown's shuffle does, though where a Pokémon that doesn't react goes
+//! changes nothing, so the roll says it matters only if two that react are tied
+//! together. When nobody reacts, no order can change anything, so the ties are only
+//! traced.
 //!
 //! Only abilities react in Champions, and each Pokémon has one, so its own handlers never
 //! tie.
