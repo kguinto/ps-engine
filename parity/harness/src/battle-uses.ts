@@ -67,7 +67,10 @@ interface Handling {
 interface Action {
   choice: string;
   pokemon?: Pokemon;
-  /** Set when it's queued, and for a move each time its speed is worked out. */
+  /**
+   * Set when it's queued, and for a move each time its speed is worked out. Showdown gives a
+   * switch none, so the key uses `priority ?? 0`.
+   */
   priority?: number;
 }
 
