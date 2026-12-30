@@ -281,8 +281,8 @@ A new filler or ability can still hide what a scenario shows, such as a boost to
 the Defense that the move's damage is measured against. So `battle-uses.ts` watches what the battle
 uses: the stat stages in its hits, the abilities that change a hit, stat changes that are reset or
 passed on, and healing. Where the first choice changes one of those, every other filler, ability and
-species that could take its place is tried. If none is better, the scenario is still rewritten, with
-a note in the report.
+species that could take its place is tried (`quieter-rewrites.ts`). If none is better, the scenario
+is still rewritten, with a note in the report.
 
 It may give a scenario another seed, and add a step where a Pokémon that had nobody to replace it
 now has. The rest are left as they are, and `.cache/parity/legal-teams/report.md` says why: often
@@ -290,6 +290,9 @@ nobody legal has what the scenario needs, or it ends when a side has no one left
 recording and its `about`, as for any other. The report has notes on those to read most
 carefully: a name in the `about` changed, a filler or ability changes something the battle uses, or
 the `about` seems to compare amounts, such as damage, between Pokémon that are now different.
+
+If a scenario's recording doesn't play back the same, the command stops, since the recording is
+stale and `cargo xtask parity check` fails on it too. Record it again first.
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new

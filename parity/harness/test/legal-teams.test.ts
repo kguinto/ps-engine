@@ -367,9 +367,9 @@ test('a filler that changes what the battle uses is noted', () => {
     notes([use('spd', '0', true)], [plain])[0] ?? '',
     /what was ignored|ignored is gone/,
   );
-  assert.deepEqual(notes([use('changes', 'raised', true)], [use('changes', 'no changed', false)]), [
-    'a filler changes what there is to reset, copy or pass on: Snorlax has no changed stats, ' +
-      'where it had raised ones',
+  assert.deepEqual(notes([use('changes', 'raised', true)], [use('changes', 'unchanged', false)]), [
+    "a filler changes what there is to reset, copy or pass on: Snorlax's stats are unchanged, " +
+      'where they were raised',
   ]);
 });
 

@@ -7,11 +7,9 @@
 // scenario's own seed doesn't work for any, the closest few are tried with other seeds.
 //
 // A filler or a new ability can still change something the battle uses, such as the Special
-// Defense that a hit is measured against (battle-uses.ts). The search looks for teams without
-// regard to that first. If what it finds has such a one, it tries every other that the Pokémon, or
-// a species that could stand in for it, can have. Rewrites that change less come first, but those
-// that change more are still given, since a scenario with an unsuitable filler and a note is
-// better than none.
+// Defense that a hit is measured against (battle-uses.ts). This looks for teams without regard to
+// that, then quieter-rewrites.ts tries other fillers and abilities in what it found, and puts the
+// rewrites that change less first.
 //
 // It gives several rewrites if it finds them, nearest first, for kept-code.ts to choose from, since
 // it can't see here whether a rewrite runs the same code. Or it says why there are none.
@@ -20,6 +18,7 @@ import { LegalVariants, sameSpecies } from './legal-variants.ts';
 import type { Variants } from './legal-variants.ts';
 import type { LegalPool } from './legal-pool.ts';
 import { NamedThings } from './named-things.ts';
+import { quieterRewrites } from './quieter-rewrites.ts';
 import type { PokemonSet, Recording, Scenario } from './scenario.ts';
 import type { Dex, Showdown } from './showdown.ts';
 import { TeamTrial, UNPLAYABLE } from './team-trial.ts';
@@ -67,12 +66,6 @@ const SEEDS_FOR_A_TIE = 1000;
 /** The seeds that every arrangement is tried with, after the scenario's own. */
 const FIRST_SEEDS = [1, 2, 3];
 
-/** How many rewrites, those that change the least, are tried with other fillers and abilities. */
-const QUIETED = 2;
-
-/** How far off those can be with one seed to be tried with others. */
-const NEARLY = 2;
-
 /** A seed as scenarios write it. */
 const seedOf = (n: number) => `sodium,${n.toString(16).padStart(32, '0')}`;
 
@@ -86,9 +79,6 @@ function product<T>(lists: T[][], most: number): T[][] {
     [[]],
   );
 }
-
-/** Rewrites that change less of what the battle uses first, otherwise in the same order. */
-const byChanges = (tried: Tried[]) => tried.toSorted((a, b) => a.changes.length - b.changes.length);
 
 /** The search for one scenario. */
 class Search {
@@ -154,11 +144,13 @@ class Search {
     const first = this.#rewrites().slice(0, ENOUGH);
 
     if (first.length > 0) {
-      const quieter = byChanges(first)
-        .slice(0, QUIETED)
-        .flatMap(tried => this.#quieten(tried, options));
+      const trials = {
+        split: this.#trial.split,
+        play: (sets: PokemonSet[], seed: string) => this.#try(sets, seed),
+        seedOf,
+      };
       return {
-        rewrites: byChanges([...new Set([...first, ...quieter])]).flatMap(({ rewrite }) =>
+        rewrites: quieterRewrites(first, options, trials).flatMap(({ rewrite }) =>
           rewrite ? [rewrite] : [],
         ),
       };
@@ -301,79 +293,6 @@ class Search {
   /** Everything tried that gave a rewrite, in the order it was tried. */
   #rewrites(): Tried[] {
     return [...this.#tried.values()].filter(({ rewrite }) => rewrite !== null);
-  }
-
-  /** Whose fillers and abilities change what a rewrite's battle uses, by their places among both
-   * sides' sets. */
-  #loud({ changes }: Tried): Set<number> {
-    return new Set(
-      changes.map(({ before: { side, member } }) => member + side * this.#trial.split),
-    );
-  }
-
-  /** Tries others for each Pokémon whose filler or ability changes what a rewrite's battle uses,
-   * and gives the rewrites that change less. */
-  #quieten(start: Tried, options: Variants[]): Tried[] {
-    const quieter: Tried[] = [];
-    let best = start;
-
-    for (const i of this.#loud(start)) {
-      const found = this.#quietenOne(best, i, options[i]?.every() ?? []);
-      quieter.push(...found);
-      best = byChanges([best, ...found])[0] as Tried;
-    }
-
-    return quieter;
-  }
-
-  /** The rewrites that change less with one of these sets for the Pokémon at `i`, up to a few that
-   * change nothing because of it. */
-  #quietenOne(start: Tried, i: number, sets: PokemonSet[]): Tried[] {
-    const { species } = start.sets[i] as PokemonSet;
-    const { seed } = start.rewrite as Scenario;
-    const lessThanBefore = ({ changes }: Tried) => changes.length < start.changes.length;
-    const found: Tried[] = [];
-    const isEnough = () => found.filter(tried => !this.#loud(tried).has(i)).length >= MOST_FOR_ONE;
-    const close: Tried[] = [];
-
-    // The species it is comes first.
-    for (const set of [
-      ...sets.filter(other => other.species === species),
-      ...sets.filter(other => other.species !== species),
-    ]) {
-      if (isEnough()) {
-        break;
-      }
-
-      const tried = this.#try(start.sets.with(i, set), seed);
-
-      if (lessThanBefore(tried)) {
-        (tried.rewrite ? found : close).push(tried);
-      }
-    }
-
-    // Some only differ in who won a tie, which another seed can settle. The species it is stays
-    // nearest to the scenario, so that's worth it even if others do.
-    const isLikeStart = ({ sets: tried }: Tried) => tried[i]?.species === species;
-
-    if (!found.some(isLikeStart)) {
-      const before = found.length;
-      const nearest = close
-        .filter(tried => tried.apart <= NEARLY && (before === 0 || isLikeStart(tried)))
-        .slice(0, CLOSEST);
-
-      for (const nearly of nearest) {
-        for (let n = 1; n <= SEEDS && found.length === before; n += 1) {
-          const tried = this.#try(nearly.sets, seedOf(n));
-
-          if (tried.rewrite && lessThanBefore(tried)) {
-            found.push(tried);
-          }
-        }
-      }
-    }
-
-    return found;
   }
 
   /** Plays the scenario with these sets, unless that's been done. */

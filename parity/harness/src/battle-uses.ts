@@ -115,7 +115,7 @@ export function watchBattleUses(battle: Battle, members: readonly number[]): Bat
         ...(stages.some(stage => stage > 0) ? ['raised'] : []),
         ...(stages.some(stage => stage < 0) ? ['lowered'] : []),
       ];
-      const used = ways.join(' and ') || 'no changed';
+      const used = ways.join(' and ') || 'unchanged';
       uses.push({ ...who, what: 'changes', used, changed: ways.length > 0 });
     }
   };
@@ -345,7 +345,7 @@ export function useNotes(others: ChangedUse[], nameOf: (use: BattleUse) => strin
     if (what === 'changes') {
       return (
         `a filler changes what there is to reset, copy or pass on: ` +
-        `${name} has ${after?.used ?? 'no changed'} stats, where it had ${used} ones`
+        `${name}'s stats are ${after?.used ?? 'unchanged'}, where they were ${used}`
       );
     }
 

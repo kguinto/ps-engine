@@ -119,7 +119,14 @@ export class TeamTrial {
     );
   }
 
-  /** What the scenario's battle uses, found by playing it again. */
+  /**
+   * What the scenario's battle uses, found by playing it again.
+   *
+   * A recording that doesn't play back on its own build is stale, or the harness is broken, and
+   * `cargo xtask parity check` fails on it too. So this stops the whole run rather than calling
+   * the scenario one that can't be rewritten, which would hide it among those that truly can't,
+   * as kept-code.ts does for the same reason.
+   */
   #usesOf(): BattleUse[] {
     let uses: BattleUse[] = [];
     const different = replay(this.#showdown, this.#scenario, this.#recording, battle => {
