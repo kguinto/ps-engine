@@ -33,6 +33,8 @@ import { join } from 'node:path';
 import { buildFor, readBuilds } from './builds.ts';
 import type { Build } from './builds.ts';
 import { missing, recordAndCheck, recordingText } from './checked-recording.ts';
+import { changedUses, useNotes, watchBattleUses } from './battle-uses.ts';
+import type { BattleUse } from './battle-uses.ts';
 import { BlockCounter, missedBlocks } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { abilitiesItemsAndMoves, effectCallbacks } from './effects.ts';
@@ -46,8 +48,6 @@ import { readingNotes } from './rewritten-text.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 import type { Showdown } from './showdown.ts';
-import { changedUses, useNotes, watchBattleUses } from './battle-uses.ts';
-import type { BattleUse } from './battle-uses.ts';
 
 /** What one battle ran. */
 interface Tested {

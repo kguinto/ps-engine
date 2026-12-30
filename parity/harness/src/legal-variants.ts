@@ -69,7 +69,8 @@ export interface Variants {
   /** Sets of other species, nearest first. */
   standIns: PokemonSet[];
   /** The sets of each of those species with every filler and unneeded ability they could have,
-   * for when the first few change something the battle uses. Listed only when asked, since there are many. */
+   * for when the first few change something the battle uses. Listed only when asked, since there
+   * are many. */
   every: () => PokemonSet[];
   /** What the scenario needs of it, in words, for when nothing legal has it all. */
   needs: string;

@@ -14,10 +14,11 @@
 // That goes for a Pokémon the `about` doesn't name too: "when Dondozo is knocked out" is no longer
 // clear once the Snorlax facing it is another Dondozo. team-trial.ts keeps the same names off the
 // bench. The same goes for the names it gets, so a Garchomp can't become an Emolga once the Snorlax
-// that the `about` names has. Whether the rest of the sentence is still true isn't something a program can tell, so the
-// copy's notes point at two ways it's likely not to be: a name in it changed, or it compares
-// amounts, such as damage, that two of the same Pokémon showed and two different ones no longer
-// do. battle-uses.ts finds a third, a filler that changes a stat the battle uses.
+// that the `about` names has. Whether the rest of the sentence is still true isn't something a
+// program can tell, so the copy's notes point at two ways it's likely not to be: a name in it
+// changed, or it compares amounts, such as damage, that two of the same Pokémon showed and two
+// different ones no longer do. battle-uses.ts finds a third: a filler or ability that changes
+// something the battle uses.
 
 import type { Scenario, Step } from './scenario.ts';
 import type { Request } from './showdown.ts';

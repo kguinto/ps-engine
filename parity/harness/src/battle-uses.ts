@@ -1,5 +1,5 @@
-// Watches what a battle uses of its Pokémon that a replacement could change, and says where a copy of
-// it with other moves and abilities uses something else. team-trial.ts counts those, so that
+// Watches what a battle uses of its Pokémon that a replacement could change, and says where a copy
+// of it with other moves and abilities uses something else. team-trial.ts counts those, so that
 // legal-search.ts can prefer copies with fewer, and kept-code.ts writes a note about any that are
 // left.
 //
@@ -30,14 +30,15 @@ import type { Battle, Effect, Pokemon } from './showdown.ts';
 
 /** One use of something of a Pokémon's. */
 export interface BattleUse {
-  /** Its side, and its place in the team as it was entered. */
+  /** Its side. */
   side: number;
+  /** Its place in the team as it was entered. */
   member: number;
-  /** The stat, `changes` for whatever acts on all its stat changes, `ability` for a hit, or
-   * `healing` for a move it used. */
+  /** The stat, `boosts` for how many stats a hit counts as raised, `changes` for whatever acts on
+   * all its stat changes, `ability` for a hit, or `healing` for a move it used. */
   what: string;
-  /** What was used: a stage, which ways its stats were changed, the ability if it did anything,
-   * or whether it was healed. */
+  /** What was used: a stage, a count of raised stats, which ways its stats were changed, the
+   * ability if it did anything, or whether it was healed. */
   used: string;
   /** Whether its stats were changed at all, even if that was ignored. */
   changed: boolean;
@@ -52,7 +53,9 @@ interface Handling {
 
 /** A place where the copy uses something else. */
 export interface ChangedUse {
+  /** The use in the battle. */
   before: BattleUse;
+  /** The copy's use in its place, or null if it has none. */
   after: BattleUse | null;
 }
 
@@ -292,8 +295,8 @@ export function watchBattleUses(battle: Battle, members: readonly number[]): Bat
   return uses;
 }
 
-/** Where a copy of a battle uses something else than the battle did, matching each Pokémon's uses of
- * each thing in order. */
+/** Where a copy of a battle uses something else than the battle did, matching each Pokémon's uses
+ * of each thing in order. */
 export function changedUses(before: BattleUse[], after: BattleUse[]): ChangedUse[] {
   const left = new Map<string, BattleUse[]>();
   const keyOf = ({ side, member, what }: BattleUse) => `${side} ${member} ${what}`;

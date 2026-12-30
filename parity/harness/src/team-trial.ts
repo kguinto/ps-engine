@@ -10,6 +10,8 @@
 
 import { createHash } from 'node:crypto';
 
+import { changedUses, watchBattleUses } from './battle-uses.ts';
+import type { BattleUse, ChangedUse } from './battle-uses.ts';
 import { benchMember } from './fillers.ts';
 import { playWithFullTeams } from './full-team-choices.ts';
 import type { FullTeamBattle } from './full-team-choices.ts';
@@ -24,8 +26,6 @@ import type { Written } from './rewritten-text.ts';
 import { compareBattles } from './same-battle.ts';
 import type { PokemonSet, Recording, Scenario, Step } from './scenario.ts';
 import type { Dex, Showdown } from './showdown.ts';
-import { changedUses, watchBattleUses } from './battle-uses.ts';
-import type { ChangedUse, BattleUse } from './battle-uses.ts';
 import { UnplayableChoices } from './unplayable-choices.ts';
 
 /** A scenario with its name and what Showdown did in it. */

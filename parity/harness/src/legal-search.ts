@@ -6,11 +6,12 @@
 // same. Where a team has a species twice, one of them has to change, and either is tried. If the
 // scenario's own seed doesn't work for any, the closest few are tried with other seeds.
 //
-// A filler or a new ability can still change something the battle uses, such as the Special Defense
-// that a hit is measured against (battle-uses.ts). The search looks for teams without regard to that
-// first. If what it finds has such a one, it tries every other that the Pokémon, or a species that
-// could stand in for it, can have. Rewrites that change less come first, but those that change more
-// are still given, since a scenario with an unsuitable filler and a note is better than none.
+// A filler or a new ability can still change something the battle uses, such as the Special
+// Defense that a hit is measured against (battle-uses.ts). The search looks for teams without
+// regard to that first. If what it finds has such a one, it tries every other that the Pokémon, or
+// a species that could stand in for it, can have. Rewrites that change less come first, but those
+// that change more are still given, since a scenario with an unsuitable filler and a note is
+// better than none.
 //
 // It gives several rewrites if it finds them, nearest first, for kept-code.ts to choose from, since
 // it can't see here whether a rewrite runs the same code. Or it says why there are none.
@@ -302,15 +303,16 @@ class Search {
     return [...this.#tried.values()].filter(({ rewrite }) => rewrite !== null);
   }
 
-  /** Whose fillers and abilities change what a rewrite's battle uses, by their places among both sides' sets. */
+  /** Whose fillers and abilities change what a rewrite's battle uses, by their places among both
+   * sides' sets. */
   #loud({ changes }: Tried): Set<number> {
     return new Set(
       changes.map(({ before: { side, member } }) => member + side * this.#trial.split),
     );
   }
 
-  /** Tries others for each Pokémon whose filler or ability changes what a rewrite's battle uses, and
-   * gives the rewrites that change less. */
+  /** Tries others for each Pokémon whose filler or ability changes what a rewrite's battle uses,
+   * and gives the rewrites that change less. */
   #quieten(start: Tried, options: Variants[]): Tried[] {
     const quieter: Tried[] = [];
     let best = start;
