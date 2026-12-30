@@ -47,12 +47,12 @@ test('an ability that is only a fixed value counts when it is used', () => {
 });
 
 test('a move with no function counts when it is used, even through another move', () => {
-  // Jolteon uses Thunderbolt, and then Lopunny's Copycat does.
-  assert.deepEqual(usesIn('move/copycat-uses-last-move', ['move:nastyplot', 'move:thunderbolt']), [
+  // Jolteon uses Thunderbolt, and then Lopunny's Copycat does. Then both Snorlax use Amnesia.
+  assert.deepEqual(usesIn('move/copycat-uses-last-move', ['move:amnesia', 'move:thunderbolt']), [
     'move:thunderbolt',
     'move:thunderbolt',
-    'move:nastyplot',
-    'move:nastyplot',
+    'move:amnesia',
+    'move:amnesia',
   ]);
 });
 
