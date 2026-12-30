@@ -198,22 +198,19 @@ fn stops_move(battle: &mut Battle<'_>, user: PokemonId) -> Result<bool, StepErro
     Ok(true)
 }
 
-/// The name of its roll to stop its holder's move, counted for each use in the turn.
+/// The name of its roll to stop its holder's move, counted for each time in the turn.
+/// It's counted on its own, not as a use of the move Attract, which shares its name: the
+/// harness names an Attract its holder goes on to use, as through Copycat, as the first
+/// use, `t3:p1a:attract:target`.
 fn roll(battle: &mut Battle<'_>, position: Position) -> RollId {
-    let name = effect().name();
-    let occurrence = battle.count_use(position, name);
-    RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(EffectMoment {
-            user: position,
-            effect: name,
-            target: None,
-            hit: None,
-            stage: None,
-        }),
-        occurrence,
-        question: Question::Stopped,
-    }
+    let moment = Moment::Effect(EffectMoment {
+        user: position,
+        effect: effect().name(),
+        target: None,
+        hit: None,
+        stage: None,
+    });
+    battle.count_at(moment, Question::Stopped)
 }
 
 /// Infatuation's state: who started it, Showdown's `effectState.source`.
