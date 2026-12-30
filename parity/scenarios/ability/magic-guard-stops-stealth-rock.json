@@ -4,7 +4,9 @@
     "ability:magicguard",
     "move:stealthrock"
   ],
-  "expect": ["|switch|p1a: Clefable|Clefable, L50, M|100/100\n|move|p2a: Garchomp|Stealth Rock"],
+  "expect": [
+    "|switch|p1a: Clefable|Clefable, L50, M|100/100\n|move|p2a: Garchomp|Stealth Rock"
+  ],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",
@@ -17,22 +19,40 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "drampa",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "berserk",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         },
         {
           "nickname": null,
@@ -41,9 +61,78 @@
           "shiny": false,
           "ability": "magicguard",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "salazzle",
+          "gender": "F",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "leafeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
         }
       ]
     },
@@ -55,30 +144,128 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "roughskin",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["stealthrock"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "stealthrock"
+          ]
         },
         {
           "nickname": null,
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonicysnow",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mabosstiff",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guarddog",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "emolga",
+          "gender": "M",
+          "shiny": false,
+          "ability": "motordrive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "aerodactyl",
+          "gender": "M",
+          "shiny": false,
+          "ability": "rockhead",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
