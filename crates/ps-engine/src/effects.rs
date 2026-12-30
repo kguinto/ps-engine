@@ -108,19 +108,21 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
 /// (`effect.effectType === 'Status' && effectHolder.status !== effect.id`), or if the
 /// holder ignores an ability or item now (`ignoringAbility`, a move's Mold Breaker on a
 /// breakable ability, and `ignoringItem` for every event but `Start`, `SwitchIn` and
-/// `TakeItem`), which a Pokémon off the field or knocked out does. So an ability's or
-/// item's handler still runs after its holder lost it earlier in the same event, as
-/// Poison Touch still rolls after Mummy or Wandering Spirit took it away in
-/// `DamagingHit`: its own code asks again whatever it needs.
+/// `TakeItem`), which a Pokémon that isn't active does (`Battle::is_active`), as one off
+/// the field or fainted. So an ability's or item's handler still runs after its holder
+/// lost it earlier in the same event, as Poison Touch still rolls after Mummy or
+/// Wandering Spirit took it away in `DamagingHit`: its own code asks again whatever it
+/// needs. And a fainted holder's item still answers `TakeItem`, as a Mega Stone still
+/// can't be taken by Magician from the Pokémon it has just knocked out. Showdown has no
+/// other check for a fainted holder there, and the engine gathers no `Start` or
+/// `SwitchIn` handler through the event runner (`switch_in.rs` skips fainted Pokémon
+/// itself, as Showdown's `fieldEvent` does).
 pub(crate) fn still_acts(
     battle: &Battle<'_>,
     holder: PokemonId,
     effect: Effect,
     handler: Handler,
 ) -> bool {
-    if battle.fainted(holder) {
-        return false;
-    }
     match effect {
         Effect::Ability(id) => !battle.ability_handler_ignored(holder, id),
         Effect::Item(_) => {
@@ -285,6 +287,31 @@ mod tests {
             );
         }
         assert!(!still_acts(&battle, holder, leftovers, Handler::Residual));
+
+        // A fainted holder ignores its ability and its item, but its item still answers
+        // TakeItem. One still waiting to faint doesn't yet.
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("roughskin"));
+        battle.set_hp(holder, 0);
+        battle.queue_faint(holder, None, false);
+        assert!(still_acts(
+            &battle,
+            holder,
+            rough_skin,
+            Handler::DamagingHit
+        ));
+        assert!(still_acts(&battle, holder, leftovers, Handler::Residual));
+        battle.faint_queue.clear();
+        assert!(!still_acts(
+            &battle,
+            holder,
+            rough_skin,
+            Handler::DamagingHit
+        ));
+        assert!(!still_acts(&battle, holder, leftovers, Handler::Residual));
+        assert!(still_acts(&battle, holder, leftovers, Handler::TakeItem));
     }
 
     #[test]

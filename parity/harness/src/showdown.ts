@@ -134,6 +134,8 @@ export interface Handler {
   effect: Effect;
   effectHolder: unknown;
   order: number | false;
+  /** What the effect remembers for its holder, if anything. */
+  state?: EffectState;
 }
 
 /** A move as it's being used. */

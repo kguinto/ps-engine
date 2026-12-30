@@ -3,9 +3,11 @@
 //!
 //! In Champions an ability is suppressed while its holder is under Gastro Acid
 //! (`moves/gastroacid.rs`), unless it can't be suppressed (`cantsuppress`, as Disguise).
-//! Showdown's `hasAbility` is also false for a Pokémon off the field, which only checks
-//! made in place can meet, as the event runner reaches only Pokémon on it. Showdown
-//! leaves a suppressed ability's handlers out of every event but its `End`
+//! Showdown's `hasAbility` and `ignoringAbility` also treat an ability as doing nothing
+//! for a Pokémon that isn't active (`Battle::is_active`): off the field, which only
+//! checks made in place can meet, as the event runner reaches only Pokémon on it, or
+//! fainted and still in its slot, as a Future Sight user is when its attack lands.
+//! Showdown leaves a suppressed ability's handlers out of every event but its `End`
 //! (`ability_end.rs`), so the event runner passes it over, as it does an ability a move
 //! ignores (`broken_abilities.rs`), and a new one given to a suppressed Pokémon doesn't
 //! start (`ability_change.rs`). Effects that check for an ability in place, as Guts's
@@ -37,13 +39,12 @@ impl Battle<'_> {
     }
 
     /// Whether a Pokémon has an ability and it isn't suppressed, as Showdown's
-    /// `hasAbility`: it's active on the field, not revived in its slot and waiting there
-    /// to switch back in (`Battle::inactive_in_slot`), and not under Gastro Acid. `id` is
-    /// the ability's id, compared as text.
+    /// `hasAbility`: it's active ([`Battle::is_active`]), so on the field, not fainted and
+    /// not revived in its slot and waiting there to switch back in, and not under Gastro
+    /// Acid. `id` is the ability's id, compared as text.
     pub(crate) fn ability_works(&self, holder: PokemonId, id: &str) -> bool {
         self.state.pokemon(holder).ability().as_str() == id
-            && self.state.position(holder).is_some()
-            && !self.inactive_in_slot.contains(&holder)
+            && self.is_active(holder)
             && !self.ability_suppressed(holder)
     }
 }

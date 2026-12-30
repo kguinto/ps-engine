@@ -53,7 +53,8 @@ pub(crate) struct AttackHooks {
     /// target's item. Not to a target behind a substitute.
     pub after_hit: Option<OnHit>,
     /// What its side effect's code does once the side effect's chance comes up, as the
-    /// side effect's `onHit`. ps-data has the side effect, but not its code.
+    /// side effect's `onHit`. ps-data has the side effect, but not its code. Not for a
+    /// side effect an effect added, as King's Rock's flinch (`side_effects.rs`).
     pub side_effect: Option<OnSideEffect>,
     /// What it does to its user when it reaches none of its targets, as Showdown's
     /// `onMoveFail`.
