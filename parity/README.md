@@ -465,6 +465,40 @@ taken, and a sample of others, which have to be refused. It runs with the other 
 the scenarios alone when the random battles aren't recorded, and CI's parity job runs it
 again after recording them.
 
+### Mutation testing
+
+[cargo-mutants](https://mutants.rs) plants bugs in the engine, one at a time, and reports
+those that no test notices. It can only run `cargo test` or `cargo nextest`, so the
+checker has a test that does what the check does: `still_matching` plays every scenario,
+and the random battles if they're recorded, and fails, naming them, if any that should
+match doesn't. Every scenario should match, unless `.cache/parity/status/status.json` says
+it didn't when it was written, and as many random battles as it says matched, or all of them
+without one. Without the random battles, it plays the scenarios alone and says so. It's
+ignored by default, so the workspace's tests and CI skip it:
+
+```sh
+cargo test -p parity --profile parity --locked --test still_matching -- --include-ignored --nocapture
+```
+
+To find the bugs in one file that no scenario notices, run that first, to see that it passes
+as things are, then:
+
+```sh
+cargo mutants -p ps-engine --file crates/ps-engine/src/dice/repeated_order.rs \
+  --test-package parity --profile parity --baseline skip --timeout 300 -j 1 \
+  -o <folder> -- --test still_matching -- --include-ignored
+```
+
+`--baseline skip` is needed because cargo-mutants tests the unmutated tree with the mutated
+package's tests, not `--test-package`'s, and `ps-engine` has no `still_matching`; so
+`--timeout` has to be given too. cargo-mutants builds in a copy of the repo, which takes
+`.cache/` with it, status and random battles included. Each mutant rebuilds `ps-engine`
+and the checker with the `parity` profile, 30 to 75 seconds on a 10-core Mac, then plays
+everything in a few seconds. The results are in `<folder>/mutants.out/`: `missed.txt` has
+the bugs no scenario noticed. Some of those change nothing (equivalent code), and some are
+in what the check doesn't compare, such as a roll's odds, which needs a unit test. Keep
+`<folder>` outside the repo, or delete it: it's not to be committed.
+
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.
