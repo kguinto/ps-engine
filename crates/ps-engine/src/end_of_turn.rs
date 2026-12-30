@@ -27,6 +27,10 @@
 //! passed over, so Pokémon that Perish Song's end knocks out wait for the next effect
 //! that acts, or for after `upkeep`.
 //!
+//! An ability or item is gathered even while its holder ignores it, and asked whether it
+//! acts only when its turn comes, as Showdown does: so an item ignored in Magic Room's
+//! last turn takes its place in the order, and acts once the room has ended in step 27.
+//!
 //! Conditions on the field, a side or a slot come in with their steps from their own
 //! hooks (`conditions.rs`); this counts down those that last a number of turns, through
 //! `conditions/lifecycle.rs`, then runs what they do if they're still there. What the
@@ -182,7 +186,9 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
                 });
             }
         }
-        for (effect, hooks) in effects::of(battle, holder) {
+        // Showdown finds an ability or item it ignores too, as in Magic Room's last turn,
+        // and asks whether it acts only as its turn comes.
+        for (effect, hooks) in effects::of_even_ignored(battle, holder) {
             if let Some(residual) = hooks.residual {
                 waiting.push(Waiting::Effect {
                     holder,
@@ -207,7 +213,7 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
 /// Showdown's `fieldEvent` tells them only after an effect that acted.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Acted {
-    /// It acted, or counted down.
+    /// It acted, counted down, or was passed over as its holder ignores it now.
     Ran,
     /// It ran out, and its end ran instead.
     RanOut,
@@ -257,6 +263,11 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
         } => {
             if !effects::still_has(battle, holder, effect) {
                 return Ok(Acted::Skipped);
+            }
+            // One its holder ignores now does nothing, but Showdown's `singleEvent` is
+            // still called for it, and knockouts are told after it.
+            if !effects::still_acts(battle, holder, effect, Handler::Residual) {
+                return Ok(Acted::Ran);
             }
             battle.trace_handler(effect, Bearer::Pokemon(holder), Handler::Residual);
             (residual.run)(battle, holder)?;
