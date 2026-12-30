@@ -19,7 +19,7 @@ import { LegalPool } from '../src/legal-pool.ts';
 import { findLegalTeams, isLegal } from '../src/legal-search.ts';
 import type { Found } from '../src/legal-search.ts';
 import { pointsForSpeed, speedOf } from '../src/legal-variants.ts';
-import { onlyDuring, replacedFillers } from '../src/move-stretches.ts';
+import { onlyDuring, replacedFillers } from '../src/filler-stretches.ts';
 import { NamedThings } from '../src/named-things.ts';
 import { Picker } from '../src/picker.ts';
 import { record } from '../src/recorder.ts';

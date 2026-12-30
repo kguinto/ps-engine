@@ -10,7 +10,7 @@
 //   ability that was replaced;
 // - each block of the battle engine's code, except the two that only a small team runs,
 //   those that only put things in order, those that only ran while a filler that was replaced
-//   was used (move-stretches.ts), and, where the rewrite brings in a replacement the scenario
+//   was used (filler-stretches.ts), and, where the rewrite brings in a replacement the scenario
 //   had nobody for, those that pass over a fainted Pokémon.
 //
 // So a rewrite can still lose a few blocks of the battle engine, which other scenarios have to run.
@@ -43,8 +43,13 @@ import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
 import { ENGINE as ENGINE_CODE, engineCallbacks } from './engine-code.ts';
 import type { Rewrite } from './legal-search.ts';
 import type { Located } from './measure.ts';
-import { finishStretches, onlyDuring, replacedFillers, watchStretches } from './move-stretches.ts';
-import type { Stretch } from './move-stretches.ts';
+import {
+  finishStretches,
+  onlyDuring,
+  replacedFillers,
+  watchStretches,
+} from './filler-stretches.ts';
+import type { Stretch } from './filler-stretches.ts';
 import { ENGINE as ENGINE_ROLLS, watchOutcomes } from './outcomes.ts';
 import { replay } from './playback.ts';
 import { readingNotes } from './rewritten-text.ts';
@@ -198,7 +203,7 @@ class KeptCode {
    * What the scenario tested that the rewrite doesn't.
    *
    * @param gone - the effects that were only there with a move or ability that was replaced
-   * @param fillers - the fillers that were replaced, as move-stretches.ts names their uses
+   * @param fillers - the fillers that were replaced, as filler-stretches.ts names their uses
    */
   #lost(
     on: Measuring,

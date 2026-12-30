@@ -187,10 +187,10 @@ pub(crate) fn modified(
 }
 
 /// Whether an effect makes a move sure to hit, as Showdown's `Accuracy` event: the
-/// target's `onAccuracy`, as Minimize's condition's, the `onAnyAccuracy` of everyone
-/// on the field with HP left, as No Guard's (`event_holders.rs`), then the user's `onSourceAccuracy`, as Lock-On's
-/// condition's. `name` names the accuracy roll; the event's ties are rolled
-/// as `accuracy-check-order` after the same hit.
+/// target's `onAccuracy`, as Minimize's condition's, the `onAnyAccuracy` of everyone on
+/// the field with HP left, as No Guard's (`event_holders.rs`), then the user's
+/// `onSourceAccuracy`, as Lock-On's condition's. `name` names the accuracy roll; the
+/// event's ties are rolled as `accuracy-check-order` after the same hit.
 ///
 /// # Errors
 ///

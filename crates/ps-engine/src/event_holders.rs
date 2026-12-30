@@ -83,7 +83,8 @@ impl Battle<'_> {
     }
 
     /// The Pokémon on the field on a side with HP left, from the left: Showdown's
-    /// `side.allies()`.
+    /// `side.allies()`, and also its `pokemon.alliesAndSelf()` for any Pokémon on that
+    /// side.
     pub(crate) fn with_hp_left(&self, side: SideId) -> Vec<PokemonId> {
         self.state
             .active()
@@ -91,12 +92,6 @@ impl Battle<'_> {
             .map(|(_, id)| id)
             .filter(|id| id.side == side && self.state.pokemon(*id).hp() > 0)
             .collect()
-    }
-
-    /// The Pokémon on the field on a Pokémon's side with HP left, itself among them:
-    /// Showdown's `alliesAndSelf`.
-    pub(crate) fn allies_and_self(&self, pokemon: PokemonId) -> Vec<PokemonId> {
-        self.with_hp_left(pokemon.side)
     }
 
     /// The foes of a Pokémon that are on the field with HP left, from the left:

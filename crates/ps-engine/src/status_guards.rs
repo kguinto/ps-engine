@@ -2,23 +2,22 @@
 //! Showdown's `SetStatus` and `TryAddVolatile` events, run through the event runner
 //! (`event_runner.rs`).
 //!
-//! Each asks, as Showdown's `findEventHandlers` finds them (`event_holders.rs`): the effects of the Pokémon it
-//! would start on (`onSetStatus`, `onTryAddVolatile`: [`Hooks::set_status`],
-//! [`Hooks::try_add_volatile`]), those of that Pokémon and its allies for allies
-//! (`onAllySetStatus`, `onAllyTryAddVolatile`), those of everyone on the field with HP
-//! left for anyone (`onAnySetStatus`, [`Hooks::any_set_status`]), as Uproar's condition
-//! keeps everyone awake (`moves/uproar.rs`), the conditions on its side, such as
-//! Safeguard (`moves/safeguard.rs`), and the field's, such as Electric and Misty Terrain
-//! (`conditions/terrain.rs`). No effect in Champions has an `onFoe…` or `onSource…`
-//! handler for either, nor an `onAnyTryAddVolatile`, so they aren't asked. None has a
-//! priority, so they go by their holders' recorded speed: a side and the field have
-//! none, so they come after every Pokémon, the terrain first, with its sub-order of 0,
-//! then a side's condition, with 4. So Uproar says a Pokémon can't fall asleep before
-//! Electric Terrain would.
-//! The first that refuses ends the event, as Showdown's `runEvent` stops at the first
-//! `false` or `null`. Each says why only for some causes, written beside it, and refuses
-//! either loudly or quietly ([`Refusal`]), which decides whether a move that tried says
-//! `-fail`.
+//! Each asks, as Showdown's `findEventHandlers` finds them (`event_holders.rs`): the
+//! effects of the Pokémon it would start on (`onSetStatus`, `onTryAddVolatile`:
+//! [`Hooks::set_status`], [`Hooks::try_add_volatile`]), those of that Pokémon and its
+//! allies for allies (`onAllySetStatus`, `onAllyTryAddVolatile`), those of everyone on
+//! the field with HP left for anyone (`onAnySetStatus`, [`Hooks::any_set_status`]), as
+//! Uproar's condition keeps everyone awake (`moves/uproar.rs`), the conditions on its
+//! side, such as Safeguard (`moves/safeguard.rs`), and the field's, such as Electric and
+//! Misty Terrain (`conditions/terrain.rs`). No effect in Champions has an `onFoe…` or
+//! `onSource…` handler for either, nor an `onAnyTryAddVolatile`, so they aren't asked.
+//! None has a priority, so they go by their holders' recorded speed: a side and the
+//! field have none, so they come after every Pokémon, the terrain first, with its
+//! sub-order of 0, then a side's condition, with 4. So Uproar says a Pokémon can't fall
+//! asleep before Electric Terrain would. The first that refuses ends the event, as
+//! Showdown's `runEvent` stops at the first `false` or `null`. Each says why only for
+//! some causes, written beside it, and refuses either loudly or quietly ([`Refusal`]),
+//! which decides whether a move that tried says `-fail`.
 //!
 //! Two handlers of the same speed tie, which Showdown shuffles whether or not either
 //! would refuse, as Insomnia and an ally's Sweet Veil do. The tie is rolled, named after
