@@ -113,7 +113,8 @@ impl Battle<'_> {
     /// until it's replaced. A Pokémon waiting in the faint queue still is, as Showdown
     /// clears `isActive` only once it says the Pokémon fainted and its ability and
     /// item have ended. A Pokémon that isn't active ignores its ability and its item
-    /// (`suppressed_abilities.rs`, `ignored_items.rs`).
+    /// (`suppressed_abilities.rs`, `ignored_items.rs`), and an event on it asks its own
+    /// effects only while it or the event's source is active (`event_holders.rs`).
     pub(crate) fn is_active(&self, id: PokemonId) -> bool {
         self.state.position(id).is_some()
             && !self.inactive_in_slot.contains(&id)

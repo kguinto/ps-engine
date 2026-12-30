@@ -4,11 +4,12 @@
 //! For an event on a Pokémon, with a source or without one, Showdown asks:
 //!
 //! - the Pokémon's own effects (`on…`), and its side's conditions, only while the
-//!   Pokémon or the source is still on the field (`target.isActive || source?.isActive`).
-//!   A Pokémon stops being on the field as its faint is told, not as its HP reaches 0,
-//!   so one waiting to faint, as the user of Self-Destruct is, still counts. Once neither
-//!   is, as when Misty Explosion has knocked out its user and a target, that target's
-//!   effects aren't asked at all, so they can't tie with anyone's.
+//!   Pokémon or the source is still on the field (`target.isActive || source?.isActive`,
+//!   [`Battle::is_active`]). A Pokémon stops being on the field as its faint is told, not
+//!   as its HP reaches 0, so one waiting to faint, as the user of Self-Destruct is, still
+//!   counts, and one revived in its slot by Revival Blessing doesn't until it switches
+//!   back in. Once neither is, as when Misty Explosion has knocked out its user and a
+//!   target, that target's effects aren't asked at all, so they can't tie with anyone's.
 //! - in the same case, the effects of its allies, itself among them, for allies and for
 //!   anyone (`onAlly…`, `onAny…`), and of its foes, for foes and for anyone (`onFoe…`,
 //!   `onAny…`), but only of those with HP left (`side.allies()`, `side.foes()`). A
@@ -22,9 +23,11 @@
 //! [`Battle::event_holders`] gives the first two, and every event that asks an
 //! `onAny…`, `onAlly…` or `onFoe…` handler, or that asks the effects of several
 //! targets at once, as `AfterMoveSecondary` does, collects its handlers through it, so
-//! the rule is in one place. The event runner (`event_runner.rs`) still passes over a
-//! handler whose holder has fainted once its turn comes, as Showdown's `runEvent` does
-//! through `ignoringAbility` and `ignoringItem`.
+//! the rule is in one place. Once a handler's turn comes, the event runner
+//! (`event_runner.rs`) still asks whether it acts (`effects::still_acts`), as Showdown's
+//! `runEvent` does through `ignoringAbility` and `ignoringItem`: a holder that has fainted
+//! by then ignores its ability, and its item for every event but `Start`, `SwitchIn` and
+//! `TakeItem`, so a Mega Stone still can't be taken from it.
 //!
 //! Events Showdown runs with `fieldEvent`, such as `SwitchIn` and the end of the turn's,
 //! aren't found this way: `fieldEvent` asks everyone on the field, whatever their HP,
@@ -77,12 +80,6 @@ impl Battle<'_> {
             allies: self.with_hp_left(target.side),
             foes: self.foes(target),
         }
-    }
-
-    /// Whether a Pokémon is on the field and hasn't fainted, as Showdown's `isActive`: one
-    /// waiting to faint still is.
-    pub(crate) fn is_active(&self, id: PokemonId) -> bool {
-        self.state.position(id).is_some() && !self.fainted(id)
     }
 
     /// The Pokémon on the field on a side with HP left, from the left: Showdown's
