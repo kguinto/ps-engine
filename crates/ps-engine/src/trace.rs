@@ -150,6 +150,7 @@ pub enum TraceEvent {
 /// doesn't use: switches go by Speed alone, and an effect at the end of the turn has a
 /// sub-order but no priority.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct OrderEntry {
     /// Whose it is. A side's effect goes by its first position.
     pub position: Position,
@@ -169,6 +170,7 @@ pub struct OrderEntry {
 
 /// How the damage of one hit was worked out.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DamageCalculation {
     /// Who used the move.
     pub user: PokemonRef,
@@ -191,6 +193,7 @@ pub struct DamageCalculation {
 /// stage), `attack` and `defense` (after effects), `base-damage`, `add-2`, `spread`,
 /// `weather`, `crit`, `random`, `stab`, `type`, `burn`, `final` and `minimum`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct CalculationStep {
     /// What the step is.
     pub name: &'static str,

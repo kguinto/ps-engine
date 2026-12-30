@@ -156,6 +156,7 @@ pub enum Trapping {
 /// that something might be so (`options.rs`), and a refused choice can show it
 /// (`reveal.rs`). They're worked out as each turn starts (`options/restrictions.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Unseen {
     /// Some of its moves might be disabled: those disabled with [`MoveSlot::hidden`].
     pub maybe_disabled: bool,

@@ -113,4 +113,5 @@ fn stops_move(battle: &mut Battle<'_>, holder: Bearer, user: PokemonId, id: Move
 
 /// Imprison's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Imprison {}

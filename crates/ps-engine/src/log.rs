@@ -29,6 +29,7 @@ pub enum LogEntry {
 
 /// A kind of line and its arguments.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Line {
     /// What the line is about.
     pub kind: LineKind,
@@ -39,6 +40,7 @@ pub struct Line {
 /// One argument of a line.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Arg {
     /// A Pokémon.
     Pokemon(PokemonRef),
@@ -96,6 +98,7 @@ impl Arg {
 
 /// A Pokémon as it was when the line was written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct PokemonRef {
     /// Which Pokémon it really is. Under Illusion, only its own player should know.
     pub id: PokemonId,
@@ -110,6 +113,7 @@ pub struct PokemonRef {
 
 /// HP and status as they were when the line was written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct HpInfo {
     /// HP left; 0 means it has fainted.
     pub hp: u16,
@@ -175,6 +179,7 @@ pub enum Tag {
 /// What a line is about. The names follow Showdown's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum LineKind {
     /// An empty line, which comes before each turn's actions and before the effects at
     /// the end of a turn.

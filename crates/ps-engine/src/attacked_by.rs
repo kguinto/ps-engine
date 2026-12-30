@@ -24,6 +24,7 @@ use crate::{PokemonId, Position};
 /// One attack on a Pokémon: one of Showdown's `Attacker` records with a number for its
 /// damage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Attacker {
     /// Who used the attack.
     pub source: PokemonId,

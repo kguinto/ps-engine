@@ -223,6 +223,7 @@ fn trapped_by(battle: &Battle<'_>, source: PokemonId) -> Vec<PokemonId> {
 /// The state of being trapped by a move such as Mean Look: the Pokémon that trapped it,
 /// which Showdown links it to (`linkedPokemon`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Trapped {
     /// The move's user, or for No Retreat's, its holder.
     pub source: PokemonId,
@@ -231,4 +232,5 @@ pub struct Trapped {
 /// The state of having trapped a Pokémon with a move such as Mean Look: none of its own.
 /// The Pokémon it trapped each name it in theirs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Trapper {}

@@ -308,6 +308,7 @@ pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
 /// The state of the condition named after a two-turn move that has none in its data,
 /// such as Solar Beam, which only marks that it charged: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Charging {}
 
 /// The state of charging a move that strikes next turn: the move, which Showdown keeps
@@ -315,6 +316,7 @@ pub struct Charging {}
 /// condition as `targetLoc`. Both conditions start and end together, so keeping it here
 /// comes to the same thing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TwoTurnMove {
     /// The move.
     #[serde(rename = "move")]

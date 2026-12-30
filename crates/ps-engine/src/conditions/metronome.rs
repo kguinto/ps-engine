@@ -135,6 +135,7 @@ fn boost(battle: &mut Battle<'_>, holder: Bearer, _: &Hit<'_>, _: Landed) -> Mod
 /// holder last tried to use, and how many times in a row it has used it after the first.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Metronome {
     /// The move it last tried to use, or `None` before any: Showdown's `lastMove`.
     pub last_move: Option<MoveId>,

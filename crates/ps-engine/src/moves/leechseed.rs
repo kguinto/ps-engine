@@ -124,6 +124,7 @@ fn drain(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
 /// was in (`sourceSlot`), whose Pokémon it heals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct LeechSeed {
     /// The position the seeder was in as it seeded.
     pub source_slot: Position,

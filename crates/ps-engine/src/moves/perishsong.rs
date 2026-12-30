@@ -147,4 +147,5 @@ pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
 /// Perish Song's count's state: none of its own, as the turns left are the condition's
 /// duration.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct PerishSong {}

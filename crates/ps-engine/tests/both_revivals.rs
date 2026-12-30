@@ -424,6 +424,7 @@ fn moves_logged(log: &[LogEntry]) -> Vec<Option<&str>> {
             LogEntry::Line(Line {
                 kind: LineKind::Move,
                 args,
+                ..
             }) => match args.get(1) {
                 Some(Arg::Effect(Effect::Move(id))) => Some(id.as_str()),
                 _ => None,

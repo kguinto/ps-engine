@@ -214,6 +214,7 @@ fn roll(battle: &Battle<'_>, position: Position, occurrence: u8, question: Quest
 
 /// Confusion's state: Showdown's `time`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Confusion {
     /// How many more times its holder will try to move before it's over, counting the
     /// one it ends on.

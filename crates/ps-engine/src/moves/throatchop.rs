@@ -129,4 +129,5 @@ fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
 
 /// Throat Chop's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ThroatChop {}

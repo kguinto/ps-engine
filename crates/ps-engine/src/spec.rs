@@ -108,6 +108,7 @@ pub struct PokemonSet {
 /// This only covers what the engine needs to run. It doesn't check that a team is
 /// legal in the regulation.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SpecError {
     /// The patch is older than the first one.
     PatchTooOld(PatchId),
@@ -150,6 +151,7 @@ pub enum SpecError {
 
 /// What's wrong with a Pokémon in a [`BattleSpec`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SpecProblem {
     /// The species isn't in the patch.
     Species(SpeciesId),

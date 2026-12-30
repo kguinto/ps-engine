@@ -35,6 +35,7 @@ use crate::{MoveId, PokemonId, Position, TypeName};
 
 /// A move a Pokémon set out to use, as it was used: Showdown's `lastMoveUsed`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct MoveUsed {
     /// The move.
     pub id: MoveId,

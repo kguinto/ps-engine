@@ -384,10 +384,11 @@ mod tests {
 
     #[test]
     fn a_split_entry_is_three_lines() {
-        use ps_engine::{Line, LineKind, SideId};
-        let line = || Line {
-            kind: LineKind::Upkeep,
-            args: Vec::new(),
+        use ps_engine::{Line, SideId};
+        // `Line` is `#[non_exhaustive]`, so outside the engine it's made as it's read.
+        let line = || -> Line {
+            serde_json::from_value(serde_json::json!({ "kind": "upkeep", "args": [] }))
+                .expect("it's a line")
         };
         let log = [
             LogEntry::Line(line()),

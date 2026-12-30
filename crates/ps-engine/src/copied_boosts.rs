@@ -104,6 +104,7 @@ impl From<CopiedBoosts> for Vec<(BoostStat, i8)> {
 /// What a Pokémon's item keeps of its own, as Showdown's `itemState`, for the items that
 /// need it. Changing or losing the item, or leaving the field, clears it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ItemState {
     /// The raises Mirror Herb has copied from foes and not yet made: Showdown's `boosts`,
     /// with `ready` set while any is noted.

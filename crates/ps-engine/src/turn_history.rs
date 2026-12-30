@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 
 /// What a Pokémon keeps of what happened to it this turn and last.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TurnHistory {
     /// How its move this turn went: Showdown's `moveThisTurnResult`.
     pub move_this_turn: MoveResult,
@@ -41,6 +42,7 @@ pub struct TurnHistory {
 /// How a Pokémon's move went, as Showdown's `moveThisTurnResult` tells it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum MoveResult {
     /// It hasn't finished using one: Showdown's `undefined`.
     #[default]

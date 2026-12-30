@@ -81,6 +81,7 @@ impl Field {
 /// The weather.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum Weather {
     /// Rain.
     RainDance,
@@ -137,6 +138,7 @@ impl ConditionKind for Weather {
 /// The terrain, named by the move that makes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum Terrain {
     /// Electric Terrain.
     ElectricTerrain,
@@ -250,6 +252,7 @@ impl ConditionKind for PseudoWeather {
 /// Magic Room's state: the Pokémon whose move started it, Showdown's `source`, which its
 /// lines name as it starts and ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct MagicRoom {
     /// The Pokémon whose move started it.
     pub source: PokemonId,

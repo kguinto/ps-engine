@@ -13,6 +13,7 @@ use crate::{
 
 /// What a step produced.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct StepOutput {
     /// The battle at its next decision, or over.
     pub state: BattleState,
@@ -41,6 +42,7 @@ pub struct StepOutput {
 /// yet. They're for showing, like [`StepOutput::trace`]: a step that stopped can't be
 /// carried on from there. A choice refused before anything happened leaves them empty.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct StoppedStep {
     /// Why it stopped.
     pub error: StepError,
@@ -67,6 +69,7 @@ impl std::error::Error for StoppedStep {
 
 /// Why a step couldn't be taken.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StepError {
     /// A choice that makes no sense, such as a move the Pokémon doesn't have.
     InvalidChoice(String),
@@ -83,6 +86,7 @@ pub enum StepError {
 
 /// An unavailable choice, and what its refusal showed.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Unavailable {
     /// Why it was refused.
     pub why: String,

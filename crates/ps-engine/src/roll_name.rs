@@ -90,6 +90,7 @@ pub struct RollId {
 
 /// When in a turn a roll happens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub enum Moment {
     /// The start of the turn, once everyone has chosen.
     Start,
@@ -119,6 +120,7 @@ pub enum Moment {
 
 /// When in an effect a roll happens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub struct EffectMoment {
     /// Whose effect it is.
     pub user: Position,
@@ -247,6 +249,7 @@ macro_rules! questions {
     ($($(#[$meta:meta])* $name:ident = $text:literal,)*) => {
         /// What a roll decides.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        #[non_exhaustive]
         pub enum Question {
             /// Does a side effect change this stat? Written `atk-up`, `spe-down`.
             Boost(BoostStat, Direction),

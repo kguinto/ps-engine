@@ -135,6 +135,7 @@ pub(crate) fn use_up(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), S
 /// stored, and how far to move each stat back when it's used up, which is minus the times
 /// that stat moved.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Stockpile {
     /// The layers stored, from 1 to 3.
     pub layers: u8,

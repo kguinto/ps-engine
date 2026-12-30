@@ -278,6 +278,7 @@ fn after_sub_damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepEr
 
 /// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Substitute {
     /// What it can still take.
     pub hp: u16,

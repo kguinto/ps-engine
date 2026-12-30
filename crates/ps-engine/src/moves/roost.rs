@@ -89,6 +89,7 @@ pub(crate) fn without_flying(types: Vec<PokemonType>) -> Vec<PokemonType> {
 
 /// Roost's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Roost {}
 
 #[cfg(test)]

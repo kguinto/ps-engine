@@ -137,6 +137,7 @@ fn on_field(battle: &Battle<'_>, user: PokemonId) -> bool {
 
 /// Octolock's state, which Showdown keeps on its `effectState`: who used the move.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Octolock {
     /// The Pokémon that used the move.
     pub source: PokemonId,

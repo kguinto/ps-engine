@@ -91,6 +91,7 @@ impl ConditionKind for SlotCondition {
 
 /// Revival Blessing's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct RevivalBlessing {}
 
 impl ConditionState for RevivalBlessing {
@@ -106,6 +107,7 @@ impl ConditionState for RevivalBlessing {
 
 /// Future Sight's state: who used it, from where, and when it lands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct FutureMove {
     /// Who used it, whose stats the hit uses, even if it has left the field.
     pub source: PokemonId,
@@ -130,6 +132,7 @@ impl ConditionState for FutureMove {
 
 /// Wish's state: who used it, how much it heals, and when.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Wish {
     /// Who used it, whom its line names: Showdown's `source`.
     pub source: PokemonId,
@@ -154,6 +157,7 @@ impl ConditionState for Wish {
 
 /// Healing Wish's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct HealingWish {}
 
 impl ConditionState for HealingWish {

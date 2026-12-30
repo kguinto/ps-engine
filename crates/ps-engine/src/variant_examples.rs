@@ -1,9 +1,10 @@
 //! One example of every variant of the `#[non_exhaustive]` enums that code outside the
-//! crate words without a catch-all: [`changes`] for [`Change`] and [`tags`] for [`Tag`].
+//! crate handles without a catch-all: [`changes`] for [`Change`], [`tags`] for [`Tag`],
+//! [`args`] for [`Arg`] and [`current_ability_states`] for [`CurrentAbilityState`].
 //!
 //! Outside the crate, a match on those enums needs a catch-all, so the compiler no longer
 //! says when a new variant goes unhandled there. The parity checker's tests run each of
-//! these examples through its own wording instead, and fail if one falls through to its
+//! these examples through its own code instead, and fail if one falls through to its
 //! catch-all.
 //!
 //! The lists can't drift: this module's tests read the enums' source and fail unless
@@ -14,9 +15,11 @@
 //! its tests, so it isn't part of the engine's interface otherwise. The examples' values
 //! mean nothing: each is just some valid value of its variant.
 
+use std::borrow::Cow;
+
 use crate::attacked_by::Attacker;
 use crate::conditions::{Burn, ConditionValue, StartOrder, Status};
-use crate::copied_boosts::ItemState;
+use crate::copied_boosts::{CopiedBoosts, ItemState};
 use crate::current_ability_state::CurrentAbilityState;
 use crate::last_move::MoveUsed;
 use crate::per_battle_ability_state::PerBattleAbilityState;
@@ -25,19 +28,14 @@ use crate::pokemon_types::TypeChange;
 use crate::reveal::Revealed;
 use crate::trace::{ConditionChange, Holder, OrderOf};
 use crate::{
-    AbilityId, BoostStat, Change, Effect, ItemHistory, ItemId, MoveId, MoveSlot, PokemonId,
-    PokemonRef, Position, SideId, SpeciesId, StatsTable, StatusId, Tag, TurnHistory, TypeName,
+    AbilityId, Arg, BoostStat, Change, Effect, HpInfo, ItemHistory, ItemId, MoveId, MoveSlot,
+    PokemonId, PokemonRef, Position, SideId, SpeciesId, StatsTable, StatusId, Tag, TurnHistory,
+    TypeName,
 };
 
-/// One [`Change`] of every kind, in the order the enum declares them.
-///
-/// # Panics
-///
-/// Never: the ids it names are all in the game data.
-#[must_use]
-#[allow(clippy::too_many_lines, reason = "one example for each kind of change")]
-pub fn changes() -> Vec<Change> {
-    let pokemon = PokemonRef {
+/// Garchomp, the first of side 1's team, at `p1a`.
+fn garchomp() -> PokemonRef {
+    PokemonRef {
         id: PokemonId {
             side: SideId::P1,
             index: 0,
@@ -48,7 +46,18 @@ pub fn changes() -> Vec<Change> {
         },
         species: SpeciesId::new("garchomp").expect("Garchomp is in the data"),
         position: Some(Position::P1A),
-    };
+    }
+}
+
+/// One [`Change`] of every kind, in the order the enum declares them.
+///
+/// # Panics
+///
+/// Never: the ids it names are all in the game data.
+#[must_use]
+#[allow(clippy::too_many_lines, reason = "one example for each kind of change")]
+pub fn changes() -> Vec<Change> {
+    let pokemon = garchomp();
     let foe = PokemonRef {
         id: PokemonId {
             side: SideId::P2,
@@ -310,6 +319,73 @@ pub fn tags() -> Vec<Tag> {
     ]
 }
 
+/// One [`Arg`] of every kind, in the order the enum declares them.
+///
+/// # Panics
+///
+/// Never: the ids it names are all in the game data.
+#[must_use]
+pub fn args() -> Vec<Arg> {
+    let pokemon = garchomp();
+    let close_combat = MoveId::new("closecombat").expect("Close Combat is in the data");
+    let effect = Effect::Move(close_combat);
+    vec![
+        Arg::Pokemon(pokemon),
+        Arg::Details(pokemon),
+        Arg::Side(SideId::P1),
+        Arg::Species(pokemon.species),
+        Arg::Effect(effect),
+        Arg::BareEffect(effect),
+        Arg::KindedEffect(effect),
+        Arg::MoveCondition(close_combat),
+        Arg::Hp(HpInfo {
+            hp: 1,
+            max_hp: 1,
+            status: None,
+        }),
+        Arg::Stat(BoostStat::Atk),
+        Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+        Arg::Number(1),
+        Arg::Text(Cow::Borrowed("text")),
+    ]
+}
+
+/// One [`CurrentAbilityState`] of every kind, in the order the enum declares them.
+///
+/// # Panics
+///
+/// Never: the ids it names are all in the game data.
+#[must_use]
+pub fn current_ability_states() -> Vec<CurrentAbilityState> {
+    vec![
+        CurrentAbilityState::None,
+        CurrentAbilityState::TraceSeeking,
+        CurrentAbilityState::Unnerved,
+        CurrentAbilityState::SlowStart { turns_left: 5 },
+        CurrentAbilityState::CudChew {
+            berry: ItemId::new("sitrusberry").expect("Sitrus Berry is in the data"),
+            turns_left: 1,
+        },
+        CurrentAbilityState::RipenHalvingHit,
+        CurrentAbilityState::SupremeOverlord { fallen: 1 },
+        CurrentAbilityState::Disguise {
+            busted: true,
+            neutral: false,
+        },
+        CurrentAbilityState::Opportunist {
+            copied: CopiedBoosts::default(),
+        },
+        CurrentAbilityState::BerserkWaiting,
+        CurrentAbilityState::TypeChanged,
+        CurrentAbilityState::Illusion {
+            looks_like: PokemonId {
+                side: SideId::P1,
+                index: 1,
+            },
+        },
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::Debug;
@@ -358,5 +434,20 @@ mod tests {
     fn every_tag_is_listed() {
         let source = include_str!("log.rs");
         assert_one_each(&tags(), &declared(source, "pub enum Tag {"));
+    }
+
+    #[test]
+    fn every_arg_has_one_example() {
+        let source = include_str!("log.rs");
+        assert_one_each(&args(), &declared(source, "pub enum Arg {"));
+    }
+
+    #[test]
+    fn every_current_ability_state_has_one_example() {
+        let source = include_str!("current_ability_state.rs");
+        assert_one_each(
+            &current_ability_states(),
+            &declared(source, "pub enum CurrentAbilityState {"),
+        );
     }
 }

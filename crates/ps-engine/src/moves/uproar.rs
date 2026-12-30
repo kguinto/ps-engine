@@ -168,4 +168,5 @@ fn upkeep(battle: &mut Battle<'_>, bearer: Bearer) -> Result<(), StepError> {
 
 /// Uproar's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Uproar {}

@@ -11,6 +11,7 @@ use crate::MoveId;
 
 /// One of a Pokémon's moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct MoveSlot {
     /// The move.
     pub id: MoveId,
