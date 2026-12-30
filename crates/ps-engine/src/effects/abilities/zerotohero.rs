@@ -56,11 +56,18 @@ pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            if battle.state.pokemon(holder).hero_message_displayed() || !is_hero(battle, holder) {
+            let shown = battle
+                .state
+                .pokemon(holder)
+                .per_battle_ability_state()
+                .zero_to_hero_shown;
+            if shown || !is_hero(battle, holder) {
                 return Ok(());
             }
             battle.add_activate(holder, Arg::Effect(zero_to_hero()));
-            battle.write_hero_message_displayed(holder);
+            battle.update_per_battle_ability_state(holder, |state| {
+                state.zero_to_hero_shown = true;
+            });
             Ok(())
         },
     }),

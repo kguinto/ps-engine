@@ -103,14 +103,9 @@ impl BattleState {
             Change::ItemHistory { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_item_history(*to);
             }
-            Change::SyrupTriggered { pokemon } => {
-                self.pokemon_mut(pokemon.id).set_syrup_triggered();
-            }
-            Change::BondTriggered { pokemon } => {
-                self.pokemon_mut(pokemon.id).set_bond_triggered();
-            }
-            Change::HeroMessageDisplayed { pokemon } => {
-                self.pokemon_mut(pokemon.id).set_hero_message_displayed();
+            Change::PerBattleAbilityState { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id)
+                    .set_per_battle_ability_state(*to);
             }
             Change::StartOrder {
                 pokemon, of, to, ..

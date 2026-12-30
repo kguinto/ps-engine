@@ -21,7 +21,7 @@ use crate::{AbilityId, Arg, BoostStat, Effect};
 pub(super) const HOOKS: Hooks = Hooks {
     source_after_faint: Some(|battle, holder, _, by_move| {
         let pokemon = battle.state.pokemon(holder);
-        if pokemon.bond_triggered() || !by_move {
+        if pokemon.per_battle_ability_state().battle_bond_used || !by_move {
             return Ok(());
         }
         if pokemon.species().as_str() != "greninjabond"
@@ -39,7 +39,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         ];
         battle.boost(holder, &raises, Some(holder), bond, false)?;
         battle.add_activate(holder, Arg::Effect(bond));
-        battle.write_bond_triggered(holder);
+        battle.update_per_battle_ability_state(holder, |state| state.battle_bond_used = true);
         Ok(())
     }),
     ..Hooks::NONE

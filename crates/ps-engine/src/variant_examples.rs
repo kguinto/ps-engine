@@ -19,6 +19,7 @@ use crate::conditions::{Burn, ConditionValue, StartOrder, Status};
 use crate::copied_boosts::ItemState;
 use crate::current_ability_state::CurrentAbilityState;
 use crate::last_move::MoveUsed;
+use crate::per_battle_ability_state::PerBattleAbilityState;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
 use crate::reveal::Revealed;
@@ -176,9 +177,11 @@ pub fn changes() -> Vec<Change> {
             from: ItemHistory::default(),
             to: ItemHistory::default(),
         },
-        Change::SyrupTriggered { pokemon },
-        Change::BondTriggered { pokemon },
-        Change::HeroMessageDisplayed { pokemon },
+        Change::PerBattleAbilityState {
+            pokemon,
+            from: PerBattleAbilityState::default(),
+            to: PerBattleAbilityState::default(),
+        },
         Change::StartOrder {
             pokemon,
             of: OrderOf::Ability,

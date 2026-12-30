@@ -16,10 +16,13 @@ pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            if battle.state.pokemon(holder).syrup_triggered() {
+            let used = battle.state.pokemon(holder).per_battle_ability_state();
+            if used.supersweet_syrup_used {
                 return Ok(());
             }
-            battle.write_syrup_triggered(holder);
+            battle.update_per_battle_ability_state(holder, |state| {
+                state.supersweet_syrup_used = true;
+            });
             let syrup = Effect::Ability(AbilityId::new("supersweetsyrup").expect("an ability"));
             let shown = vec![battle.pokemon_arg(holder), Arg::Effect(syrup)];
             battle.add(LineKind::Ability, shown);

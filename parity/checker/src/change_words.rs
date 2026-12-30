@@ -10,7 +10,9 @@
 //! [`engine_events`](crate::engine_events) uses the names to turn the engine's trace into
 //! the viewer's events.
 
-use ps_engine::{Change, ConditionChange, Effect, Holder, ItemId, PokemonRef, StatsTable};
+use ps_engine::{
+    Change, ConditionChange, Effect, Holder, ItemId, PerBattleAbilityState, PokemonRef, StatsTable,
+};
 
 use crate::showdown::log::stat_name;
 
@@ -170,10 +172,8 @@ fn known_change_words(change: &Change) -> Option<(String, String)> {
         Change::ItemHistory { pokemon, from, to } => {
             (who(pokemon), format!("item history {from:?} → {to:?}"))
         }
-        Change::SyrupTriggered { pokemon } => (who(pokemon), "Supersweet Syrup used".to_owned()),
-        Change::BondTriggered { pokemon } => (who(pokemon), "Battle Bond used".to_owned()),
-        Change::HeroMessageDisplayed { pokemon } => {
-            (who(pokemon), "Zero to Hero message shown".to_owned())
+        Change::PerBattleAbilityState { pokemon, from, to } => {
+            (who(pokemon), per_battle_ability_words(*from, *to))
         }
         Change::Disabled {
             pokemon,
@@ -272,6 +272,40 @@ fn stats_words(stats: &StatsTable) -> String {
     )
 }
 
+/// The marks a change to what a Pokémon's abilities keep for the whole battle sets:
+/// `Supersweet Syrup used`. Each is set once and never cleared, so a change names the
+/// ones it sets, in the words the viewer gave each before they shared one change. One
+/// that sets none, which the engine never writes, is given as it is.
+fn per_battle_ability_words(from: PerBattleAbilityState, to: PerBattleAbilityState) -> String {
+    let marks = [
+        (
+            from.supersweet_syrup_used,
+            to.supersweet_syrup_used,
+            "Supersweet Syrup used",
+        ),
+        (
+            from.battle_bond_used,
+            to.battle_bond_used,
+            "Battle Bond used",
+        ),
+        (
+            from.zero_to_hero_shown,
+            to.zero_to_hero_shown,
+            "Zero to Hero message shown",
+        ),
+    ];
+    let set: Vec<&str> = marks
+        .iter()
+        .filter(|(before, after, _)| !before && *after)
+        .map(|(_, _, words)| *words)
+        .collect();
+    if set.is_empty() {
+        format!("per-battle ability state {from:?} → {to:?}")
+    } else {
+        set.join(", ")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,5 +317,25 @@ mod tests {
             .filter(|change| known_change_words(change).is_none())
             .collect();
         assert!(unworded.is_empty(), "no words for {unworded:?}");
+    }
+
+    #[test]
+    fn per_battle_ability_marks_keep_their_words() {
+        let before = PerBattleAbilityState::default();
+        let mut syrup = before;
+        syrup.supersweet_syrup_used = true;
+        assert_eq!(
+            per_battle_ability_words(before, syrup),
+            "Supersweet Syrup used"
+        );
+        let mut both = syrup;
+        both.zero_to_hero_shown = true;
+        assert_eq!(
+            per_battle_ability_words(syrup, both),
+            "Zero to Hero message shown"
+        );
+        let mut bond = before;
+        bond.battle_bond_used = true;
+        assert_eq!(per_battle_ability_words(before, bond), "Battle Bond used");
     }
 }

@@ -11,6 +11,7 @@ use crate::battle::Battle;
 use crate::conditions::{StartOrder, Writer};
 use crate::copied_boosts::ItemState;
 use crate::current_ability_state::CurrentAbilityState;
+use crate::per_battle_ability_state::PerBattleAbilityState;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
 use crate::{
@@ -123,29 +124,27 @@ impl Battle<'_> {
         }
     }
 
-    /// Marks that a Pokémon's Supersweet Syrup has acted, for the rest of the battle.
-    pub(crate) fn write_syrup_triggered(&mut self, pokemon: PokemonId) {
-        self.state.pokemon_mut(pokemon).set_syrup_triggered();
-        self.trace_change(|battle| Change::SyrupTriggered {
-            pokemon: battle.pokemon_ref(pokemon),
-        });
-    }
-
-    /// Marks that a Pokémon's Battle Bond has acted, for the rest of the battle.
-    pub(crate) fn write_bond_triggered(&mut self, pokemon: PokemonId) {
-        self.state.pokemon_mut(pokemon).set_bond_triggered();
-        self.trace_change(|battle| Change::BondTriggered {
-            pokemon: battle.pokemon_ref(pokemon),
-        });
-    }
-
-    /// Marks that a Pokémon's Zero to Hero has said it changed forme, for the rest of the
-    /// battle.
-    pub(crate) fn write_hero_message_displayed(&mut self, pokemon: PokemonId) {
-        self.state.pokemon_mut(pokemon).set_hero_message_displayed();
-        self.trace_change(|battle| Change::HeroMessageDisplayed {
-            pokemon: battle.pokemon_ref(pokemon),
-        });
+    /// Changes what a Pokémon's abilities keep for the whole battle
+    /// (`per_battle_ability_state.rs`), as an ability that acts once in a battle marks
+    /// that it has.
+    pub(crate) fn update_per_battle_ability_state(
+        &mut self,
+        pokemon: PokemonId,
+        change: impl FnOnce(&mut PerBattleAbilityState),
+    ) {
+        let from = self.state.pokemon(pokemon).per_battle_ability_state();
+        let mut to = from;
+        change(&mut to);
+        if from != to {
+            self.state
+                .pokemon_mut(pokemon)
+                .set_per_battle_ability_state(to);
+            self.trace_change(|battle| Change::PerBattleAbilityState {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
     }
 
     /// Sets a Pokémon's item, as Showdown's `setItem` does, or as a move that took it
