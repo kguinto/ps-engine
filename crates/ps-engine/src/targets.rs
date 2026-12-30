@@ -33,9 +33,11 @@
 //! that pick once the move is sure to be used, after the checks that can stop it, the
 //! roll `t1:p1a:bodyslam:target`, among the foes there as the choice was made, and picks
 //! again if that foe has fainted, the roll `t1:p1a:bodyslam:retarget` (`first_pick.rs`).
-//! The harness names Showdown's picks only for a move that's used: a move stopped by
-//! sleep or a flinch picks nobody. A move aimed at a partner is aimed at it as the choice
-//! is made (`turn_choice.rs`).
+//! A move stopped by sleep, a flinch or having no PP left picks nobody here. Showdown's
+//! `getTarget` picks again for it as it starts, before those checks, if the first foe
+//! picked has fainted, and the harness names both picks, but neither changes anything,
+//! so the engine needn't ask for them. A move aimed at a partner is aimed at it as the
+//! choice is made (`turn_choice.rs`).
 //!
 //! In doubles, a foe's Follow Me or Rage Powder draws a move aimed at one Pokémon to its
 //! user, and Lightning Rod and Storm Drain draw a move of their type to their holder,
@@ -155,10 +157,11 @@ pub(crate) const fn spread(kind: MoveTarget) -> bool {
 /// own way (`scripted_target.rs`), one aimed at a single Pokémon that the automatic
 /// choice left without a target, or one aimed at random, as Outrage is, chosen afresh by
 /// a user with Stalwart, which keeps its target ([`kept_target`]). Showdown picks a foe
-/// for each as the choice is made, and picks again as the move starts only if that foe
-/// has fainted or left (`first_pick.rs`). The harness names the first pick only if the
-/// move is used, so a move stopped before then picks no foe here, where Showdown's pick
-/// changes nothing.
+/// for each as the choice is made, and picks again as the move starts, before those
+/// checks, only if that foe has fainted or left (`first_pick.rs`). A move stopped by them
+/// picks no foe here, where neither of Showdown's picks changes anything. The harness
+/// names the first pick for a move that's used, and both for one stopped after picking
+/// again.
 pub(crate) fn aimed_late(
     battle: &Battle<'_>,
     user: PokemonId,
