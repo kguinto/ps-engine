@@ -56,6 +56,37 @@ impl<'a> Dice<'a> {
         id: RollId,
         groups: &[Vec<Position>],
     ) -> Result<Vec<Vec<Position>>, StepError> {
+        self.order_of(id, groups, true)
+    }
+
+    /// Puts each group of tied positions in order, as [`Dice::order`] does, for a tie
+    /// among everyone on the field, of whom only those at `reacting` act. Every order of
+    /// each group is listed all the same, as Showdown shuffles them all, but the roll
+    /// matters only if some group holds two of those that act: where one that doesn't
+    /// goes, or one that acts among those that don't, changes nothing.
+    pub(crate) fn field_order(
+        &mut self,
+        id: RollId,
+        groups: &[Vec<Position>],
+        reacting: &[Position],
+    ) -> Result<Vec<Vec<Position>>, StepError> {
+        let matters = groups.iter().any(|group| {
+            group
+                .iter()
+                .filter(|position| reacting.contains(position))
+                .count()
+                > 1
+        });
+        self.order_of(id, groups, matters)
+    }
+
+    /// [`Dice::order`], with whether its roll could change anything.
+    fn order_of(
+        &mut self,
+        id: RollId,
+        groups: &[Vec<Position>],
+        matters: bool,
+    ) -> Result<Vec<Vec<Position>>, StepError> {
         let chosen = match self.rolls.chosen.get(&id) {
             Some(RollValue::Order(order)) => Some(order),
             Some(_) => {
@@ -68,7 +99,7 @@ impl<'a> Dice<'a> {
             .iter()
             .any(|group| repeated_order::has_repeats(group))
         {
-            return self.repeated_order(id, groups, chosen);
+            return self.repeated_order(id, groups, chosen, matters);
         }
         let ordered = if let Some(order) = chosen {
             self.came_up.insert(id);
@@ -109,7 +140,7 @@ impl<'a> Dice<'a> {
             default: RollValue::Order(groups.concat()),
             value: RollValue::Order(ordered.concat()),
             chosen: chosen.is_some(),
-            matters: true,
+            matters,
             numbers: groups
                 .iter()
                 .zip(&ordered)
@@ -520,6 +551,42 @@ mod tests {
             let mut dice = Dice::new(Rolls::list(&again));
             assert_eq!(dice.order(id(), &[TIED.to_vec()]).unwrap(), order);
         }
+    }
+
+    /// Whether the roll for a tie among everyone on the field, of whom those at
+    /// `reacting` act, matters, with how many results it lists.
+    fn field_tie(groups: &[Vec<Position>], reacting: &[Position]) -> (bool, usize) {
+        let mut dice = Dice::new(Rolls::likeliest());
+        let order = dice.field_order(id(), groups, reacting).unwrap();
+        assert_eq!(order, groups);
+        let thrown = dice.finish();
+        let [record] = thrown.records.as_slice() else {
+            panic!("one roll, not {:?}", thrown.records);
+        };
+        (record.matters, record.options.len())
+    }
+
+    #[test]
+    fn a_field_tie_with_one_that_acts_lists_every_order_but_cannot_matter() {
+        assert_eq!(field_tie(&[TIED.to_vec()], &[Position::P1B]), (false, 6));
+    }
+
+    #[test]
+    fn a_field_tie_with_two_that_act_together_matters() {
+        let reacting = [Position::P1A, Position::P2A];
+        assert_eq!(field_tie(&[TIED.to_vec()], &reacting), (true, 6));
+        let four = [TIED.to_vec(), vec![Position::P2B]].concat();
+        assert_eq!(field_tie(&[four], &reacting), (true, 24));
+    }
+
+    #[test]
+    fn field_ties_each_with_one_that_acts_cannot_matter() {
+        let groups = [
+            vec![Position::P1A, Position::P1B],
+            vec![Position::P2A, Position::P2B],
+        ];
+        let reacting = [Position::P1A, Position::P2B];
+        assert_eq!(field_tie(&groups, &reacting), (false, 4));
     }
 
     #[test]

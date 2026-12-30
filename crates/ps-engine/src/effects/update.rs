@@ -8,7 +8,7 @@ use crate::battle::Battle;
 use crate::conditions::ConditionKind;
 use crate::speed::{Precedence, Ranked};
 use crate::trace::Bearer;
-use crate::{Effect, Handler, Question, RollId, StepError};
+use crate::{Effect, Handler, Position, Question, RollId, StepError};
 
 /// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
 /// field after each action. They go by Pokémon, by recorded speed, then by priority, a
@@ -48,7 +48,8 @@ impl Battle<'_> {
 /// anything to run, so once anything is waiting they're all sorted here too: the roll
 /// then lists every order of each tied group, with Showdown's odds, and takes as many
 /// numbers from a list as Showdown's shuffle does, though where a Pokémon with nothing
-/// waiting goes changes nothing. With nothing waiting at all, no order can change
+/// waiting goes changes nothing, so the roll says it matters only if two with something
+/// waiting are tied together. With nothing waiting at all, no order can change
 /// anything, so the tie is only traced, as other events run on everyone on the field
 /// trace theirs.
 fn run_on_field(
@@ -91,7 +92,9 @@ fn run_on_field(
         battle.trace_field_ties(name);
         return Ok(());
     }
-    let holders = battle.speed_sort(field, name)?;
+    let mut reacting: Vec<Position> = waiting.iter().map(|w| w.1).collect();
+    reacting.dedup();
+    let holders = battle.speed_sort_field(field, &reacting, name)?;
     // Each Pokémon's own hooks, in its place among the Pokémon: an action's order is
     // compared first, so only one Pokémon's own hooks can tie.
     let ranked: Vec<Ranked> = waiting
@@ -366,6 +369,7 @@ mod tests {
             panic!("one roll, not {rolled:?}");
         };
         assert_eq!(record.value, RollValue::Order(order));
+        assert!(record.matters);
         assert_eq!(
             record.default,
             RollValue::Order(vec![
@@ -403,7 +407,38 @@ mod tests {
             panic!("one roll, not {rolled:?}");
         };
         assert_eq!(record.value, RollValue::Order(order));
+        assert!(!record.matters);
         assert_eq!(record.options.len(), 6);
+        assert_eq!(record.numbers.len(), 2);
+    }
+
+    #[test]
+    fn two_with_something_waiting_in_different_ties_cannot_change_anything() {
+        // p1a and p1b tie, and so do p2a and p2b, and only p1a and p2a hold a Cheri Berry:
+        // the two with something waiting aren't tied together, so every order of both
+        // pairs is listed, but no order can change anything.
+        let (mut state, [p1a, _, p2a, _]) =
+            sample_battle::at_speeds("cheriberry", [100, 100, 50, 50]);
+        let cheri = ItemId::new("cheriberry").unwrap();
+        state.pokemon_for_test(p2a).set_item(Some(cheri));
+        let order = vec![
+            at(SideId::P1, Slot::B),
+            at(SideId::P1, Slot::A),
+            at(SideId::P2, Slot::B),
+            at(SideId::P2, Slot::A),
+        ];
+        let chosen = RollValue::Order(order.clone());
+        let (ran, rolled) = run(&state, |_| {}, |name, _| BTreeMap::from([(name, chosen)]));
+        assert_eq!(
+            ran,
+            vec![(p1a, item("cheriberry")), (p2a, item("cheriberry"))]
+        );
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert!(!record.matters);
+        assert_eq!(record.options.len(), 4);
         assert_eq!(record.numbers.len(), 2);
     }
 
@@ -426,6 +461,7 @@ mod tests {
             panic!("one roll, not {rolled:?}");
         };
         assert_eq!(record.value, RollValue::Order(order));
+        assert!(!record.matters);
         assert_eq!(
             record.default,
             RollValue::Order(vec![
