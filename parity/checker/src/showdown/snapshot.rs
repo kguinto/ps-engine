@@ -15,22 +15,27 @@ use ps_engine::{BattleState, CurrentAbilityState, Pokemon, PokemonId, SideId, Sl
 use crate::recording::{PokemonSnapshot, SideCondition, SideSnapshot, Snapshot, Timed};
 
 /// The state, as compared.
-#[must_use]
-pub fn snapshot(state: &BattleState) -> Snapshot {
+///
+/// # Errors
+///
+/// For a kind of ability state the checker doesn't know yet, named: it can't tell whether
+/// it's Illusion's disguise.
+pub fn snapshot(state: &BattleState) -> Result<Snapshot, String> {
     let field = state.field();
-    Snapshot {
+    let [p1, p2] = SideId::ALL.map(|side| side_snapshot(state, side));
+    Ok(Snapshot {
         turn: u32::from(state.turn()),
         weather: field.weather().into_iter().map(entry).collect(),
         terrain: field.terrain().into_iter().map(entry).collect(),
         field: timed(field.pseudo_weather()),
-        sides: SideId::ALL.map(|side| side_snapshot(state, side)),
+        sides: [p1?, p2?],
         orders: super::effect_orders::effect_orders(state),
-    }
+    })
 }
 
-fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
+fn side_snapshot(state: &BattleState, side: SideId) -> Result<SideSnapshot, String> {
     let info = state.side(side);
-    SideSnapshot {
+    Ok(SideSnapshot {
         conditions: info
             .conditions()
             .iter()
@@ -60,9 +65,10 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
                 info.lineup()
                     .contains(&index)
                     .then(|| pokemon_snapshot(state, PokemonId { side, index }, pokemon))
+                    .transpose()
             })
-            .collect(),
-    }
+            .collect::<Result<_, _>>()?,
+    })
 }
 
 /// Conditions by Showdown's id, with the turns each has left.
@@ -77,9 +83,15 @@ fn entry<C: ConditionKind>(state: &ps_engine::conditions::EffectState<C>) -> (St
     )
 }
 
-fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> PokemonSnapshot {
+fn pokemon_snapshot(
+    state: &BattleState,
+    id: PokemonId,
+    pokemon: &Pokemon,
+) -> Result<PokemonSnapshot, String> {
     let table = pokemon.stats();
-    PokemonSnapshot {
+    let illusion = disguise(pokemon.current_ability_state())
+        .map_err(|unknown| format!("whether {unknown:?} is Illusion's disguise"))?;
+    Ok(PokemonSnapshot {
         species: pokemon.species().to_string(),
         // Showdown counts a fainted Pokémon as off the field, though it keeps its place.
         position: state
@@ -117,8 +129,8 @@ fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> Po
             .iter()
             .map(|slot| (slot.id.to_string(), slot.pp, slot.max_pp))
             .collect(),
-        illusion: disguise(pokemon.current_ability_state()).unwrap_or_default(),
-    }
+        illusion,
+    })
 }
 
 /// The place of the one Illusion's disguise looks like, if the ability's state is one, or

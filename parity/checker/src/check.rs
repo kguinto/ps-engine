@@ -380,12 +380,14 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
             p2: serde_json::Value::Null,
         },
     };
+    let state = showdown::snapshot::snapshot(&output.state)
+        .map_err(|what| Stop::Failed(format!("the checker doesn't know {what}")))?;
     Ok(compare::Played {
         rolls,
         ties,
         log,
         requests,
-        state: showdown::snapshot::snapshot(&output.state),
+        state,
     })
 }
 
