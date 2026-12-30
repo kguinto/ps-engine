@@ -146,6 +146,9 @@ class Search {
     if (first.length > 0) {
       const trials = {
         split: this.#trial.split,
+        mostForOne: MOST_FOR_ONE,
+        closest: CLOSEST,
+        seeds: SEEDS,
         play: (sets: PokemonSet[], seed: string) => this.#try(sets, seed),
         seedOf,
       };

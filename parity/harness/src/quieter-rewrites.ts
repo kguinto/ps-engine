@@ -21,23 +21,24 @@ import type { Variants } from './legal-variants.ts';
 import type { PokemonSet, Scenario } from './scenario.ts';
 import type { Tried } from './team-trial.ts';
 
+// These two are this search's own. The limits it shares with legal-search.ts come in `Trials`.
+
 /** How many rewrites, those that change the least, are tried with other fillers and abilities. */
 const QUIETED = 2;
 
 /** How far off a set can be with the rewrite's seed to be tried with others. */
 const NEARLY = 2;
 
-/** How many sets that change nothing because of one Pokémon are enough. */
-const ENOUGH_QUIET = 3;
-
-/** How many of the nearly matching sets are tried with other seeds, and how many seeds. */
-const MOST_NEARLY = 4;
-const SEEDS = 200;
-
-/** What the search for one scenario lends to this. */
+/** What the search for one scenario lends to this, so that both use the same limits. */
 export interface Trials {
   /** Where the second side's sets start among both sides'. */
   readonly split: number;
+  /** How many rewrites may differ only in what one Pokémon became: here, how many that change
+   * nothing because of one Pokémon are enough. */
+  readonly mostForOne: number;
+  /** How many of the closest sets are tried with other seeds, and how many seeds. */
+  readonly closest: number;
+  readonly seeds: number;
   /** Plays the scenario with these sets and seed, unless that's been done. */
   play(sets: PokemonSet[], seed: string): Tried;
   /** The nth of the seeds tried after the scenario's own. */
@@ -60,7 +61,7 @@ function quietenOne(trials: Trials, start: Tried, i: number, sets: PokemonSet[])
   const lessThanBefore = ({ changes }: Tried) => changes.length < start.changes.length;
   const found: Tried[] = [];
   const isEnough = () =>
-    found.filter(tried => !loud(tried, trials.split).has(i)).length >= ENOUGH_QUIET;
+    found.filter(tried => !loud(tried, trials.split).has(i)).length >= trials.mostForOne;
   const close: Tried[] = [];
 
   // The species it is comes first.
@@ -87,10 +88,10 @@ function quietenOne(trials: Trials, start: Tried, i: number, sets: PokemonSet[])
     const before = found.length;
     const nearest = close
       .filter(tried => tried.apart <= NEARLY && (before === 0 || isLikeStart(tried)))
-      .slice(0, MOST_NEARLY);
+      .slice(0, trials.closest);
 
     for (const nearly of nearest) {
-      for (let n = 1; n <= SEEDS && found.length === before; n += 1) {
+      for (let n = 1; n <= trials.seeds && found.length === before; n += 1) {
         const tried = trials.play(nearly.sets, trials.seedOf(n));
 
         if (tried.rewrite && lessThanBefore(tried)) {
