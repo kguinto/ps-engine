@@ -10,8 +10,10 @@
 //! aim it (`scripted_target.rs`). Then it goes through
 //! the same steps as a chosen move from its `ModifyMove` on (`use_move::use_inner`). Its
 //! `move` line ends `[from] move: Sleep Talk`, a foe's Pressure takes PP from the move
-//! that called it, and how it went is its user's result for the turn
-//! (`move_result.rs`), whatever the move that called it does after.
+//! that called it, Prankster boosts it if it boosted the move that called it, so a
+//! Dark-type foe is immune to an attack Copycat calls (`hit_immunity.rs`), and how it
+//! went is its user's result for the turn (`move_result.rs`), whatever the move that
+//! called it does after.
 //!
 //! It becomes Showdown's active move, so once the move that called it is done, the
 //! `AfterMove` event is about the called move (`after_move.rs`), though its ties are
@@ -19,6 +21,8 @@
 //!
 //! Its rolls are named after its user and the called move, counting each use in the turn
 //! as for any other: `t3:p1a:crunch:p2b:damage`, or `t3:p1a:crunch#2:…` for a second.
+
+use ps_data::MoveCategory;
 
 use crate::battle::Battle;
 use crate::move_result;
@@ -43,6 +47,11 @@ pub(crate) fn use_from(
     };
     let mut usable = moves::usable(battle, id)?;
     usable.source = Some(source);
+    // Showdown copies Prankster's boost from the move that called it. That move is
+    // always one used as chosen, since Copycat and Sleep Talk can't call each other, so
+    // it was boosted if it's a status move.
+    let caller = battle.patch.moves[source.as_str()].category;
+    usable.prankster_boosted = Some(caller == MoveCategory::Status);
     // Showdown's `useMove` starts the user's result for the turn again.
     move_result::begin(battle, user);
     // It's the same user, so it ignores abilities just as the move that called it did.

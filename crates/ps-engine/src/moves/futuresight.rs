@@ -236,31 +236,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
     // on the field, has Infiltrator (`effects/abilities/infiltrator.rs`).
     let infiltrates = has("infiltrator");
 
-    let data = battle.patch.moves[id().as_str()];
-    let usable = Usable {
-        id: id(),
-        data,
-        hooks: None,
-        attack: None,
-        kind: Some(data.r#type),
-        category: data.category,
-        target: data.target,
-        type_changer: None,
-        ignored_immunity: IgnoredImmunity::None,
-        ignores_evasion: data.ignore_evasion == Some(true),
-        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
-        multihit: data.multihit,
-        multiaccuracy: data.multiaccuracy == Some(true),
-        parental_bond: false,
-        added_secondaries: Vec::new(),
-        allies: Vec::new(),
-        source: None,
-        bounced: None,
-        boosts: Vec::new(),
-        tracks_target: data.tracks_target == Some(true),
-        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
-        landing: true,
-    };
+    let usable = landing_hit(battle);
     battle.start_landing_move(source, id(), infiltrates);
     let name = Effect::Move(id()).name();
     let occurrence = battle.count_use(state.source_slot, name);
@@ -312,4 +288,35 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         battle.check_win(None);
     }
     Ok(())
+}
+
+/// The attack that lands, built from the move's data alone, as Showdown builds it from
+/// what it saved when the move was used, with no `ModifyMove`.
+fn landing_hit(battle: &Battle<'_>) -> Usable {
+    let data = battle.patch.moves[id().as_str()];
+    Usable {
+        id: id(),
+        data,
+        hooks: None,
+        attack: None,
+        kind: Some(data.r#type),
+        category: data.category,
+        target: data.target,
+        type_changer: None,
+        ignored_immunity: IgnoredImmunity::None,
+        ignores_evasion: data.ignore_evasion == Some(true),
+        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
+        multihit: data.multihit,
+        multiaccuracy: data.multiaccuracy == Some(true),
+        parental_bond: false,
+        added_secondaries: Vec::new(),
+        allies: Vec::new(),
+        source: None,
+        bounced: None,
+        prankster_boosted: None,
+        boosts: Vec::new(),
+        tracks_target: data.tracks_target == Some(true),
+        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
+        landing: true,
+    }
 }

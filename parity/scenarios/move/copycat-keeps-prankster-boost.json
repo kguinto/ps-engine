@@ -1,0 +1,316 @@
+{
+  "about": "A move Copycat calls for a Pokémon with Prankster is boosted as Copycat was, so a Dark-type foe is immune to the Grass Knot it calls. Cut down from nightly random battle 1013601",
+  "subjects": [
+    "move:copycat",
+    "ability:prankster"
+  ],
+  "expect": [
+    "|move|p2b: Liepard|Grass Knot|p1a: Kingambit|[from] move: Copycat",
+    "|-immune|p1a: Kingambit"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f7761",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ninetales",
+          "gender": "F",
+          "shiny": false,
+          "ability": "drought",
+          "item": "ironball",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "zenheadbutt",
+            "storedpower",
+            "doubleedge",
+            "snore"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kingambit",
+          "gender": "M",
+          "shiny": false,
+          "ability": "defiant",
+          "item": "chartiberry",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "throatchop",
+            "stealthrock",
+            "rest",
+            "grassknot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "greninjabond",
+          "gender": "M",
+          "shiny": false,
+          "ability": "battlebond",
+          "item": "smoothrock",
+          "nature": "careful",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "sleeptalk",
+            "aerialace",
+            "lowsweep",
+            "icepunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "liepard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "prankster",
+          "item": "toxicorb",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "round",
+            "icefang",
+            "copycat",
+            "burningjealousy"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arboliva",
+          "gender": "F",
+          "shiny": false,
+          "ability": "seedsower",
+          "item": "flameorb",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "endure",
+            "sweetscent",
+            "leafstorm",
+            "flail"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hawlucha",
+          "gender": "F",
+          "shiny": false,
+          "ability": "limber",
+          "item": "hawluchanite",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "xscissor",
+            "superpower",
+            "batonpass",
+            "featherdance"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ninetales",
+          "gender": "F",
+          "shiny": false,
+          "ability": "drought",
+          "item": "ironball",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "zenheadbutt",
+            "storedpower",
+            "doubleedge",
+            "snore"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kingambit",
+          "gender": "M",
+          "shiny": false,
+          "ability": "defiant",
+          "item": "chartiberry",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "throatchop",
+            "stealthrock",
+            "rest",
+            "grassknot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "greninjabond",
+          "gender": "M",
+          "shiny": false,
+          "ability": "battlebond",
+          "item": "smoothrock",
+          "nature": "careful",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "sleeptalk",
+            "aerialace",
+            "lowsweep",
+            "icepunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "liepard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "prankster",
+          "item": "toxicorb",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "round",
+            "icefang",
+            "copycat",
+            "burningjealousy"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arboliva",
+          "gender": "F",
+          "shiny": false,
+          "ability": "seedsower",
+          "item": "flameorb",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "endure",
+            "sweetscent",
+            "leafstorm",
+            "flail"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hawlucha",
+          "gender": "F",
+          "shiny": false,
+          "ability": "limber",
+          "item": "hawluchanite",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "xscissor",
+            "superpower",
+            "batonpass",
+            "featherdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 4326",
+      "p2": "team 2164"
+    },
+    {
+      "p1": "move 3, move 3 1",
+      "p2": "move 4 1, switch 4"
+    },
+    {
+      "p1": "switch 3, switch 4",
+      "p2": "move 1 1, move 3"
+    }
+  ]
+}

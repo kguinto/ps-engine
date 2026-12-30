@@ -1,0 +1,312 @@
+{
+  "about": "Safeguard keeps Beak Blast's burn off a Pokémon that touches its user without a word, since the burn comes from Beak Blast's condition rather than a move. Cut down from nightly random battle 1002668",
+  "subjects": [
+    "move:beakblast",
+    "move:safeguard"
+  ],
+  "expect": [
+    "|-singleturn|p1a: Toucannon|move: Beak Blast",
+    "|move|p2b: Trevenant|Skitter Smack|p1a: Toucannon"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f4cac",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "volcarona",
+          "gender": "M",
+          "shiny": false,
+          "ability": "swarm",
+          "item": "leppaberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "sleeptalk",
+            "thrash",
+            "endure",
+            "screech"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "eelektross",
+          "gender": "M",
+          "shiny": false,
+          "ability": "levitate",
+          "item": "bigroot",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "rest",
+            "crushclaw",
+            "flashcannon",
+            "zenheadbutt"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "latias",
+          "gender": "F",
+          "shiny": true,
+          "ability": "levitate",
+          "item": "latiasite",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "bodyslam",
+            "airslash",
+            "steelwing",
+            "thunderbolt"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "toucannon",
+          "gender": "F",
+          "shiny": false,
+          "ability": "skilllink",
+          "item": "psychicseed",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect",
+            "featherdance",
+            "beakblast",
+            "dualwingbeat"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "indeedeef",
+          "gender": "F",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": "miracleseed",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "reflect",
+            "hypervoice",
+            "healpulse",
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "thievul",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stakeout",
+          "item": "lifeorb",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 2,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "thief",
+            "thunderfang",
+            "firefang",
+            "partingshot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "trevenant",
+          "gender": "M",
+          "shiny": false,
+          "ability": "frisk",
+          "item": "lumberry",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "skittersmack",
+            "trick",
+            "snore",
+            "shadowpunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabillyyellow",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sheerforce",
+          "item": "cheriberry",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "taunt",
+            "partingshot",
+            "reversal",
+            "finalgambit"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "F",
+          "shiny": true,
+          "ability": "innerfocus",
+          "item": "bindingband",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "protect",
+            "dracometeor",
+            "hydropump",
+            "dragoncheer"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gourgeistsmall",
+          "gender": "F",
+          "shiny": false,
+          "ability": "pickup",
+          "item": "mentalherb",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "poltergeist",
+            "trick",
+            "skittersmack",
+            "gigaimpact"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glalie",
+          "gender": "F",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": "glalitite",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "trailblaze",
+            "spikes",
+            "icebeam",
+            "facade"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonriver",
+          "gender": "F",
+          "shiny": false,
+          "ability": "shielddust",
+          "item": "kingsrock",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "safeguard",
+            "facade",
+            "hyperbeam",
+            "hurricane"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 4532",
+      "p2": "team 6132"
+    },
+    {
+      "p1": "move 3 2, move 1",
+      "p2": "move 1, move 1 1"
+    }
+  ]
+}

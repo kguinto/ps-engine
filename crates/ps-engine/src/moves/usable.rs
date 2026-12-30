@@ -75,6 +75,12 @@ pub(crate) struct Usable {
     /// Whether Magic Bounce sent it back, and with what priority: Showdown's
     /// `hasBounced`, so it isn't sent back again (`bounced_move.rs`).
     pub bounced: Option<Bounced>,
+    /// Whether Prankster boosted it, when that's decided by another move rather than by
+    /// its own category: Showdown's `pranksterBoosted`, which a move used from inside
+    /// another takes from it (`called_move.rs`) and a move Magic Bounce sent back never
+    /// has (`bounced_move.rs`). `None` for a move used as chosen, which Prankster boosts
+    /// if it's a status move (`hit_immunity::prankster_affects`).
+    pub prankster_boosted: Option<bool>,
     /// Side effects its own `onPrepareHit` added to its data's, as Fling's adds a burn
     /// for a Flame Orb (`moves/fling.rs`). They're rolled after every other
     /// (`side_effects.rs`).
@@ -227,6 +233,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         allies: Vec::new(),
         source: None,
         bounced: None,
+        prankster_boosted: None,
         added_secondaries: Vec::new(),
         // Clangorous Soul makes its own changes, in its code.
         boosts: if super::clangoroussoul::is(id) {

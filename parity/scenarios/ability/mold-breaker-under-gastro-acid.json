@@ -1,0 +1,310 @@
+{
+  "about": "Mold Breaker does nothing under Gastro Acid: Breaking Swipe from a Rampardos whose ability Gastro Acid took away raises the Attack of a foe with Contrary. Cut down from nightly random battle 1004181",
+  "subjects": [
+    "ability:moldbreaker"
+  ],
+  "expect": [
+    "|-boost|p1a: Serperior|atk|1"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f5295",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "serperior",
+          "gender": "M",
+          "shiny": false,
+          "ability": "contrary",
+          "item": "rockyhelmet",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "growth",
+            "gastroacid",
+            "grassyterrain",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "corviknight",
+          "gender": "F",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": "airballoon",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "endure",
+            "spite",
+            "sunnyday",
+            "sleeptalk"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "thievul",
+          "gender": "F",
+          "shiny": false,
+          "ability": "stakeout",
+          "item": "scopelens",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "playrough",
+            "grassknot",
+            "sleeptalk",
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "wigglytuff",
+          "gender": "F",
+          "shiny": true,
+          "ability": "frisk",
+          "item": "choiceband",
+          "nature": "lax",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dig",
+            "mistyexplosion",
+            "psychic",
+            "uproar"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "rampardos",
+          "gender": "F",
+          "shiny": false,
+          "ability": "moldbreaker",
+          "item": "ejectbutton",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "endure",
+            "crunch",
+            "breakingswipe",
+            "endeavor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "maushold",
+          "gender": "N",
+          "shiny": false,
+          "ability": "technician",
+          "item": "babiriberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "playrough",
+            "hyperbeam",
+            "tidyup",
+            "doubleedge"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "serperior",
+          "gender": "M",
+          "shiny": false,
+          "ability": "contrary",
+          "item": "rockyhelmet",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "growth",
+            "gastroacid",
+            "grassyterrain",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "corviknight",
+          "gender": "F",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": "airballoon",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "endure",
+            "spite",
+            "sunnyday",
+            "sleeptalk"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "thievul",
+          "gender": "F",
+          "shiny": false,
+          "ability": "stakeout",
+          "item": "scopelens",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "playrough",
+            "grassknot",
+            "sleeptalk",
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "wigglytuff",
+          "gender": "F",
+          "shiny": true,
+          "ability": "frisk",
+          "item": "choiceband",
+          "nature": "lax",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dig",
+            "mistyexplosion",
+            "psychic",
+            "uproar"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "rampardos",
+          "gender": "F",
+          "shiny": false,
+          "ability": "moldbreaker",
+          "item": "ejectbutton",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "endure",
+            "crunch",
+            "breakingswipe",
+            "endeavor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "maushold",
+          "gender": "N",
+          "shiny": false,
+          "ability": "technician",
+          "item": "babiriberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "playrough",
+            "hyperbeam",
+            "tidyup",
+            "doubleedge"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1523",
+      "p2": "team 5213"
+    },
+    {
+      "p1": "move 2 1, move 1",
+      "p2": "move 3, move 1"
+    }
+  ]
+}
