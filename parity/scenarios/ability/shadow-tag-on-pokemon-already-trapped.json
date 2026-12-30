@@ -1,6 +1,9 @@
 {
   "about": "Mega Gengar's Shadow Tag also works on a faster foe that Mean Look has already trapped",
-  "subjects": ["ability:shadowtag", "move:meanlook"],
+  "subjects": [
+    "ability:shadowtag",
+    "move:meanlook"
+  ],
   "expect": [
     "|-mega|p1a: Gengar|Gengar|Gengarite",
     "|-activate|p2a: Garchomp|trapped"
@@ -37,9 +40,89 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "aegislash",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stancechange",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "toxtricitylowkey",
+          "gender": "M",
+          "shiny": false,
+          "ability": "minus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "trevenant",
+          "gender": "M",
+          "shiny": false,
+          "ability": "naturalcure",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -74,7 +157,7 @@
             "spe": 32
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
           ]
         },
         {
@@ -82,9 +165,49 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unaware",
+          "item": null,
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 1
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetalesalola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "snowcloak",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -99,12 +222,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "rampardos",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "sheerforce",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -114,7 +237,27 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonmodern",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -122,8 +265,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 123"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1 mega, move 1",
@@ -132,7 +275,11 @@
     {
       "p1": "move 1 1, move 1",
       "p2": "move 1, move 1",
-      "refused": [{ "p2": "switch 3, move 1" }]
+      "refused": [
+        {
+          "p2": "switch 3, move 1"
+        }
+      ]
     }
   ]
 }
