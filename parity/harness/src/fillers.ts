@@ -6,7 +6,9 @@
 // legal stand-ins for them are ranked here:
 // - **A move that only raises its user's own stats**, those that attack before those that
 //   defend, since a Pokémon that only fills a place never attacks. None changes Speed, evasion
-//   or an ally, or leaves a volatile condition behind.
+//   or an ally, or leaves a volatile condition behind. The last resorts, for a Pokémon that can
+//   learn none of those, may change Speed or priority, as Agility and Endure do, and so may an
+//   ability such as Prankster: battle-uses.ts watches what decides who moves first for that.
 // - **An ability with as few functions as possible**, counting functions that act on others, on
 //   entering or every turn as worse. An ability with no function can still act, as Levitate
 //   does, so a few are ranked by hand.

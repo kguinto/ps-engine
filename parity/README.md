@@ -281,7 +281,7 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
 A new filler or ability can still hide what a scenario shows, such as a boost to a move, by raising
 the Defense that the move's damage is measured against. So `battle-uses.ts` watches what the battle
 uses: the stat stages in its hits, the abilities that change a hit, stat changes that are reset or
-passed on, and healing. Where the first choice changes one of those, every other filler, ability and
+passed on, healing, and the Speed stage and priority that decide who moves first. Where the first choice changes one of those, every other filler, ability and
 species that could take its place is tried (`quieter-rewrites.ts`). If none is better, the scenario
 is still rewritten, with a note in the report. The same goes for a stand-in of a species that the
 other side has too, which is legal but hard to read: it's kept only where nothing as quiet avoids it.

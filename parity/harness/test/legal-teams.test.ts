@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
-import { changedUses, useNotes } from '../src/battle-uses.ts';
+import { changedUses, useNotes, watchBattleUses } from '../src/battle-uses.ts';
 import type { BattleUse } from '../src/battle-uses.ts';
 import type { Ran } from '../src/code-blocks.ts';
 import { benchMember } from '../src/fillers.ts';
@@ -22,6 +22,7 @@ import { pointsForSpeed, speedOf } from '../src/legal-variants.ts';
 import { onlyDuring, replacedFillers } from '../src/filler-stretches.ts';
 import { NamedThings } from '../src/named-things.ts';
 import { Picker } from '../src/picker.ts';
+import { replay } from '../src/playback.ts';
 import { record } from '../src/recorder.ts';
 import { aboutText, expectedText, readingNotes } from '../src/rewritten-text.ts';
 import type { Choices, PokemonSet, Scenario } from '../src/scenario.ts';
@@ -312,6 +313,64 @@ test("a filler that doesn't change what a hit uses is preferred", () => {
   assert.ok(once - twice > full - once, hp.join(', '));
 });
 
+test("a filler that doesn't change who could move first is preferred", () => {
+  // As move/simple-beam-ends-unburden was. Dragapult moves before Hawlucha on the last turn
+  // because Simple Beam ended Unburden, so a filler that raises its Speed would hide that: at +2 it
+  // would move first either way, and the order would look the same.
+  const original = scenario(
+    'Simple Beam replaces Unburden, so its holder loses the Speed it gained from losing its item',
+    [set('hawlucha', ['swordsdance'], { ability: 'unburden', item: 'leftovers' }), snorlax()],
+    [set('audino', ['knockoff', 'simplebeam']), set('dragapult', ['nastyplot'])],
+    [
+      { p1: 'team 12', p2: 'team 12' },
+      { p1: 'move 1, move 1', p2: 'move 1 1, move 1' },
+      { p1: 'move 1, move 1', p2: 'move 2 1, move 1' },
+      { p1: 'move 1, move 1', p2: 'move 2 1, move 1' },
+    ],
+    ['|-ability|p1a: Hawlucha|Simple|Unburden|[from] move: Simple Beam'],
+  );
+  const found = rewrite(original, 'move/a-test');
+  assert.ok('rewrites' in found, JSON.stringify(found));
+  const dragapult = found.rewrites[0]?.players[1].team[1];
+  assert.equal(dragapult?.species, 'dragapult');
+  assert.deepEqual(
+    dragapult.moves.filter(move => ['agility', 'dragondance'].includes(move)),
+    [],
+  );
+});
+
+test('what decides who moves first is watched, once for each move or switch', () => {
+  // Sableye's Prankster gives Calm Mind +1 priority. Dragapult is at +1 Speed after Dragon Dance.
+  const original = scenario(
+    'Prankster and Dragon Dance',
+    [set('sableye', ['calmmind'], { ability: 'prankster' }), snorlax()],
+    [set('dragapult', ['dragondance']), snorlax()],
+    [
+      { p1: 'team 12', p2: 'team 12' },
+      { p1: 'move 1, move 1', p2: 'move 1, move 1' },
+      { p1: 'move 1, move 1', p2: 'move 1, move 1' },
+    ],
+    [],
+  );
+  let uses: BattleUse[] = [];
+  const different = replay(showdown, original, recorded(original), battle => {
+    uses = watchBattleUses(battle, [2, 2]);
+  });
+  assert.equal(different, null);
+  const order = (player: number) =>
+    uses
+      .filter(use => use.what === 'order' && use.side === player && use.member === 0)
+      .map(({ used, changed }) => [used, changed]);
+  assert.deepEqual(order(0), [
+    ['move at priority 1, Speed 0', false],
+    ['move at priority 1, Speed 0', false],
+  ]);
+  assert.deepEqual(order(1), [
+    ['move at priority 0, Speed 0', false],
+    ['move at priority 0, Speed +1', true],
+  ]);
+});
+
 test("an ability that doesn't change a hit is preferred", () => {
   const original = twoHits();
   // With only physical hits, no filler for the target matters but one that raises Defense.
@@ -500,6 +559,17 @@ test('a filler that changes what the battle uses is noted', () => {
   assert.deepEqual(notes([use('changes', 'raised', true)], [use('changes', 'unchanged', false)]), [
     "a filler changes what there is to reset, copy or pass on: Snorlax's stats are unchanged, " +
       'where they were raised',
+  ]);
+  // A Speed stage, and a priority as Prankster gives a status move.
+  const plainOrder = use('order', 'move at priority 0, Speed 0', false);
+  assert.deepEqual(notes([plainOrder], [plainOrder]), []);
+  assert.deepEqual(notes([plainOrder], [use('order', 'move at priority 0, Speed +2', true)]), [
+    "a replacement changes what decides who moves first: Snorlax's action is " +
+      'move at priority 0, Speed +2, where it was move at priority 0, Speed 0',
+  ]);
+  assert.deepEqual(notes([plainOrder], [use('order', 'move at priority 1, Speed 0', false)]), [
+    "a replacement changes what decides who moves first: Snorlax's action is " +
+      'move at priority 1, Speed 0, where it was move at priority 0, Speed 0',
   ]);
 });
 
