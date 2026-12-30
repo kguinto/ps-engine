@@ -13,11 +13,14 @@
 //! An unavailable choice gives back a new state, whose request shows what the refusal
 //! showed. The next refusal, and the step itself, are played from that state, as Showdown
 //! keeps what it showed for the rest of the decision. After each refusal, the refused
-//! side's request on the engine is compared with Showdown's.
+//! side's request on the engine is compared with Showdown's. Each refusal is also checked
+//! with the engine's `check_choice`, which has to agree with the step
+//! (`choice_agreement.rs`).
 
 use ps_engine::{BattleState, Phase, Rest, Rolls, SideId, StepError};
 
 use crate::check::{StepResult, failure, read_choices};
+use crate::choice_agreement;
 use crate::compare;
 #[cfg(test)]
 use crate::recording::OneSidedChoice;
@@ -46,6 +49,9 @@ pub(crate) fn try_refusals(
                 };
                 let result = ps_engine::step(&state, &choices, rolls);
                 see(&result);
+                if let Some(why) = choice_agreement::disagreement(&state, &choices, &result) {
+                    return Err(failure(Some(index), why));
+                }
                 // A refusal is checked before anything happens, so there's nothing more
                 // to show than the error.
                 match result.map_err(|stopped| stopped.error) {

@@ -9,7 +9,9 @@
 //! on the engine, which has to refuse them too and ask the same afterwards; [`refusals`]
 //! does that, and the step is played from the state the last refusal left. A recording can
 //! end with a step after the battle is over that has only refused choices, so there's
-//! nothing more to play.
+//! nothing more to play. Every set of choices given to a step, refused or taken, is also
+//! given to the engine's `check_choice`, which has to give the same answer
+//! (`choice_agreement.rs`); a disagreement is a failure.
 //!
 //! A finished step's log, requests and state are put in Showdown's form by
 //! [`showdown`] to be compared. Speed ties are given to the engine by name, and a name
@@ -30,6 +32,7 @@ use ps_engine::{
 };
 
 use crate::choice;
+use crate::choice_agreement;
 use crate::compare;
 use crate::engine_events::{self, EngineEvent};
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot, Step};
@@ -281,8 +284,12 @@ fn take_step(
     };
     let result = step(numbers);
     see(&result);
+    let disagreement = choice_agreement::disagreement(state, choices, &result);
     let stopped = match result {
         Ok(output) => {
+            if let Some(why) = disagreement {
+                return Err((Stop::Failed(why), Shown::finished(&output)));
+            }
             return match played(&output) {
                 Ok(played) => Ok((played, output)),
                 Err(why) => Err((why, Shown::finished(&output))),
@@ -291,6 +298,9 @@ fn take_step(
         Err(stopped) => stopped,
     };
     let shown = Shown::partway(&stopped, state);
+    if let Some(why) = disagreement {
+        return Err((Stop::Failed(why), shown));
+    }
     let why = match stopped.error {
         StepError::Unported(what) => Stop::Unported(what.into_owned()),
         StepError::RollsExhausted => {

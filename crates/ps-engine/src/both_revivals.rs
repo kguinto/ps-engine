@@ -35,9 +35,10 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::self_switch::revival_blessing;
 use crate::speed::{self, Precedence, Ranked};
-use crate::state::{SwitchCause, TurnQueue};
+use crate::state::{RestOfTurn, SwitchCause, TurnQueue};
 use crate::switch_request::{self, Ending};
 use crate::{
     Choices, LineKind, Moment, PokemonId, Position, Question, StepError, revival, revival_choice,
@@ -55,23 +56,44 @@ pub(crate) fn waiting(battle: &Battle<'_>) -> bool {
     })
 }
 
+/// The two Pokémon whose players choose whom to revive: the one asked again first.
+fn users(rest: &RestOfTurn) -> [Position; 2] {
+    [
+        rest.reviving.expect("a player who passed is asked again"),
+        rest.reviving_too.unwrap_or(rest.after),
+    ]
+}
+
+/// Reads the revivals the sides read chose, each with the position of the Pokémon
+/// reviving, in the order [`users`] gives them: `None` for one that passed.
+pub(crate) fn read(
+    battle: &Battle<'_>,
+    choices: &Choices,
+    sides: Sides,
+) -> Result<Vec<(Position, Option<PokemonId>)>, StepError> {
+    let rest = battle
+        .state
+        .rest_of_turn
+        .as_ref()
+        .expect("the turn is waiting for both revivals");
+    users(rest)
+        .into_iter()
+        .filter(|at| sides.includes(at.side))
+        .map(|at| Ok((at, revival_choice::read(battle, at, choices.side(at.side))?)))
+        .collect()
+}
+
 /// Reads both players' revivals, plays them in order, then asks again a player who
 /// passed, or plays the rest of the turn. If both pass, the rest of the turn goes on,
 /// with both asked again after the next action.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
+    let chosen = read(battle, choices, Sides::Both)?;
     let rest = battle
         .state
         .rest_of_turn
         .clone()
         .expect("the turn is waiting for both revivals");
-    let users = [
-        rest.reviving.expect("a player who passed is asked again"),
-        rest.reviving_too.unwrap_or(rest.after),
-    ];
-    let mut chosen = Vec::new();
-    for at in users {
-        chosen.push((at, revival_choice::read(battle, at, choices.side(at.side))?));
-    }
+    let users = users(&rest);
     let revived: Vec<(Position, PokemonId)> = chosen
         .iter()
         .filter_map(|&(at, revived)| revived.map(|revived| (at, revived)))

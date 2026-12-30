@@ -57,6 +57,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::conditions::commanding;
 use crate::moves::encore::Charges;
 use crate::send_out::{self, SwitchAction};
@@ -72,7 +73,7 @@ use crate::{
 
 /// Plays a turn, and asks for the next one's moves.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
-    let chosen = turn_choice::read(battle, choices)?;
+    let chosen = turn_choice::read(battle, choices, Sides::Both)?;
     let (actions, switches) = split_actions(battle, chosen);
     // Some moves add actions of their own before the turn's moves, which changes when
     // things happen, so every move has to be one the engine can use before any is.

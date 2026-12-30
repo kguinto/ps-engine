@@ -59,6 +59,7 @@
 //! where it fainted against it (`switch_back.rs`).
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::conditions::At;
 use crate::send_out::SwitchAction;
 use crate::state::TurnQueue;
@@ -80,30 +81,50 @@ pub(crate) fn waiting(battle: &Battle<'_>) -> bool {
         .is_some_and(|rest| rest.reviving.is_none() && battle.state.reviving().is_some())
 }
 
+/// Reads the choice of whom to revive, if its side is read, and refuses any choice of the
+/// other side's, which has nothing to choose. `None` if the side choosing isn't read;
+/// `Some(None)` if it passed.
+#[expect(
+    clippy::option_option,
+    reason = "whether the side choosing was read, around the revival or a pass"
+)]
+pub(crate) fn read(
+    battle: &Battle<'_>,
+    choices: &Choices,
+    sides: Sides,
+) -> Result<Option<Option<PokemonId>>, StepError> {
+    let at = battle
+        .state
+        .rest_of_turn
+        .as_ref()
+        .expect("the turn is waiting for Revival Blessing")
+        .after;
+    let foe = at.side.foe();
+    if sides.includes(foe) && choices.side(foe).is_some() {
+        return Err(StepError::InvalidChoice(format!(
+            "{foe}: it has nothing to choose: the other side is choosing"
+        )));
+    }
+    if !sides.includes(at.side) {
+        return Ok(None);
+    }
+    revival_choice::read(battle, at, choices.side(at.side)).map(Some)
+}
+
 /// Revives the Pokémon chosen, then plays the rest of the turn.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
+    let revived = read(battle, choices, Sides::Both)?.expect("both sides are read");
     let rest = battle
         .state
         .rest_of_turn
         .clone()
         .expect("the turn is waiting for Revival Blessing");
-    let side = rest.after.side;
-    if choices.side(side.foe()).is_some() {
-        return Err(StepError::InvalidChoice(format!(
-            "{}: it has nothing to choose: the other side is choosing",
-            side.foe()
-        )));
-    }
     // A foe's Pokémon revived where it fainted, waiting in its slot off the field to
     // switch back in, after the foe revived it while this player passed
     // (`both_revivals.rs`). It's in its slot but not active through this step until it
     // switches back in. Taken without a `Change`: an error ends the step, and its state
     // isn't used after.
     let waiting = battle.state.off_field_in_slot.take();
-    battle.inactive_in_slot = waiting.into_iter().collect();
-    let read = revival_choice::read(battle, rest.after, choices.side(side));
-    battle.inactive_in_slot.clear();
-    let revived = read?;
     battle.state.rest_of_turn = None;
     battle.update_speed()?;
     if let Some(waiting) = waiting {

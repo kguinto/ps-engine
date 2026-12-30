@@ -16,6 +16,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::state::Progress;
 use crate::{
     Arg, Choices, GameType, LineKind, PatchId, PokemonId, SideId, StepError, next_turn, send_out,
@@ -98,15 +99,29 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
     Ok(())
 }
 
+/// The lineups the sides chose at team preview, as [`team_choice::read`] reads them, for
+/// the sides read.
+pub(crate) fn read_teams(
+    battle: &Battle<'_>,
+    choices: &Choices,
+    sides: Sides,
+) -> Result<Vec<(SideId, Vec<u8>)>, StepError> {
+    let size = |side| battle.state.side(side).pokemon().len();
+    let bring = battle.state.game_type().bring();
+    sides
+        .each()
+        .map(|side| {
+            Ok((
+                side,
+                team_choice::read(side, choices.side(side), size(side), bring)?,
+            ))
+        })
+        .collect()
+}
+
 /// Takes both teams, sends out the leads, and asks for the first turn's moves.
 pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
-    let mut lineups = Vec::new();
-    for side in SideId::ALL {
-        let size = battle.state.side(side).pokemon().len();
-        let bring = battle.state.game_type().bring();
-        lineups.push(team_choice::read(side, choices.side(side), size, bring)?);
-    }
-    for (side, lineup) in SideId::ALL.into_iter().zip(lineups) {
+    for (side, lineup) in read_teams(battle, choices, Sides::Both)? {
         battle.write_lineup(side, lineup);
     }
     battle.add(LineKind::Spacer, Vec::new());
