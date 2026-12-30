@@ -90,6 +90,11 @@ pub(crate) struct Usable {
     /// Whether it gets past a substitute: its `bypasssub` flag, as sound moves have, which
     /// Champions' Stalwart's `onModifyMove` sets (`moves/substitute.rs`).
     pub bypasses_sub: bool,
+    /// Whether it lands without being used, as Future Sight's hit does
+    /// (`moves/futuresight.rs`): Showdown makes it from saved data, so no `ModifyMove`
+    /// handler acts on it, and its user's King's Rock adds no chance to flinch
+    /// (`side_effects.rs`).
+    pub landing: bool,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -231,6 +236,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         },
         tracks_target: data.tracks_target == Some(true),
         bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
+        landing: false,
     })
 }
 

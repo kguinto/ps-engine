@@ -1,0 +1,316 @@
+{
+  "about": "King's Rock adds no chance to flinch to Future Sight as it lands, since Showdown builds that hit from saved data, with no ModifyMove: Farigiraf's Future Sight hits the foe's Farigiraf at the end of turn 3 and nothing rolls for a flinch",
+  "subjects": ["item:kingsrock", "move:futuresight"],
+  "expect": [
+    "|-end|p2b: Farigiraf|move: Future Sight"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f5b4e",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "sceptile",
+          "gender": "F",
+          "shiny": false,
+          "ability": "unburden",
+          "item": "sceptilite",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "scaleshot",
+            "xscissor",
+            "round",
+            "frenzyplant"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "excadrill",
+          "gender": "F",
+          "shiny": false,
+          "ability": "moldbreaker",
+          "item": "excadrite",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "horndrill",
+            "doubleedge",
+            "steelbeam",
+            "aerialace"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "wyrdeer",
+          "gender": "F",
+          "shiny": false,
+          "ability": "frisk",
+          "item": "zoomlens",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "reflect",
+            "thunderbolt",
+            "hyperbeam",
+            "psychic"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "samurott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": "kebiaberry",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 2,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "aquajet",
+            "encore",
+            "waterpulse",
+            "sleeptalk"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "rhyperior",
+          "gender": "F",
+          "shiny": false,
+          "ability": "reckless",
+          "item": "weaknesspolicy",
+          "nature": "careful",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "hammerarm",
+            "sleeptalk",
+            "shadowclaw",
+            "supercellslam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "farigiraf",
+          "gender": "M",
+          "shiny": false,
+          "ability": "armortail",
+          "item": "kingsrock",
+          "nature": "quirky",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 2,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "psychup",
+            "roar",
+            "futuresight",
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "sceptile",
+          "gender": "F",
+          "shiny": false,
+          "ability": "unburden",
+          "item": "sceptilite",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "scaleshot",
+            "xscissor",
+            "round",
+            "frenzyplant"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "excadrill",
+          "gender": "F",
+          "shiny": false,
+          "ability": "moldbreaker",
+          "item": "excadrite",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "horndrill",
+            "doubleedge",
+            "steelbeam",
+            "aerialace"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "wyrdeer",
+          "gender": "F",
+          "shiny": false,
+          "ability": "frisk",
+          "item": "zoomlens",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "reflect",
+            "thunderbolt",
+            "hyperbeam",
+            "psychic"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "samurott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": "kebiaberry",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 2,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "aquajet",
+            "encore",
+            "waterpulse",
+            "sleeptalk"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "rhyperior",
+          "gender": "F",
+          "shiny": false,
+          "ability": "reckless",
+          "item": "weaknesspolicy",
+          "nature": "careful",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "hammerarm",
+            "sleeptalk",
+            "shadowclaw",
+            "supercellslam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "farigiraf",
+          "gender": "M",
+          "shiny": false,
+          "ability": "armortail",
+          "item": "kingsrock",
+          "nature": "quirky",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 2,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "psychup",
+            "roar",
+            "futuresight",
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 3651",
+      "p2": "team 5436"
+    },
+    {
+      "p1": "move 2 1, move 3 2",
+      "p2": "move 3 2, switch 4"
+    },
+    {
+      "p1": "move 2 1, move 3 1",
+      "p2": "move 1 2, move 1 2"
+    },
+    {
+      "p1": "move 1, move 2 2",
+      "p2": "move 3 2, switch 4"
+    }
+  ]
+}
