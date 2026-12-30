@@ -1,6 +1,8 @@
 {
   "about": "Pluck leaves an item that isn’t a Berry, and a Berry protected by Sticky Hold",
-  "subjects": ["move:pluck"],
+  "subjects": [
+    "move:pluck"
+  ],
   "expect": [
     "|-activate|p2b: Swalot|ability: Sticky Hold"
   ],
@@ -16,9 +18,9 @@
           "species": "corviknight",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "mirrorarmor",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -36,9 +38,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -48,22 +50,17 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
-        }
-      ]
-    },
-    {
-      "name": "Blue",
-      "team": [
+        },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "sableye",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
-          "item": "leftovers",
-          "nature": "serious",
+          "ability": "prankster",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -78,12 +75,12 @@
         },
         {
           "nickname": null,
-          "species": "swalot",
+          "species": "basculegion",
           "gender": "M",
           "shiny": false,
-          "ability": "stickyhold",
-          "item": "sitrusberry",
-          "nature": "serious",
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -93,7 +90,172 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabillyblue",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "terrakion",
+          "gender": "N",
+          "shiny": false,
+          "ability": "justified",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": "leftovers",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "swalot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stickyhold",
+          "item": "sitrusberry",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "armarouge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hippowdon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandforce",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kingambit",
+          "gender": "M",
+          "shiny": false,
+          "ability": "defiant",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "charizard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "blaze",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -101,8 +263,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",

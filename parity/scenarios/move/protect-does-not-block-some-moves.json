@@ -1,8 +1,10 @@
 {
   "about": "Protect does not block a move such as Roar",
-  "subjects": ["move:protect"],
+  "subjects": [
+    "move:protect"
+  ],
   "expect": [
-    "|-singleturn|p1a: Snorlax|Protect",
+    "|-singleturn|p1a: Furfrou|Protect",
     "|drag|p1a: Clefable"
   ],
   "regulation": "M-D",
@@ -14,12 +16,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "furfrou",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "furcoat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -34,12 +36,72 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "dondozo",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "unaware",
           "item": null,
-          "nature": "serious",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 1
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "indeedeef",
+          "gender": "F",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "liepard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "prankster",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -54,12 +116,12 @@
         },
         {
           "nickname": null,
-          "species": "clefable",
+          "species": "overqwil",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "poisonpoint",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -69,7 +131,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
           ]
         }
       ]
@@ -82,9 +144,9 @@
           "species": "arcanine",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "flashfire",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -102,9 +164,69 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "camerupt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "taurospaldeaaqua",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowkinggalar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -116,14 +238,34 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "tyrantrum",
+          "gender": "M",
+          "shiny": false,
+          "ability": "rockhead",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
