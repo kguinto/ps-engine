@@ -11,16 +11,16 @@
 //!
 //! A berry that heals, such as a Sitrus Berry, waits until then. Champions' `onDamage`,
 //! with no priority, notes that the holder was hurt by a move that hits once, which a
-//! confused Pokémon hurting itself counts as, and any other damage clears the note.
-//! While noted, its `onTryEatItem` stops the holder eating a berry that heals
-//! (`held_items.rs`), and `onAfterMoveSecondary` clears the note first, whatever it
-//! then does. So the holder eats its berry at the next check for waiting effects, after
-//! the boost. The note is kept in the ability's state, which starts anew as its holder
-//! comes in.
+//! confused Pokémon hurting itself counts as, and any other damage clears the note. While
+//! noted, its `onTryEatItem` stops the holder eating a berry that heals
+//! (`held_items.rs`), and `onAfterMoveSecondary` clears the note first, whatever it then
+//! does. So the holder eats its berry at the next check for waiting effects, after the
+//! boost. The note is kept in the ability's state
+//! ([`CurrentAbilityState::BerserkWaiting`]), which starts anew as its holder comes in.
 
 use crate::effects::{Damage, Hooks, TryEatItem};
 use crate::hp_loss::{DamageCause, by_move};
-use crate::{AbilityId, BoostStat, Effect};
+use crate::{AbilityId, BoostStat, CurrentAbilityState, Effect};
 
 /// The berries and the like that heal, whose eating Berserk can hold back: Showdown's
 /// list in its `onTryEatItem`.
@@ -42,8 +42,12 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder, amount, cause, _| {
             let multihit = cause == DamageCause::Attack
                 && battle.active_move.is_some_and(|active| active.multihit);
-            let waiting = by_move(cause) && !multihit;
-            battle.update_ability_state(holder, |state| state.berserk_waiting = waiting);
+            let to = if by_move(cause) && !multihit {
+                CurrentAbilityState::BerserkWaiting
+            } else {
+                CurrentAbilityState::None
+            };
+            battle.write_ability_state(holder, to);
             Ok(Some(amount))
         },
     }),
@@ -53,14 +57,15 @@ pub(super) const HOOKS: Hooks = Hooks {
             let Some(holder) = holder.pokemon() else {
                 return Ok(true);
             };
-            let waiting = battle.state.pokemon(holder).ability_state.berserk_waiting;
+            let waiting =
+                battle.state.pokemon(holder).ability_state == CurrentAbilityState::BerserkWaiting;
             Ok(!(waiting && HEALING.contains(&item.as_str())))
         },
     }),
     after_move_secondary: Some(crate::after_move_secondary::AfterMoveSecondary {
         priority: 0,
         run: |battle, holder, user, usable, total_damage| {
-            battle.update_ability_state(holder, |state| state.berserk_waiting = false);
+            battle.write_ability_state(holder, CurrentAbilityState::None);
             let pokemon = battle.state.pokemon(holder);
             if user == holder || pokemon.hp() == 0 || total_damage == 0 {
                 return Ok(());

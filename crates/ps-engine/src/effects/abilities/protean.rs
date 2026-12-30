@@ -13,16 +13,14 @@
 //!
 //! Once it has changed the type, it doesn't again until its holder leaves the field and
 //! comes back, or gets the ability anew: Showdown marks the ability's state (`protean`,
-//! `libero`; [`AbilityState::changed_type`]), which starts anew then.
-//!
-//! [`AbilityState::changed_type`]: crate::AbilityState::changed_type
+//! `libero`; [`CurrentAbilityState::TypeChanged`]), which starts anew then.
 
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::moves::Usable;
 use crate::pokemon_types::PokemonType;
 use crate::prepare_hit::PrepareHit;
-use crate::{AbilityId, Effect, PokemonId, StepError};
+use crate::{AbilityId, CurrentAbilityState, Effect, PokemonId, StepError};
 
 pub(super) const PROTEAN: Hooks = Hooks {
     prepare_hit: Some(PrepareHit {
@@ -49,7 +47,9 @@ fn change_type(
     ability: &str,
 ) -> Result<(), StepError> {
     let pokemon = battle.state.pokemon(user);
-    if pokemon.ability_state.changed_type || usable.data.calls_move == Some(true) {
+    if pokemon.ability_state == CurrentAbilityState::TypeChanged
+        || usable.data.calls_move == Some(true)
+    {
         return Ok(());
     }
     let Some(kind) = usable.kind else {
@@ -60,7 +60,7 @@ fn change_type(
         return Ok(());
     }
     battle.set_type(user, vec![to]);
-    battle.update_ability_state(user, |state| state.changed_type = true);
+    battle.write_ability_state(user, CurrentAbilityState::TypeChanged);
     let effect = Effect::Ability(AbilityId::new(ability).expect("an ability"));
     battle.say_types(user, Some(effect));
     Ok(())

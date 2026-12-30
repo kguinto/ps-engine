@@ -83,7 +83,6 @@
 
 mod ability_change;
 mod ability_end;
-mod ability_state;
 mod accuracy;
 mod after_boost;
 mod after_faint;
@@ -109,6 +108,7 @@ mod chosen_switch;
 pub mod conditions;
 mod copied_boosts;
 mod crit_raises;
+mod current_ability_state;
 mod curse_glitch;
 mod damage;
 mod dice;
@@ -231,7 +231,6 @@ pub mod variant_examples;
 mod waiting_switch_in;
 mod weight;
 
-pub use ability_state::AbilityState;
 pub use attacked_by::Attacker;
 pub use boosts::Boosts;
 pub use choice::Choices;
@@ -239,6 +238,7 @@ pub use choice::SideChoice;
 pub use choice::SlotChoice;
 pub use copied_boosts::CopiedBoosts;
 pub use copied_boosts::ItemState;
+pub use current_ability_state::CurrentAbilityState;
 pub use id::AbilityId;
 pub use id::ConditionId;
 pub use id::Effect;
