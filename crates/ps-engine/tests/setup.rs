@@ -3,7 +3,7 @@
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, GameType, Gender, MoveId, NatureId, PatchId,
     Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice,
-    SideId, SpecError, SpecProblem, SpeciesId, StatsTable, StepError, legal_choices, step,
+    SideId, SpecError, SpecProblem, SpeciesId, StatsTable, StepError, check_choice, step,
 };
 
 const NO_POINTS: StatsTable = StatsTable {
@@ -380,17 +380,18 @@ fn names_are_cut_at_20_utf16_units() {
 fn the_first_step_takes_no_choices_and_ends_at_team_preview() {
     let state = BattleState::new(&spec(vec![garchomp(); 2])).unwrap();
     assert_eq!(state.phase(), Phase::NotStarted);
-    assert_eq!(legal_choices(&state, SideId::P1), Ok(vec![]));
 
     let before = state.clone();
     let choices = Choices {
         p1: Some(SideChoice::Team(vec![0])),
         p2: None,
     };
-    assert!(matches!(
-        step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error),
-        Err(StepError::InvalidChoice(_))
-    ));
+    let refused = step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error);
+    assert!(matches!(refused, Err(StepError::InvalidChoice(_))));
+    assert_eq!(
+        check_choice(&state, SideId::P1, &SideChoice::Team(vec![0])),
+        refused.map(drop)
+    );
     let preview = step(&state, &Choices::none(), Rolls::list(&[7])).unwrap();
     assert_eq!(state, before);
     assert_eq!(preview.consumed, 0);
@@ -409,6 +410,15 @@ fn the_second_step_sends_out_the_leads_and_asks_for_moves() {
         p1: Some(SideChoice::Team(vec![1])),
         p2: Some(SideChoice::Team(vec![0])),
     };
+    // Each side's team is checked alone as the step reads it.
+    assert_eq!(
+        check_choice(&preview.state, SideId::P1, &SideChoice::Team(vec![1])),
+        Ok(())
+    );
+    assert!(matches!(
+        check_choice(&preview.state, SideId::P2, &SideChoice::Team(vec![2])),
+        Err(StepError::InvalidChoice(_))
+    ));
     let started = step(&preview.state, &teams, Rolls::likeliest()).unwrap();
     let state = &started.state;
     assert_eq!(state.turn(), 1);
@@ -429,6 +439,10 @@ fn the_second_step_sends_out_the_leads_and_asks_for_moves() {
     // Teams can't be chosen again.
     assert!(matches!(
         step(state, &teams, Rolls::likeliest()).map_err(|stopped| stopped.error),
+        Err(StepError::InvalidChoice(_))
+    ));
+    assert!(matches!(
+        check_choice(state, SideId::P1, &SideChoice::Team(vec![1])),
         Err(StepError::InvalidChoice(_))
     ));
 }

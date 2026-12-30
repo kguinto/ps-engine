@@ -14,23 +14,25 @@
 //! elsewhere (`revival_choice.rs`).
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::send_out::SwitchAction;
 use crate::state::RestOfTurn;
 use crate::{
     Choices, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError, chosen_switch,
 };
 
-/// Every side's replacements, but for the side of the Pokémon at `reviving`, if any,
-/// which is asked whom to revive instead.
+/// The replacements of every side read, but for the side of the Pokémon at `reviving`, if
+/// any, which is asked whom to revive instead.
 pub(crate) fn read_switches(
     battle: &Battle<'_>,
     rest: Option<&RestOfTurn>,
     slots: [[bool; 2]; 2],
     choices: &Choices,
     reviving: Option<Position>,
+    sides: Sides,
 ) -> Result<Vec<SwitchAction>, StepError> {
     let mut switches = Vec::new();
-    for side in SideId::ALL {
+    for side in sides.each() {
         if reviving.is_some_and(|at| at.side == side) {
             continue;
         }

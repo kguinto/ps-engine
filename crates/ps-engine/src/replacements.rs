@@ -33,6 +33,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::send_out::{self, SwitchAction};
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::{
@@ -90,6 +91,58 @@ pub(crate) fn play(
     }
 }
 
+/// Reads the choices as [`play`] does, for the sides read, without playing anything.
+pub(crate) fn check(
+    battle: &mut Battle<'_>,
+    slots: [[bool; 2]; 2],
+    choices: &Choices,
+    sides: Sides,
+) -> Result<(), StepError> {
+    if revival::waiting(battle) {
+        return revival::read(battle, choices, sides).map(drop);
+    }
+    if both_revivals::waiting(battle) {
+        return both_revivals::read(battle, choices, sides).map(drop);
+    }
+    // As `play` takes it before reading the switches.
+    battle.state.off_field_in_slot = None;
+    read(battle, slots, choices, sides).map(drop)
+}
+
+/// The choices in a switch request that replaces Pokémon, of the sides read.
+struct Read {
+    /// Whom the side asked again whom to revive with Revival Blessing chose, if any is,
+    /// and its choice is read: `Some(None)` if it passed again.
+    #[expect(
+        clippy::option_option,
+        reason = "whether the revival was read, around the revival or a pass"
+    )]
+    revival: Option<Option<PokemonId>>,
+    /// The other sides' replacements.
+    switches: Vec<SwitchAction>,
+}
+
+/// Reads the choices of the sides read in a switch request that replaces Pokémon, with any
+/// Pokémon waiting off the field in its slot already taken out of it (`play`): the
+/// revival of a side asked again whom to revive, then every other side's replacements.
+fn read(
+    battle: &Battle<'_>,
+    slots: [[bool; 2]; 2],
+    choices: &Choices,
+    sides: Sides,
+) -> Result<Read, StepError> {
+    let rest = battle.state.rest_of_turn.as_ref();
+    // A revival passed on with Revival Blessing, asked for again with these switches.
+    let reviving = rest.and_then(|rest| rest.reviving);
+    let revival = reviving
+        .filter(|at| sides.includes(at.side))
+        .map(|at| revival_choice::read(battle, at, choices.side(at.side)))
+        .transpose()?;
+    let switches =
+        replacement_choice::read_switches(battle, rest, slots, choices, reviving, sides)?;
+    Ok(Read { revival, switches })
+}
+
 /// Why [`play_switches`] stopped.
 enum Stop {
     /// The rest of the turn is to be played now.
@@ -114,16 +167,11 @@ fn play_switches(
     slots: [[bool; 2]; 2],
     choices: &Choices,
 ) -> Result<Stop, StepError> {
+    let Read { revival, switches } = read(battle, slots, choices, Sides::Both)?;
     let mut rest = battle.state.rest_of_turn.clone();
-    // A revival passed on with Revival Blessing, asked for again with these switches.
     let reviving = rest.as_ref().and_then(|rest| rest.reviving);
-    let revival = reviving
-        .map(|at| revival_choice::read(battle, at, choices.side(at.side)))
-        .transpose()?;
-    // Or one chosen in an earlier request of this switch, still to come.
+    // A revival chosen in an earlier request of this switch, still to come.
     let chosen = rest.as_ref().and_then(|rest| rest.revived);
-    let switches =
-        replacement_choice::read_switches(battle, rest.as_ref(), slots, choices, reviving)?;
     let passed = switch_request::passed(battle, slots, &switches);
     let waiting = rest
         .as_ref()

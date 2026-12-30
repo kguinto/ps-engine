@@ -41,6 +41,7 @@
 //! A switch is read as `chosen_switch.rs` says.
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::chosen_switch;
 use crate::conditions::commanding;
 use crate::moves;
@@ -62,10 +63,14 @@ pub(crate) enum TurnAction {
     Switch(SwitchAction),
 }
 
-/// What both sides chose, player 1's first, each side's from its left.
-pub(crate) fn read(battle: &Battle<'_>, choices: &Choices) -> Result<Vec<TurnAction>, StepError> {
+/// What the sides read chose, player 1's first, each side's from its left.
+pub(crate) fn read(
+    battle: &Battle<'_>,
+    choices: &Choices,
+    sides: Sides,
+) -> Result<Vec<TurnAction>, StepError> {
     let mut actions = Vec::new();
-    for side in SideId::ALL {
+    for side in sides.each() {
         actions.extend(read_side(battle, side, choices.side(side))?);
     }
     Ok(actions)

@@ -5,7 +5,8 @@
 //! returns the state at the next decision. The same inputs always give the same
 //! result, and the state passed in is never changed. With the state come the step's
 //! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
-//! [`step_with`] can leave out. The trace says which effects' handlers ran, what
+//! [`step_with`] can leave out. [`check_choice`] says whether one side's choice would be
+//! taken, with the same checks a step makes, without playing anything. The trace says which effects' handlers ran, what
 //! changed, each roll, each order that actions and handlers were put in with every tie
 //! met, and each damage calculation step by step. The public types are at the crate root,
 //! except the conditions' and their states, which are in [`conditions`].
@@ -105,6 +106,7 @@ mod called_move;
 mod changes;
 mod charge_turn;
 mod choice;
+mod choice_check;
 mod chosen_switch;
 pub mod conditions;
 mod copied_boosts;
@@ -237,6 +239,7 @@ pub use boosts::Boosts;
 pub use choice::Choices;
 pub use choice::SideChoice;
 pub use choice::SlotChoice;
+pub use choice_check::check_choice;
 pub use copied_boosts::CopiedBoosts;
 pub use copied_boosts::ItemState;
 pub use id::AbilityId;
@@ -312,17 +315,11 @@ pub use state::BattleResult;
 pub use state::BattleState;
 pub use state::Phase;
 pub use state::Side;
-pub use step::MidTurnPlan;
 pub use step::StepError;
 pub use step::StepOptions;
 pub use step::StepOutput;
 pub use step::StoppedStep;
-pub use step::SwitchReason;
-pub use step::TurnInput;
-pub use step::TurnOutput;
 pub use step::Unavailable;
-pub use step::legal_choices;
-pub use step::run_turn;
 pub use step::step;
 pub use step::step_with;
 pub use trace::CalculationStep;
