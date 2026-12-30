@@ -7,7 +7,7 @@
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,0000000000000000000000000000000d",
+  "seed": "sodium,00000000000000000000000000000004",
   "players": [
     {
       "name": "Red",
@@ -19,7 +19,7 @@
           "shiny": false,
           "ability": "static",
           "item": null,
-          "nature": "hardy",
+          "nature": "serious",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -40,7 +40,7 @@
           "shiny": false,
           "ability": "telepathy",
           "item": null,
-          "nature": "hardy",
+          "nature": "serious",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -49,89 +49,7 @@
             "spd": 0,
             "spe": 0
           },
-          "moves": [
-            "memento"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "milotic",
-          "gender": "M",
-          "shiny": false,
-          "ability": "competitive",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "coil"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "vanilluxe",
-          "gender": "M",
-          "shiny": false,
-          "ability": "weakarmor",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "irondefense"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "vivillontundra",
-          "gender": "M",
-          "shiny": false,
-          "ability": "compoundeyes",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "calmmind"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "polteageist",
-          "gender": "N",
-          "shiny": false,
-          "ability": "cursedbody",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "nastyplot"
-          ]
+          "moves": ["memento"]
         }
       ]
     },
@@ -145,7 +63,7 @@
           "shiny": false,
           "ability": "stalwart",
           "item": null,
-          "nature": "hardy",
+          "nature": "serious",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -166,7 +84,7 @@
           "shiny": false,
           "ability": "thickfat",
           "item": null,
-          "nature": "hardy",
+          "nature": "serious",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -175,107 +93,22 @@
             "spd": 0,
             "spe": 0
           },
-          "moves": [
-            "rest"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "greninja",
-          "gender": "M",
-          "shiny": false,
-          "ability": "protean",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "swordsdance"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "clefable",
-          "gender": "M",
-          "shiny": false,
-          "ability": "cutecharm",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "calmmind"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "typhlosion",
-          "gender": "M",
-          "shiny": false,
-          "ability": "flashfire",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "sleeptalk"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "rhyperior",
-          "gender": "M",
-          "shiny": false,
-          "ability": "reckless",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "swordsdance"
-          ]
+          "moves": ["rest"]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 1234",
-      "p2": "team 1234"
+      "p1": "team 12",
+      "p2": "team 12"
     },
     {
       "p1": "move 1 1, move 1 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "pass, switch 3"
-    },
-    {
-      "p1": "move 2, move 1",
+      "p1": "move 2",
       "p2": "move 2, move 1"
     }
   ]
