@@ -64,6 +64,8 @@ export interface Pokemon {
   volatiles: Record<string, EffectState>;
   moveSlots: { id: string; pp: number; maxpp: number; disabled: boolean | string }[];
   set: object;
+  /** Who Illusion disguises it as, or null. */
+  illusion: Pokemon | null;
   getSlot(): string;
   /** Whoever is at a position given relative to this Pokémon, as an action's `targetLoc`. */
   getAtLoc(targetLoc: number): Pokemon | undefined;

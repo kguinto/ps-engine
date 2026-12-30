@@ -304,6 +304,11 @@ pub struct PokemonSnapshot {
     pub volatiles: Timed,
     /// Each move, its PP and its maximum PP.
     pub moves: Vec<(String, u8, u8)>,
+    /// Who Illusion disguises it as: that Pokémon's place in its team as entered, from 0,
+    /// as [`SideSnapshot::pokemon`] numbers them. Left out when it isn't disguised, so
+    /// recordings without a disguise read and write as they did before it was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub illusion: Option<u8>,
 }
 
 #[cfg(test)]

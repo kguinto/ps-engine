@@ -432,6 +432,34 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_wrong_or_extra_disguise_is_found() {
+        let path = at(Part::State("/sides/1/pokemon/0/illusion".to_owned()));
+
+        let mut expected = last();
+        expected.state.sides[1].pokemon[0]
+            .as_mut()
+            .unwrap()
+            .illusion = Some(2);
+        let mut played = perfect(&expected);
+        played.state.sides[1].pokemon[0].as_mut().unwrap().illusion = Some(1);
+        let difference = step(2, &expected, &played).unwrap();
+        assert_eq!(difference.place, path);
+        assert_eq!(
+            (difference.showdown, difference.engine),
+            (text("2"), text("1"))
+        );
+
+        let difference = found(|played| {
+            played.state.sides[1].pokemon[0].as_mut().unwrap().illusion = Some(1);
+        });
+        assert_eq!(difference.place, path);
+        assert_eq!(
+            (difference.showdown, difference.engine),
+            (Value::Nothing, text("1"))
+        );
+    }
+
+    #[test]
     fn missing_extra_and_different_start_numbers_are_found() {
         let difference = found(|played| {
             let orders = played.state.orders.sides[0].pokemon[0].as_mut().unwrap();

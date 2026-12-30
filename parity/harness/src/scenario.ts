@@ -160,6 +160,11 @@ export interface PokemonSnapshot {
   volatiles: Timed;
   /** Each move's id, PP and maximum PP. */
   moves: [string, number, number][];
+  /**
+   * Who Illusion disguises it as: that Pokémon's place in its team as entered, from 0,
+   * numbered as the side's `pokemon` are. Left out when it isn't disguised.
+   */
+  illusion?: number;
 }
 
 /** The parts of a battle's state that are compared. */

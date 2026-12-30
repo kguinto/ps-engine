@@ -47,6 +47,7 @@ impl StartingPokemon {
             boosts: _,
             speed: _,
             volatiles: _,
+            illusion: _,
         } = snapshot;
         Self {
             species: species.clone(),

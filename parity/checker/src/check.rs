@@ -679,6 +679,42 @@ mod tests {
     }
 
     #[test]
+    fn a_wrong_disguise_off_the_field_is_a_mismatch() {
+        let read = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
+        let name = "illusion-disguise-kept-off-the-field-before-2026-12-2";
+        let scenario: Scenario = serde_json::from_value(read(include_str!(
+            "../../scenarios/ability/illusion-disguise-kept-off-the-field-before-2026-12-2.json"
+        )))
+        .unwrap();
+        let mut recording: Recording = serde_json::from_value(read(include_str!(
+            "../../recordings/ability/illusion-disguise-kept-off-the-field-before-2026-12-2.json"
+        )))
+        .unwrap();
+        assert_eq!(
+            check(&scenario, &recording).verdict,
+            Verdict::Match,
+            "{name}"
+        );
+
+        // At the last step Zoroark is off the field, still looking like Snorlax.
+        let last = recording.steps.len() - 1;
+        let zoroark = recording.steps[last].state.sides[0].pokemon[0]
+            .as_mut()
+            .unwrap();
+        assert_eq!(
+            (zoroark.position.as_deref(), zoroark.illusion),
+            (None, Some(2))
+        );
+        zoroark.illusion = Some(1);
+        let verdict = check(&scenario, &recording).verdict;
+        let Verdict::Mismatch(Mismatch::Difference(difference)) = verdict else {
+            panic!("expected a difference: {verdict}");
+        };
+        let part = Part::State("/sides/0/pokemon/0/illusion".to_owned());
+        assert_eq!(difference.place, Place::Step { index: last, part });
+    }
+
+    #[test]
     fn every_choice_in_the_example_is_read() {
         let (scenario, recording) = example();
         let state = set_up(&scenario).unwrap();
