@@ -17,7 +17,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         sub_order: 3,
         run: |battle, holder| {
             let ability = Effect::Ability(AbilityId::new("healer").expect("an ability"));
-            for ally in battle.allies_and_self(holder) {
+            for ally in battle.with_hp_left(holder.side) {
                 if ally == holder || battle.state.pokemon(ally).status().is_none() {
                     continue;
                 }

@@ -5,10 +5,11 @@
 //! `-singleturn|p1a: Toucannon|move: Beak Blast` (`priority_charge.rs`). While it's
 //! there, an attack that makes contact with its holder and hits it burns the attacker,
 //! caused by the holder, as Showdown's `trySetStatus`: the condition's `onHit`, in the
-//! `Hit` event (`one_hit.rs`). An attack that a substitute takes doesn't hit it. Showdown
-//! names no cause, so it takes the condition, which isn't a move
-//! ([`burns_as_condition`]): an effect that stops the burn and says so only for a move
-//! with no side effects, as Safeguard on the attacker's side, says nothing.
+//! `Hit` event (`one_hit.rs`). An attack that a substitute takes doesn't hit it.
+//! Showdown names no cause, so it takes the condition, which isn't a move
+//! ([`burns_as_condition`]). So an effect that stops the burn, as Safeguard on the
+//! attacker's side does, stops it silently: such an effect says so only when the cause
+//! is a move with no side effects.
 //!
 //! Once its user has used it, the move's own `onAfterMove` takes the condition away
 //! (`after_move.rs`), silently. Otherwise it ends at the end of the turn, also silently,

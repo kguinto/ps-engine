@@ -253,10 +253,10 @@ impl Battle<'_> {
     /// Pokémon's position, counted each time it comes up in the turn, tie or not:
     /// `t3:hp-loss-p2a#2:effect-order`. The Pokémon's own effects answer it
     /// (`onDamage`), and so do those of everyone on the field with HP left that watch
-    /// anyone's HP (`onAnyDamage`, `event_holders.rs`), as Damp stops Aftermath's damage. Two tie when their holders'
-    /// Speed does at the same priority, as Damp and the Pokémon's own Rock Head can.
-    /// Showdown would also ask `onAllyDamage`, `onFoeDamage` and `onSourceDamage`
-    /// handlers, but no ported effect has one.
+    /// anyone's HP (`onAnyDamage`, `event_holders.rs`), as Damp stops Aftermath's
+    /// damage. Two tie when their holders' Speed does at the same priority, as Damp and
+    /// the Pokémon's own Rock Head can. Showdown would also ask `onAllyDamage`,
+    /// `onFoeDamage` and `onSourceDamage` handlers, but no ported effect has one.
     fn damage_event(
         &mut self,
         target: PokemonId,

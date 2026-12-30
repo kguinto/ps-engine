@@ -151,13 +151,13 @@ pub(crate) const fn spread(kind: MoveTarget) -> bool {
 }
 
 /// Whether a move is aimed only once its user is sure to use it, after the checks that
-/// can stop it, as sleep, a flinch and having no PP left can: in doubles, one aimed its own way
-/// (`scripted_target.rs`), one aimed at a single Pokémon that the automatic choice
-/// left without a target, or one aimed at random, as Outrage is, chosen afresh by a user
-/// with Stalwart, which keeps its target ([`kept_target`]). Showdown picks a foe for each
-/// as the choice is made, and picks again as the move starts only if that foe has
-/// fainted or left (`first_pick.rs`). The harness names the first pick only if the move
-/// is used, so a move stopped before then picks no foe here, where Showdown's pick
+/// can stop it, as sleep, a flinch and having no PP left can: in doubles, one aimed its
+/// own way (`scripted_target.rs`), one aimed at a single Pokémon that the automatic
+/// choice left without a target, or one aimed at random, as Outrage is, chosen afresh by
+/// a user with Stalwart, which keeps its target ([`kept_target`]). Showdown picks a foe
+/// for each as the choice is made, and picks again as the move starts only if that foe
+/// has fainted or left (`first_pick.rs`). The harness names the first pick only if the
+/// move is used, so a move stopped before then picks no foe here, where Showdown's pick
 /// changes nothing.
 pub(crate) fn aimed_late(
     battle: &Battle<'_>,

@@ -1,6 +1,7 @@
 // Splits what a battle runs into stretches by the move being used, for kept-code.ts, so that the
 // battle engine's code that a scenario only ran while one of its fillers was used can be told
-// from the rest.
+// from the rest. It's named for the fillers it serves; move-uses.ts, which follows each use for
+// the names of rolls, is unrelated.
 //
 // A rewrite replaces a filler that the Pokémon can't learn, such as Nasty Plot, with one it can.
 // kept-code.ts already excuses the replaced move's own code. But the filler also ran the battle
