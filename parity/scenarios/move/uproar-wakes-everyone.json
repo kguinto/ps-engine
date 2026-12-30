@@ -1,9 +1,11 @@
 {
   "about": "Uproar wakes sleeping Pokémon, locks its user in for three turns, and stops anyone falling asleep",
-  "subjects": ["move:uproar"],
+  "subjects": [
+    "move:uproar"
+  ],
   "expect": [
     "|-curestatus|p1b: Gengar|slp",
-    "|-curestatus|p2a: Snorlax|slp",
+    "|-curestatus|p2a: Reuniclus|slp",
     "|-start|p1a: Altaria|Uproar",
     "|-fail|p1a: Altaria|slp|[from] Uproar|[msg]",
     "|-fail|p1b: Gengar|slp|[from] Uproar",
@@ -22,9 +24,9 @@
           "species": "altaria",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "naturalcure",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -43,9 +45,9 @@
           "species": "gengar",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "cursedbody",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -58,20 +60,15 @@
             "hypnosis",
             "nastyplot"
           ]
-        }
-      ]
-    },
-    {
-      "name": "Blue",
-      "team": [
+        },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "glaceon",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "snowcloak",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -81,7 +78,92 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcaninehisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "emboar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "reckless",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "reuniclus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magicguard",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
           ]
         },
         {
@@ -89,9 +171,9 @@
           "species": "vivillon",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "shielddust",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -104,14 +186,94 @@
             "sleeppowder",
             "quiverdance"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "registeel",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "serperior",
+          "gender": "M",
+          "shiny": false,
+          "ability": "contrary",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pangoro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "ironfist",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "torterra",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 2, move 1 1",

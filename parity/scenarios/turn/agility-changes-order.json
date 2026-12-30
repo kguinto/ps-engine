@@ -1,6 +1,8 @@
 {
   "about": "A Pokémon that was slower moves first the turn after using Agility",
-  "subjects": ["move:agility"],
+  "subjects": [
+    "move:agility"
+  ],
   "expect": [
     "|-boost|p1a: Metagross|spe|2",
     "|turn|3"
@@ -19,7 +21,7 @@
           "shiny": false,
           "ability": "lightmetal",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -30,7 +32,7 @@
           },
           "moves": [
             "agility",
-            "nastyplot"
+            "irondefense"
           ]
         },
         {
@@ -40,7 +42,7 @@
           "shiny": false,
           "ability": "sandveil",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -50,7 +52,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "torkoal",
+          "gender": "M",
+          "shiny": false,
+          "ability": "whitesmoke",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "taurospaldeaaqua",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "jolteon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "quickfeet",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pinsir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hypercutter",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -65,7 +147,87 @@
           "shiny": false,
           "ability": "earlybird",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "immunity",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sylveon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mrmime",
+          "gender": "M",
+          "shiny": false,
+          "ability": "filter",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -80,12 +242,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "altaria",
           "gender": "M",
           "shiny": false,
-          "ability": "immunity",
+          "ability": "naturalcure",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -95,7 +257,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "cottonguard"
           ]
         }
       ]
@@ -103,8 +265,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
