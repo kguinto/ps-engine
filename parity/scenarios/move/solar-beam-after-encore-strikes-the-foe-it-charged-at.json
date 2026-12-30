@@ -22,7 +22,7 @@
           "shiny": false,
           "ability": "prankster",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -43,7 +43,7 @@
           "shiny": false,
           "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -54,6 +54,86 @@
           },
           "moves": [
             "curse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "simipour",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "competitive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "coil"
           ]
         }
       ]
@@ -68,7 +148,7 @@
           "shiny": false,
           "ability": "chlorophyll",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -89,7 +169,7 @@
           "shiny": false,
           "ability": "owntempo",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -101,14 +181,94 @@
           "moves": [
             "curse"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonsandstorm",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "serperior",
+          "gender": "M",
+          "shiny": false,
+          "ability": "contrary",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "runerigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "wanderingspirit",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hydrapple",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 2 2, move 1",
