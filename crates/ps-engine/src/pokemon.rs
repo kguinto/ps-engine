@@ -30,10 +30,10 @@ use std::borrow::Cow;
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
-use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
 use crate::copied_boosts::ItemState;
+use crate::current_ability_state::CurrentAbilityState;
 use crate::item_history::ItemHistory;
 use crate::last_move::MoveUsed;
 use crate::pokemon_types::{PokemonType, TypeChange};
@@ -74,9 +74,10 @@ pub struct Pokemon {
     base_ability: AbilityId,
     ability: AbilityId,
     /// What its ability keeps of its own: Showdown's `abilityState`. Changing ability or
-    /// leaving the field clears it.
+    /// leaving the field clears it, but for Illusion's disguise before patch 2026.12.2,
+    /// which is given back off the field (`illusion.rs`).
     #[serde(default)]
-    pub(crate) ability_state: AbilityState,
+    pub(crate) ability_state: CurrentAbilityState,
     item: Option<ItemId>,
     /// What its item keeps of its own: Showdown's `itemState` (`copied_boosts.rs`).
     /// Changing or losing its item, or leaving the field, clears it.
@@ -229,7 +230,7 @@ impl Pokemon {
             shiny: set.shiny,
             base_ability: set.ability,
             ability: set.ability,
-            ability_state: AbilityState::NONE,
+            ability_state: CurrentAbilityState::None,
             item: set.item,
             item_state: ItemState::NONE,
             item_history: ItemHistory::default(),
@@ -540,7 +541,7 @@ impl Pokemon {
         self.attacked_by = attackers;
     }
 
-    pub(crate) const fn set_ability_state(&mut self, state: AbilityState) {
+    pub(crate) const fn set_ability_state(&mut self, state: CurrentAbilityState) {
         self.ability_state = state;
     }
 
@@ -554,7 +555,7 @@ impl Pokemon {
 
     pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
         self.ability = ability;
-        self.ability_state = AbilityState::NONE;
+        self.ability_state = CurrentAbilityState::None;
     }
 
     pub(crate) const fn set_last_move(&mut self, id: Option<MoveId>) {
@@ -591,7 +592,7 @@ impl Pokemon {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();
         self.ability = self.base_ability;
-        self.ability_state = AbilityState::NONE;
+        self.ability_state = CurrentAbilityState::None;
         self.item_state = ItemState::NONE;
         if let Some(base) = self.base_forme.take() {
             self.species = base.species;

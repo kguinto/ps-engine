@@ -3,11 +3,12 @@
 //! It picks among the foes that haven't fainted and whose ability can be traced, at
 //! random even if there's only one, by the roll `t<turn>:<holder>:trace:target`. The
 //! copied ability then starts as if its holder had just come in, so Intimidate acts again
-//! (`ability_change.rs`). With nobody to copy, it waits: Showdown checks again after each action
-//! (`Update`), as long as its holder still has Trace, so it copies a foe that comes in
-//! later, or one that gains a traceable ability. Showdown's `seek` is set as it starts,
-//! so a Trace that has just come in as a replacement doesn't act at the check made
-//! before replacements' abilities start (`replacements.rs`).
+//! (`ability_change.rs`). With nobody to copy, it waits: Showdown checks again after each
+//! action (`Update`), as long as its holder still has Trace, so it copies a foe that
+//! comes in later, or one that gains a traceable ability. Showdown's `seek` is set as it
+//! starts ([`CurrentAbilityState::TraceSeeking`]), so a Trace that has just come in as a
+//! replacement doesn't act at the check made before replacements' abilities start
+//! (`replacements.rs`).
 //!
 //! Showdown's Trace also stops for the item Ability Shield, and for a foe with no ability
 //! at all. Neither is in Champions.
@@ -17,15 +18,15 @@ use ps_data::AbilityFlag;
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks};
 use crate::{
-    AbilityId, Effect, EffectMoment, Moment, Pick, PokemonId, Question, RollId, RollValue,
-    StepError,
+    AbilityId, CurrentAbilityState, Effect, EffectMoment, Moment, Pick, PokemonId, Question,
+    RollId, RollValue, StepError,
 };
 
 pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            battle.update_ability_state(holder, |state| state.seeking = true);
+            battle.write_ability_state(holder, CurrentAbilityState::TraceSeeking);
             seek(battle, holder)
         },
     }),
@@ -34,7 +35,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            if battle.state.pokemon(holder).ability_state.seeking {
+            if battle.state.pokemon(holder).ability_state == CurrentAbilityState::TraceSeeking {
                 seek(battle, holder)
             } else {
                 Ok(())

@@ -193,7 +193,7 @@ fn known_change_words(change: &Change) -> Option<(String, String)> {
         }
         Change::Unseen { pokemon, to, .. } => (who(pokemon), format!("unseen {to:?}")),
         Change::Revealed { side, revealed } => (side.to_string(), format!("revealed {revealed:?}")),
-        Change::AbilityState { pokemon, from, to } => {
+        Change::CurrentAbilityState { pokemon, from, to } => {
             (who(pokemon), format!("ability state {from:?} → {to:?}"))
         }
         Change::ItemState { pokemon, from, to } => {

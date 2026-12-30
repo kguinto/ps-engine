@@ -10,25 +10,26 @@
 //!
 //! While it's disguised, every line names it with the other's name, as Showdown's
 //! `toString` does, and its `switch` line shows the other's species, gender and whether
-//! it's shiny, with its own level and HP. That's [`Battle::pokemon_ref`]'s
-//! `looks_like`. Its player's request still shows it as itself, as Showdown's does.
-//! The disguise is kept in the ability's state (`AbilityState::illusion`), since it lasts
-//! no longer: leaving the field, fainting or a change of ability ends both. Before patch
-//! 2026.12.2, Showdown's `clearVolatile` left the disguise in place as its holder left the
-//! field, and `onBeforeSwitchIn` dropped it as the holder came back in, so a line naming
-//! the holder while it's off the field, as Heal Bell's `-curestatus` does, names the one it
-//! looked like: on those patches the disguise is kept through leaving the field
-//! ([`Battle::leave_field`]). A holder that is disguised, or one disguised as the target,
-//! makes Transform fail (`transform.rs`). Elsewhere what the foe is shown counts for what
-//! it's told: a foe's trap is warned of by the species it looks like (`trap_warning.rs`),
-//! its real types are shown as the turn starts if the one it looks like was shown others
-//! (`set_type.rs`), and Prankster's hint is given whatever its types (`hit_immunity.rs`).
+//! it's shiny, with its own level and HP. That's [`Battle::pokemon_ref`]'s `looks_like`.
+//! Its player's request still shows it as itself, as Showdown's does. The disguise is
+//! kept in the ability's state ([`CurrentAbilityState::Illusion`]), since it lasts no
+//! longer: leaving the field, fainting or a change of ability ends both. Before patch
+//! 2026.12.2, Showdown's `clearVolatile` left the disguise in place as its holder left
+//! the field, and `onBeforeSwitchIn` dropped it as the holder came back in, so a line
+//! naming the holder while it's off the field, as Heal Bell's `-curestatus` does, names
+//! the one it looked like: on those patches the disguise is kept through leaving the
+//! field ([`Battle::leave_field`]). A holder that is disguised, or one disguised as the
+//! target, makes Transform fail (`transform.rs`). Elsewhere what the foe is shown counts
+//! for what it's told: a foe's trap is warned of by the species it looks like
+//! (`trap_warning.rs`), its real types are shown as the turn starts if the one it looks
+//! like was shown others (`set_type.rs`), and Prankster's hint is given whatever its
+//! types (`hit_immunity.rs`).
 //!
 //! Showdown skips the Pokémon it would look like if the holder has Terastallized and
 //! that one is Ogerpon or Terapagos; Champions has neither, nor Terastallization.
 
 use crate::battle::Battle;
-use crate::{AbilityId, Arg, Effect, LineKind, PatchId, PokemonId};
+use crate::{AbilityId, Arg, CurrentAbilityState, Effect, LineKind, PatchId, PokemonId};
 
 /// The first patch whose Showdown drops the disguise as its holder leaves the field.
 const DROPPED_ON_LEAVING_FROM: PatchId = PatchId {
@@ -41,7 +42,10 @@ impl Battle<'_> {
     /// Who a Pokémon looks like while Illusion disguises it, or `None` if it isn't
     /// disguised.
     pub(crate) fn disguise(&self, pokemon: PokemonId) -> Option<PokemonId> {
-        self.state.pokemon(pokemon).ability_state.illusion
+        match self.state.pokemon(pokemon).ability_state {
+            CurrentAbilityState::Illusion { looks_like } => Some(looks_like),
+            _ => None,
+        }
     }
 
     /// Disguises a Pokémon coming in, if its ability is Illusion and works, as the last
@@ -66,7 +70,7 @@ impl Battle<'_> {
             })
             .find(|&other| !self.fainted(other));
         if let Some(look) = look {
-            self.update_ability_state(pokemon, |state| state.illusion = Some(look));
+            self.write_ability_state(pokemon, CurrentAbilityState::Illusion { looks_like: look });
         }
     }
 
@@ -77,7 +81,7 @@ impl Battle<'_> {
         if self.disguise(pokemon).is_none() {
             return;
         }
-        self.update_ability_state(pokemon, |state| state.illusion = None);
+        self.write_ability_state(pokemon, CurrentAbilityState::None);
         let shown = self.pokemon_ref(pokemon);
         self.add(
             LineKind::Replace,
@@ -103,7 +107,7 @@ impl Battle<'_> {
     /// ([`Battle::disguise_kept_off_field`]).
     pub(crate) fn keep_disguise_off_field(&mut self, pokemon: PokemonId, look: Option<PokemonId>) {
         if let Some(look) = look {
-            self.update_ability_state(pokemon, |state| state.illusion = Some(look));
+            self.write_ability_state(pokemon, CurrentAbilityState::Illusion { looks_like: look });
         }
     }
 
@@ -115,6 +119,6 @@ impl Battle<'_> {
         if self.disguise(pokemon).is_none() {
             return;
         }
-        self.update_ability_state(pokemon, |state| state.illusion = None);
+        self.write_ability_state(pokemon, CurrentAbilityState::None);
     }
 }

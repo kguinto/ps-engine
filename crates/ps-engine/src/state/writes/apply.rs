@@ -90,7 +90,7 @@ impl BattleState {
             }
             Change::CanMega { pokemon, to } => self.pokemon_mut(pokemon.id).set_can_mega(*to),
             Change::Ability { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_ability(*to),
-            Change::AbilityState { pokemon, to, .. } => {
+            Change::CurrentAbilityState { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_ability_state(*to);
             }
             Change::ItemState { pokemon, to, .. } => {

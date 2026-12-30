@@ -14,10 +14,10 @@
 //! its tests, so it isn't part of the engine's interface otherwise. The examples' values
 //! mean nothing: each is just some valid value of its variant.
 
-use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::conditions::{Burn, ConditionValue, StartOrder, Status};
 use crate::copied_boosts::ItemState;
+use crate::current_ability_state::CurrentAbilityState;
 use crate::last_move::MoveUsed;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
@@ -155,10 +155,10 @@ pub fn changes() -> Vec<Change> {
             to: TypeChange::default(),
         },
         Change::CanMega { pokemon, to: None },
-        Change::AbilityState {
+        Change::CurrentAbilityState {
             pokemon,
-            from: AbilityState::default(),
-            to: AbilityState::default(),
+            from: CurrentAbilityState::None,
+            to: CurrentAbilityState::None,
         },
         Change::ItemState {
             pokemon,

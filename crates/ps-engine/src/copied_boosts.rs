@@ -6,7 +6,7 @@
 //! the change as capped and as the foe's effects left it, so a stat already at +6
 //! adds nothing. A change made by either of them isn't noted, so two can't copy each
 //! other back and forth. The raises wait in the effect's own state, Opportunist's in
-//! its ability's ([`crate::AbilityState`]) and Mirror Herb's in its item's
+//! its ability's ([`crate::CurrentAbilityState`]) and Mirror Herb's in its item's
 //! ([`ItemState`]), in the order each stat was first noted, which is the order they're
 //! made in. They're made at the next of these: when anyone comes in, after anyone's
 //! move, after anyone Mega Evolves, and at the end of the turn, whichever comes first

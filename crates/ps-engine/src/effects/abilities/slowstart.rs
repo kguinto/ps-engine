@@ -2,11 +2,12 @@
 //! the field.
 //!
 //! As its holder comes in it says so, `-start`, and sets its counter to 5, kept in the
-//! ability's state (`ability_state.counter`), as Showdown keeps it in `effectState` rather
-//! than in a condition. Each end of turn after the one its holder came in (Showdown's
-//! `onResidual` at order 28, sub-order 2, which checks `activeTurns`) takes one off, and
-//! the end that reaches 0 says so, `-end`. While it's above 0, the holder's Attack is
-//! halved at priority 5 (`onModifyAtk`) and its Speed too (`onModifySpe`, `speed.rs`).
+//! ability's state ([`CurrentAbilityState::SlowStart`]), as Showdown keeps it in
+//! `effectState` rather than in a condition. Each end of turn after the one its holder
+//! came in (Showdown's `onResidual` at order 28, sub-order 2, which checks `activeTurns`)
+//! takes one off, and the end that reaches 0 says so, `-end`, and leaves no state. While
+//! it's above 0, the holder's Attack is halved at priority 5 (`onModifyAtk`) and its
+//! Speed too (`onModifySpe`, `speed.rs`).
 //!
 //! As it ends early, because its holder faints or takes another ability, it says so
 //! silently, `-end` with `[silent]` (`onEnd`, `ability_end.rs`). Switching out ends it
@@ -18,7 +19,7 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks, ModifyStat, Residual};
 use crate::speed::ModifySpe;
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag};
+use crate::{AbilityId, Arg, CurrentAbilityState, Effect, LineKind, PokemonId, Tag};
 
 /// How many ends of turn it lasts.
 const TURNS: u8 = 5;
@@ -28,7 +29,8 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |battle, holder| {
             battle.add_start(holder, Arg::Effect(slow_start()));
-            battle.update_ability_state(holder, |state| state.counter = TURNS);
+            battle
+                .write_ability_state(holder, CurrentAbilityState::SlowStart { turns_left: TURNS });
             Ok(())
         },
     }),
@@ -36,11 +38,15 @@ pub(super) const HOOKS: Hooks = Hooks {
         order: 28,
         sub_order: 2,
         run: |battle, holder| {
-            let counter = battle.state.pokemon(holder).ability_state.counter;
+            let counter = turns_left(battle, holder);
             if battle.state.pokemon(holder).active_turns() == 0 || counter == 0 {
                 return Ok(());
             }
-            battle.update_ability_state(holder, |state| state.counter = counter - 1);
+            let to = match counter - 1 {
+                0 => CurrentAbilityState::None,
+                turns_left => CurrentAbilityState::SlowStart { turns_left },
+            };
+            battle.write_ability_state(holder, to);
             if counter == 1 {
                 let args = vec![battle.pokemon_arg(holder), Arg::BareEffect(slow_start())];
                 battle.add(LineKind::VolatileEnd, args);
@@ -77,7 +83,16 @@ pub(super) const HOOKS: Hooks = Hooks {
 
 /// Whether it's still halving its holder's Attack and Speed.
 fn slowed(battle: &Battle<'_>, holder: PokemonId) -> bool {
-    battle.state.pokemon(holder).ability_state.counter > 0
+    turns_left(battle, holder) > 0
+}
+
+/// How many more ends of turn it halves its holder's Attack and Speed for: 0 once it has
+/// worn off.
+fn turns_left(battle: &Battle<'_>, holder: PokemonId) -> u8 {
+    match battle.state.pokemon(holder).ability_state {
+        CurrentAbilityState::SlowStart { turns_left } => turns_left,
+        _ => 0,
+    }
 }
 
 fn slow_start() -> Effect {

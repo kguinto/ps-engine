@@ -6,11 +6,11 @@
 
 use ps_data::Patch;
 
-use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::battle::Battle;
 use crate::conditions::{StartOrder, Writer};
 use crate::copied_boosts::ItemState;
+use crate::current_ability_state::CurrentAbilityState;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
 use crate::{
@@ -51,7 +51,7 @@ impl Battle<'_> {
     pub(crate) fn write_ability(&mut self, pokemon: PokemonId, to: AbilityId) {
         let holder = self.state.pokemon(pokemon);
         let from = holder.ability();
-        if from == to && holder.ability_state == AbilityState::NONE {
+        if from == to && holder.ability_state == CurrentAbilityState::None {
             return;
         }
         self.state.pokemon_mut(pokemon).set_ability(to);
@@ -62,18 +62,12 @@ impl Battle<'_> {
         });
     }
 
-    /// Changes what a Pokémon's ability keeps of its own.
-    pub(crate) fn update_ability_state(
-        &mut self,
-        pokemon: PokemonId,
-        change: impl FnOnce(&mut AbilityState),
-    ) {
+    /// Sets what a Pokémon's ability keeps of its own.
+    pub(crate) fn write_ability_state(&mut self, pokemon: PokemonId, to: CurrentAbilityState) {
         let from = self.state.pokemon(pokemon).ability_state;
-        let mut to = from;
-        change(&mut to);
         if from != to {
             self.state.pokemon_mut(pokemon).set_ability_state(to);
-            self.trace_change(|battle| Change::AbilityState {
+            self.trace_change(|battle| Change::CurrentAbilityState {
                 pokemon: battle.pokemon_ref(pokemon),
                 from,
                 to,

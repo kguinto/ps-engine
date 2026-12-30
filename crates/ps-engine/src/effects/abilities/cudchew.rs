@@ -1,13 +1,13 @@
 //! Cud Chew: its holder eats a berry it ate a second time, at the end of the next turn.
 //!
 //! As its holder eats a berry (Showdown's `onEatItem`, `held_items.rs`), it keeps the
-//! berry in its state (`ability_state.berry`) and counts 2 ends of turn
-//! (`ability_state.counter`), or 1 if Showdown has no action left in its queue
+//! berry in its state ([`CurrentAbilityState::CudChew`]) and counts 2 ends of turn, or 1
+//! if Showdown has no action left in its queue
 //! ([`Battle::queue_empty`](crate::battle::Battle::queue_empty)): at the end of a turn,
-//! as the last replacements come in after it, and as the battle starts. So a berry
-//! eaten then is eaten again at the end of the next turn, as one eaten during a turn
-//! is. A berry its holder took from another with Bug Bite or Pluck isn't kept. A berry
-//! Showdown makes its holder eat by itself, as Fling does, is.
+//! as the last replacements come in after it, and as the battle starts. So a berry eaten
+//! then is eaten again at the end of the next turn, as one eaten during a turn is. A
+//! berry its holder took from another with Bug Bite or Pluck isn't kept. A berry Showdown
+//! makes its holder eat by itself, as Fling does, is.
 //!
 //! At the end of each turn (`onResidual`, order 28 and sub-order 2, `end_of_turn.rs`),
 //! if it keeps a berry and its holder has HP left, it counts down, and once it reaches
@@ -21,7 +21,7 @@
 
 use crate::battle::Battle;
 use crate::effects::{Eating, Hooks, Residual};
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StepError, Tag};
+use crate::{AbilityId, Arg, CurrentAbilityState, Effect, LineKind, PokemonId, StepError, Tag};
 
 pub(super) const HOOKS: Hooks = Hooks {
     eat_item: Some(|battle, holder, berry, eating| {
@@ -29,10 +29,13 @@ pub(super) const HOOKS: Hooks = Hooks {
             return Ok(());
         }
         let counter = if battle.queue_empty() { 1 } else { 2 };
-        battle.update_ability_state(holder, |state| {
-            state.berry = Some(berry);
-            state.counter = counter;
-        });
+        battle.write_ability_state(
+            holder,
+            CurrentAbilityState::CudChew {
+                berry,
+                turns_left: counter,
+            },
+        );
         Ok(())
     }),
     residual: Some(Residual {
@@ -45,14 +48,20 @@ pub(super) const HOOKS: Hooks = Hooks {
 
 fn chew(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let pokemon = battle.state.pokemon(holder);
-    let Some(berry) = pokemon.ability_state.berry else {
+    let CurrentAbilityState::CudChew { berry, turns_left } = pokemon.ability_state else {
         return Ok(());
     };
     if pokemon.hp() == 0 {
         return Ok(());
     }
-    let counter = pokemon.ability_state.counter.saturating_sub(1);
-    battle.update_ability_state(holder, |state| state.counter = counter);
+    let counter = turns_left.saturating_sub(1);
+    battle.write_ability_state(
+        holder,
+        CurrentAbilityState::CudChew {
+            berry,
+            turns_left: counter,
+        },
+    );
     if counter > 0 {
         return Ok(());
     }
@@ -69,9 +78,6 @@ fn chew(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
         stolen: false,
     };
     battle.eat_berry(holder, berry, eating)?;
-    battle.update_ability_state(holder, |state| {
-        state.berry = None;
-        state.counter = 0;
-    });
+    battle.write_ability_state(holder, CurrentAbilityState::None);
     Ok(())
 }

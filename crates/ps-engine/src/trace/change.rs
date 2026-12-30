@@ -20,10 +20,10 @@
 //!
 //! [`BattleState::apply`]: crate::BattleState::apply
 
-use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::conditions::{ConditionValue, StartOrder, Status};
 use crate::copied_boosts::ItemState;
+use crate::current_ability_state::CurrentAbilityState;
 use crate::last_move::MoveUsed;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
@@ -228,13 +228,13 @@ pub enum Change {
         to: Option<SpeciesId>,
     },
     /// What a Pokémon's ability keeps of its own: Showdown's `abilityState`.
-    AbilityState {
+    CurrentAbilityState {
         /// Whose.
         pokemon: PokemonRef,
         /// Before.
-        from: AbilityState,
+        from: CurrentAbilityState,
         /// After.
-        to: AbilityState,
+        to: CurrentAbilityState,
     },
     /// What a Pokémon's item keeps of its own: Showdown's `itemState`.
     ItemState {
@@ -517,7 +517,7 @@ impl Change {
             | Self::CanMega { .. }
             | Self::Lineup { .. }
             | Self::Revealed { .. } => Visibility::Player,
-            Self::AbilityState { .. }
+            Self::CurrentAbilityState { .. }
             | Self::ItemState { .. }
             | Self::ItemHistory { .. }
             | Self::SyrupTriggered { .. }
