@@ -1,6 +1,8 @@
 {
   "about": "Golisopod leaves when a hit takes it below half its HP, but not after a weaker one",
-  "subjects": ["ability:emergencyexit"],
+  "subjects": [
+    "ability:emergencyexit"
+  ],
   "expect": [
     "|-activate|p1a: Golisopod|ability: Emergency Exit",
     "|switch|p1a: Machamp"
@@ -19,7 +21,7 @@
           "shiny": false,
           "ability": "emergencyexit",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -29,7 +31,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
           ]
         },
         {
@@ -37,9 +39,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -49,7 +51,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
         },
         {
@@ -57,9 +59,9 @@
           "species": "machamp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "guts",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -70,6 +72,66 @@
           },
           "moves": [
             "brickbreak"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "greninja",
+          "gender": "M",
+          "shiny": false,
+          "ability": "protean",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sirfetchd",
+          "gender": "M",
+          "shiny": false,
+          "ability": "steadfast",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "araquanid",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
           ]
         }
       ]
@@ -82,7 +144,7 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "roughskin",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -103,9 +165,89 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "chandelure",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flamebody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "jolteon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "quickfeet",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sandaconda",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandspit",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hydrapple",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -123,8 +265,8 @@
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
