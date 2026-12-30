@@ -200,13 +200,16 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         usable.source = moved_up.by;
         battle.inherit_ignored_abilities(moved_up.ignores_abilities);
     }
+    // Showdown's `runMove` passes the target it picked first to the `AfterMove` event,
+    // before the move is aimed again or drawn.
+    let first_target = aim.shown;
     let (usable, occurrence) = use_inner(battle, usable, user, position, aim, locked)?;
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
     // The `AfterMove` event is about the move used last, Showdown's active move, which
     // is one used from inside this one, as by Sleep Talk, if there was one
     // (`called_move.rs`).
     let usable = battle.used_inside.take().unwrap_or(usable);
-    after_move::run(battle, after, user, &usable)?;
+    after_move::run(battle, after, user, first_target, &usable)?;
     if again && usable.id == id && battle.state.position(user).is_some() {
         let hint = format!(
             "Some effects can force a Pokemon to use {} again in a row.",

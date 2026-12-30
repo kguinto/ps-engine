@@ -2,7 +2,7 @@
 //! Showdown's `SetStatus` and `TryAddVolatile` events, run through the event runner
 //! (`event_runner.rs`).
 //!
-//! Each asks, as Showdown's `findEventHandlers` finds them: the effects of the Pokémon it
+//! Each asks, as Showdown's `findEventHandlers` finds them (`event_holders.rs`): the effects of the Pokémon it
 //! would start on (`onSetStatus`, `onTryAddVolatile`: [`Hooks::set_status`],
 //! [`Hooks::try_add_volatile`]), those of that Pokémon and its allies for allies
 //! (`onAllySetStatus`, `onAllyTryAddVolatile`), those of everyone on the field with HP
@@ -182,21 +182,25 @@ impl Battle<'_> {
                 .filter(|_| status)
                 .map(|guard| (0, guard))
         };
-        let mut found = event_runner::on_pokemon(self, target, own, hook);
-        for holder in self.allies_and_self(target) {
+        let holders = self.event_holders(target, Some(attempt.source));
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, target, own, hook);
+        }
+        for &holder in &holders.allies {
             found.extend(event_runner::on_pokemon(self, holder, ally, ally_hook));
         }
-        for (_, holder) in self.state.active() {
-            if self.state.pokemon(holder).hp() > 0 {
-                found.extend(event_runner::on_pokemon(
-                    self,
-                    holder,
-                    Handler::AnySetStatus,
-                    any_hook,
-                ));
-            }
+        for holder in holders.anyone() {
+            found.extend(event_runner::on_pokemon(
+                self,
+                holder,
+                Handler::AnySetStatus,
+                any_hook,
+            ));
         }
-        found.extend(event_runner::on_side(&self.state, target.side, own, hook));
+        if holders.own {
+            found.extend(event_runner::on_side(&self.state, target.side, own, hook));
+        }
         found.extend(event_runner::on_field(&self.state, own, hook));
         let moment = Moment::Effect(EffectMoment {
             user: position,
@@ -216,16 +220,5 @@ impl Battle<'_> {
             })
         })?;
         Ok(refusal)
-    }
-
-    /// The Pokémon on the field on a Pokémon's side with HP left, itself among them:
-    /// Showdown's `alliesAndSelf`.
-    pub(crate) fn allies_and_self(&self, pokemon: PokemonId) -> Vec<PokemonId> {
-        self.state
-            .active()
-            .into_iter()
-            .map(|(_, id)| id)
-            .filter(|id| id.side == pokemon.side && self.state.pokemon(*id).hp() > 0)
-            .collect()
     }
 }

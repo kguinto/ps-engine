@@ -130,9 +130,10 @@ fn handlers(
     let (foe_handler, foe_pick) = foe;
     let hook = |hooks: &Hooks| own_pick(hooks).map(|trap| (trap.priority, trap.run));
     let mut found = Vec::new();
-    if !battle.fainted(pokemon) {
+    let holders = battle.event_holders(pokemon, None);
+    if holders.own {
         found = event_runner::on_pokemon(battle, pokemon, own_handler, hook);
-        for holder in battle.foes(pokemon) {
+        for &holder in &holders.foes {
             found.extend(event_runner::on_pokemon(
                 battle,
                 holder,

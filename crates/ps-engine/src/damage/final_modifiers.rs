@@ -5,8 +5,9 @@
 //! The handlers are the attacker's effects' (`onModifyDamage`, such as Life Orb's and
 //! Metronome's condition's), the target's (`onSourceModifyDamage`, such as Solid Rock's
 //! or a berry that halves a hit, which is eaten as it's asked), anyone's on the field
-//! (`onAnyModifyDamage`, such as Friend Guard's) and each side's conditions'
-//! (`onAnyModifyDamage`, the screens', such as Reflect's, `screens.rs`). A tie between
+//! with HP left (`onAnyModifyDamage`, such as Friend Guard's) and each side's
+//! conditions' (`onAnyModifyDamage`, the screens', such as Reflect's, `screens.rs`),
+//! as `event_holders.rs` says. A tie between
 //! them is settled by the hit's `damage-order` roll. Each multiplier is chained, and
 //! `damage.rs` applies the result once.
 
@@ -29,28 +30,28 @@ pub(super) fn final_modifier(
     landed: Landed,
 ) -> Result<(Modifier, Vec<Effect>), StepError> {
     let mut found = Vec::new();
-    for (_, holder) in battle.state.active() {
-        if battle.fainted(holder) {
-            continue;
-        }
-        if holder == hit.user {
-            found.extend(event_runner::on_pokemon(
-                battle,
-                holder,
-                Handler::ModifyDamage,
-                |hooks| hooks.modify_damage.map(|hook| (hook.priority, hook.run)),
-            ));
-        } else if holder == hit.target {
-            found.extend(event_runner::on_pokemon(
-                battle,
-                holder,
-                Handler::SourceModifyDamage,
-                |hooks| {
-                    let hook = hooks.source_modify_damage;
-                    hook.map(|hook| (hook.priority, hook.run))
-                },
-            ));
-        }
+    // The event is on the user, with the target as its source.
+    let holders = battle.event_holders(hit.user, Some(hit.target));
+    if holders.own {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            hit.user,
+            Handler::ModifyDamage,
+            |hooks| hooks.modify_damage.map(|hook| (hook.priority, hook.run)),
+        ));
+    }
+    if hit.target != hit.user {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            hit.target,
+            Handler::SourceModifyDamage,
+            |hooks| {
+                let hook = hooks.source_modify_damage;
+                hook.map(|hook| (hook.priority, hook.run))
+            },
+        ));
+    }
+    for holder in holders.anyone() {
         found.extend(event_runner::on_pokemon(
             battle,
             holder,
@@ -62,7 +63,7 @@ pub(super) fn final_modifier(
             },
         ));
     }
-    for side in [SideId::P1, SideId::P2] {
+    for side in [SideId::P1, SideId::P2].into_iter().filter(|_| holders.own) {
         found.extend(event_runner::on_side(
             &battle.state,
             side,

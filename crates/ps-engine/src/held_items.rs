@@ -201,8 +201,12 @@ impl Battle<'_> {
         });
         let name = self.count_at(moment, Question::EffectOrder);
         let hook = |hooks: &Hooks| hooks.try_eat_item.map(|hook| (hook.priority, hook.run));
-        let mut found = event_runner::on_pokemon(self, eater, Handler::TryEatItem, hook);
-        for foe in self.foes(eater) {
+        let holders = self.event_holders(eater, None);
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, eater, Handler::TryEatItem, hook);
+        }
+        for &foe in &holders.foes {
             found.extend(event_runner::on_pokemon(
                 self,
                 foe,
@@ -210,12 +214,14 @@ impl Battle<'_> {
                 |hooks| hooks.foe_try_eat_item.map(|hook| (hook.priority, hook.run)),
             ));
         }
-        found.extend(event_runner::on_side(
-            &self.state,
-            eater.side,
-            Handler::TryEatItem,
-            hook,
-        ));
+        if holders.own {
+            found.extend(event_runner::on_side(
+                &self.state,
+                eater.side,
+                Handler::TryEatItem,
+                hook,
+            ));
+        }
         found.extend(event_runner::on_field(
             &self.state,
             Handler::TryEatItem,
@@ -346,11 +352,12 @@ impl Battle<'_> {
         });
         let name = self.count_at(moment, Question::EffectOrder);
         let own = |hooks: &Hooks| hooks.after_use_item.map(|hook| (hook.priority, hook.run));
-        let mut found = event_runner::on_pokemon(self, user, Handler::AfterUseItem, own);
-        for (_, holder) in self.state.active() {
-            if holder.side != user.side || self.state.pokemon(holder).hp() == 0 {
-                continue;
-            }
+        let holders = self.event_holders(user, None);
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, user, Handler::AfterUseItem, own);
+        }
+        for &holder in &holders.allies {
             let hook = |hooks: &Hooks| {
                 hooks
                     .ally_after_use_item
