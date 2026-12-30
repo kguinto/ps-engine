@@ -74,11 +74,12 @@ const BREAKERS: [&str; 3] = ["moldbreaker", "teravolt", "turboblaze"];
 
 impl Battle<'_> {
     /// Starts `id` being used by `user`, which ignores others' breakable abilities if
-    /// its user has Mold Breaker, Teravolt or Turboblaze.
+    /// its user has Mold Breaker, Teravolt or Turboblaze, and it isn't suppressed, as by
+    /// Gastro Acid: Showdown marks the move in the ability's `onModifyMove`.
     pub(crate) fn start_active_move(&mut self, user: PokemonId, id: MoveId) {
         self.hit_targets = None;
         let ability = self.state.pokemon(user).ability().as_str();
-        let ignores_abilities = BREAKERS.contains(&ability);
+        let ignores_abilities = BREAKERS.contains(&ability) && !self.ability_suppressed(user);
         self.protect_bypassed.clear();
         self.active_move = Some(ActiveMove {
             user,

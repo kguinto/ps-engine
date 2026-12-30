@@ -2,7 +2,8 @@
 //! breakable abilities while they're used (`broken_abilities.rs`).
 //!
 //! Showdown's `onModifyMove` sets `move.ignoreAbility`; the engine marks the move as it
-//! starts being used (`use_move.rs`).
+//! starts being used (`use_move.rs`), unless the ability is suppressed, as by Gastro Acid,
+//! which stops that handler.
 
 use crate::effects::{Hook, Hooks};
 use crate::{AbilityId, Arg, Effect, LineKind};
