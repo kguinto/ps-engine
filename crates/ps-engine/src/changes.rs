@@ -52,16 +52,6 @@ impl From<Effect> for HealedBy {
 }
 
 impl Battle<'_> {
-    /// The foes of a Pokémon that are on the field and haven't fainted, from the left.
-    pub(crate) fn foes(&self, pokemon: PokemonId) -> Vec<PokemonId> {
-        self.state
-            .active()
-            .into_iter()
-            .map(|(_, id)| id)
-            .filter(|id| id.side != pokemon.side && self.state.pokemon(*id).hp() > 0)
-            .collect()
-    }
-
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
     /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
     /// who it's from if that's someone else, unless it's a move, which Showdown doesn't

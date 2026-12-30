@@ -208,15 +208,16 @@ impl Battle<'_> {
     /// with HP left, in the event runner's order.
     fn faint_event(&mut self, queued: Queued) -> Result<(), StepError> {
         let fainted = queued.target;
-        let mut found = event_runner::on_pokemon(self, fainted, Handler::Faint, |hooks| {
-            hooks.faint.map(|hook| (0, FaintHook::Own(hook)))
-        });
-        let allies: Vec<PokemonId> = self
-            .allies_and_self(fainted)
-            .into_iter()
-            .filter(|&ally| ally != fainted)
-            .collect();
-        for ally in allies {
+        // It's still on the field, waiting in the queue, so its own handlers are found,
+        // but it's at 0 HP, so it isn't among its allies.
+        let holders = self.event_holders(fainted, queued.source);
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, fainted, Handler::Faint, |hooks| {
+                hooks.faint.map(|hook| (0, FaintHook::Own(hook)))
+            });
+        }
+        for &ally in &holders.allies {
             found.extend(event_runner::on_pokemon(
                 self,
                 ally,

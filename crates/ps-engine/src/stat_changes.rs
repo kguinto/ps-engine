@@ -308,14 +308,18 @@ fn try_boost(
     let pick = |owner: PokemonId, which: fn(&Hooks) -> Option<TryBoost>| {
         move |hooks: &Hooks| which(hooks).map(|hook| (hook.priority, (hook, owner)))
     };
-    let mut found = event_runner::on_pokemon(
-        battle,
-        target,
-        Handler::TryBoost,
-        pick(target, |hooks| hooks.try_boost),
-    );
+    let holders = battle.event_holders(target, attempt.source);
+    let mut found = Vec::new();
+    if holders.own {
+        found = event_runner::on_pokemon(
+            battle,
+            target,
+            Handler::TryBoost,
+            pick(target, |hooks| hooks.try_boost),
+        );
+    }
     // Showdown's allies include the target itself.
-    for holder in battle.allies_and_self(target) {
+    for &holder in &holders.allies {
         found.extend(event_runner::on_pokemon(
             battle,
             holder,

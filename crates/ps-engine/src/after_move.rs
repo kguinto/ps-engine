@@ -11,7 +11,10 @@
 //! the field with HP left, the user included, that act after anyone's move
 //! ([`Hooks::any_after_move`], Showdown's `onAnyAfterMove`), as White Herb checks again.
 //! Showdown finds the user's own handlers even if it has just lost the last of its HP,
-//! but leaves out the `onAny` handlers of anyone with none; an ability or item whose
+//! but leaves out the `onAny` handlers of anyone with none, as the user of Struggle its
+//! recoil knocked out; and it finds none of the user's, its side's or anyone's once
+//! both the user and the target `runMove` picked have fainted, as after Explosion
+//! (`event_holders.rs`). An ability or item whose
 //! holder has fainted or lost it by its turn is passed over, as everywhere in the
 //! runner. Showdown's `onAllyAfterMove`, `onFoeAfterMove` and `onSourceAfterMove` aren't
 //! given by any effect in Champions.
@@ -48,8 +51,9 @@ enum Found {
     Any(AnyHook, PokemonId),
 }
 
-/// Runs the `AfterMove` event once `user` has used `usable`, settling ties with the roll
-/// `name`: the move's own handler, then everyone else's.
+/// Runs the `AfterMove` event once `user` has used `usable` at `target`, the target
+/// Showdown's `runMove` picked, settling ties with the roll `name`: the move's own
+/// handler, then everyone else's.
 ///
 /// # Errors
 ///
@@ -58,6 +62,7 @@ pub(crate) fn run(
     battle: &mut Battle<'_>,
     name: RollId,
     user: PokemonId,
+    target: Option<PokemonId>,
     usable: &Usable,
 ) -> Result<(), StepError> {
     if let Some(own) = moves::events(usable.id).after_move {
@@ -73,11 +78,12 @@ pub(crate) fn run(
             .after_move
             .map(|hook| (hook.priority, Found::Own(hook)))
     };
-    let mut found = event_runner::on_pokemon(battle, user, Handler::AfterMove, own);
-    for (_, holder) in battle.state.active() {
-        if battle.fainted(holder) {
-            continue;
-        }
+    let holders = battle.event_holders(user, target);
+    let mut found = Vec::new();
+    if holders.own {
+        found = event_runner::on_pokemon(battle, user, Handler::AfterMove, own);
+    }
+    for holder in holders.anyone() {
         let any = |hooks: &Hooks| {
             hooks
                 .any_after_move
@@ -90,12 +96,14 @@ pub(crate) fn run(
             any,
         ));
     }
-    found.extend(event_runner::on_side(
-        &battle.state,
-        user.side,
-        Handler::AfterMove,
-        own,
-    ));
+    if holders.own {
+        found.extend(event_runner::on_side(
+            &battle.state,
+            user.side,
+            Handler::AfterMove,
+            own,
+        ));
+    }
     found.extend(event_runner::on_field(
         &battle.state,
         Handler::AfterMove,
