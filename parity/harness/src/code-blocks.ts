@@ -3,7 +3,9 @@
 // Node's inspector counts how often each block of each loaded script runs, without
 // changing the script. Counting has to start before Showdown is loaded, or functions that
 // were compiled earlier are only counted whole. It counts since it was last asked, so
-// asking after every battle tells the battles apart.
+// asking after every battle tells the battles apart. The inspector answers a session in its own
+// thread before `post` returns, so it can also be asked in the middle of a battle, as
+// move-stretches.ts does at each move.
 //
 // What it can't see: an `if` with no `else` whose condition was always true, and
 // different values taking the same path.
@@ -32,9 +34,9 @@
 // can lead to by itself, so its block shows as never having run.
 
 import { readFileSync } from 'node:fs';
-import { Session } from 'node:inspector/promises';
+import { Session } from 'node:inspector';
 import { setFlagsFromString } from 'node:v8';
-import type { Profiler } from 'node:inspector';
+import type { Profiler, Runtime } from 'node:inspector';
 import { fileURLToPath } from 'node:url';
 
 /** Where a function is in a script, as character positions. */
@@ -71,29 +73,47 @@ export class BlockCounter {
     this.#session.connect();
   }
 
-  static async start(): Promise<BlockCounter> {
+  /** Asks the inspector something, and gives its answer at once. */
+  #post(method: string, params: object = {}): unknown {
+    let answer: { error: Error | null; result: object | undefined } | null = null;
+    this.#session.post(method, params, (error: Error | null, result?: object) => {
+      answer = { error, result };
+    });
+
+    if (answer === null) {
+      throw new Error(`the inspector didn't answer ${method} at once`);
+    }
+
+    const { error, result } = answer as { error: Error | null; result: object | undefined };
+
+    if (error) {
+      throw error;
+    }
+
+    return result;
+  }
+
+  static start(): BlockCounter {
     // Every thread shares the flags, and code compiled before this is counted anyway.
     setFlagsFromString('--no-opt');
     setFlagsFromString('--no-maglev');
     const counter = new BlockCounter();
-    await counter.#session.post('Profiler.enable');
-    await counter.#session.post('Profiler.startPreciseCoverage', {
-      callCount: true,
-      detailed: true,
-    });
+    counter.#post('Profiler.enable');
+    counter.#post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
     return counter;
   }
 
-  async #take(): Promise<Profiler.ScriptCoverage[]> {
-    return (await this.#session.post('Profiler.takePreciseCoverage')).result;
+  #take(): Profiler.ScriptCoverage[] {
+    const taken = this.#post('Profiler.takePreciseCoverage');
+    return (taken as Profiler.TakePreciseCoverageReturnType).result;
   }
 
   /** Where each function is. Only the scripts they're in are counted afterwards. */
-  async locate(functions: object[]): Promise<Place[]> {
-    const scripts = new Map((await this.#take()).map(script => [script.scriptId, script]));
+  locate(functions: object[]): Place[] {
+    const scripts = new Map(this.#take().map(script => [script.scriptId, script]));
     const lines = new Map<string, number[]>();
 
-    return (await this.#locationsOf(functions)).map(({ scriptId, lineNumber, columnNumber }) => {
+    return this.#locationsOf(functions).map(({ scriptId, lineNumber, columnNumber }) => {
       const script = scripts.get(scriptId);
 
       if (!script) {
@@ -119,31 +139,31 @@ export class BlockCounter {
     });
   }
 
-  async #locationsOf(functions: object[]): Promise<Location[]> {
+  #locationsOf(functions: object[]): Location[] {
     // The inspector can only be handed values through a global.
     const holder = globalThis as { inspected?: object[] };
     holder.inspected = functions;
-    const locations = await Promise.all(
-      functions.map(async (_, i) => {
-        const expression = `inspected[${i}]`;
-        const { result } = await this.#session.post('Runtime.evaluate', { expression });
-        const { internalProperties = [] } = await this.#session.post('Runtime.getProperties', {
-          objectId: result.objectId as string,
-          ownProperties: true,
-        });
-        const location = internalProperties.find(p => p.name === '[[FunctionLocation]]');
-        return location?.value?.value as Location;
-      }),
-    );
+    const locations = functions.map((_, i) => {
+      const expression = `inspected[${i}]`;
+      const { result } = this.#post('Runtime.evaluate', {
+        expression,
+      }) as Runtime.EvaluateReturnType;
+      const { internalProperties = [] } = this.#post('Runtime.getProperties', {
+        objectId: result.objectId as string,
+        ownProperties: true,
+      }) as Runtime.GetPropertiesReturnType;
+      const location = internalProperties.find(p => p.name === '[[FunctionLocation]]');
+      return location?.value?.value as Location;
+    });
     delete holder.inspected;
     return locations;
   }
 
   /** What has run since this was last asked, in the scripts of the functions located. */
-  async ran(): Promise<Ran> {
+  ran(): Ran {
     const ran: Ran = new Map();
 
-    for (const script of await this.#take()) {
+    for (const script of this.#take()) {
       const file = pathOf(script.url);
       const text = this.#texts.get(file);
 

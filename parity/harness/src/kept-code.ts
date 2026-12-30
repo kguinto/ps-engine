@@ -9,8 +9,9 @@
 // - each block of every other effect's code, unless that effect was only there with a move or
 //   ability that was replaced;
 // - each block of the battle engine's code, except the two that only a small team runs,
-//   those that only put things in order, and, where the rewrite brings in a
-//   replacement the scenario had nobody for, those that pass over a fainted Pokémon.
+//   those that only put things in order, those that only ran while a filler that was replaced
+//   was used (move-stretches.ts), and, where the rewrite brings in a replacement the scenario
+//   had nobody for, those that pass over a fainted Pokémon.
 //
 // So a rewrite can still lose a few blocks of the battle engine, which other scenarios have to run.
 // `parity coverage` counts them over every scenario, and CI fails if one is lost.
@@ -30,18 +31,20 @@ import { createHash } from 'node:crypto';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { changedUses, useNotes, watchBattleUses } from './battle-uses.ts';
+import type { BattleUse } from './battle-uses.ts';
 import { buildFor, readBuilds } from './builds.ts';
 import type { Build } from './builds.ts';
 import { missing, recordAndCheck, recordingText } from './checked-recording.ts';
-import { changedUses, useNotes, watchBattleUses } from './battle-uses.ts';
-import type { BattleUse } from './battle-uses.ts';
-import { BlockCounter, missedBlocks } from './code-blocks.ts';
+import { addRan, BlockCounter, missedBlocks } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { abilitiesItemsAndMoves, effectCallbacks } from './effects.ts';
 import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
-import { engineCallbacks } from './engine-code.ts';
+import { ENGINE as ENGINE_CODE, engineCallbacks } from './engine-code.ts';
 import type { Rewrite } from './legal-search.ts';
 import type { Located } from './measure.ts';
+import { finishStretches, onlyDuring, replacedFillers, watchStretches } from './move-stretches.ts';
+import type { Stretch } from './move-stretches.ts';
 import { ENGINE as ENGINE_ROLLS, watchOutcomes } from './outcomes.ts';
 import { replay } from './playback.ts';
 import { readingNotes } from './rewritten-text.ts';
@@ -58,6 +61,8 @@ interface Tested {
   answers: Set<string>;
   /** What it used of the Pokémon that the scenario had. */
   uses: BattleUse[];
+  /** What ran, by the move being used. */
+  stretches: Stretch[];
 }
 
 /** A build of Showdown that battles are measured on. */
@@ -128,7 +133,7 @@ class KeptCode {
   }
 
   /** The build a scenario is played on, with where the code to measure is. */
-  async #on(scenario: Scenario): Promise<Measuring & { build: Build }> {
+  #on(scenario: Scenario): Measuring & { build: Build } {
     const build = buildFor(this.#builds, scenario);
     const key = `${build.commit} ${scenario.regulation}`;
     const known = this.#measuring.get(key);
@@ -141,7 +146,7 @@ class KeptCode {
     // An older build doesn't have everything ps-data does.
     const effects = effectCallbacks(showdown, this.#gameData, []);
     const functions = [...effects, ...engineCallbacks(showdown, scenario.regulation)];
-    const places = await this.#counter.locate(functions.map(f => f.run));
+    const places = this.#counter.locate(functions.map(f => f.run));
     const listed = abilitiesItemsAndMoves(this.#gameData);
     const measuring = {
       showdown,
@@ -157,17 +162,14 @@ class KeptCode {
   }
 
   /** What a recorded battle runs. */
-  async #test(
-    on: Measuring,
-    scenario: Scenario,
-    recording: Recording,
-    members: number[],
-  ): Promise<Tested> {
+  #test(on: Measuring, scenario: Scenario, recording: Recording, members: number[]): Tested {
     // Whatever ran before this battle.
-    await this.#counter.ran();
+    this.#counter.ran();
     const used = new Set<string>();
     const answers = new Set<string>();
     let uses: BattleUse[] = [];
+    let stretches: Stretch[] = [];
+    const ranSoFar = () => this.#counter.ran();
     const difference = replay(on.showdown, scenario, recording, (battle, names) => {
       watchUses(battle, on.showdown, on.withoutCode, effect => used.add(effect));
       watchOutcomes(battle, names, on.moves, ({ effect, question, answer }) => {
@@ -175,17 +177,36 @@ class KeptCode {
       });
       // Last, since those tell effects by their code, and this wraps abilities'.
       uses = watchBattleUses(battle, members);
+      stretches = watchStretches(battle, members, ranSoFar);
     });
 
     if (difference) {
       throw new Error(`it doesn't play back as recorded: ${difference}`);
     }
 
-    return { ran: await this.#counter.ran(), used, answers, uses };
+    finishStretches(stretches, ranSoFar);
+    const ran: Ran = new Map();
+
+    for (const stretch of stretches) {
+      addRan(ran, stretch.ran);
+    }
+
+    return { ran, used, answers, uses, stretches };
   }
 
-  /** What the scenario tested that the rewrite doesn't. */
-  #lost(on: Measuring, before: Tested, after: Tested, gone: Set<string>): string[] {
+  /**
+   * What the scenario tested that the rewrite doesn't.
+   *
+   * @param gone - the effects that were only there with a move or ability that was replaced
+   * @param fillers - the fillers that were replaced, as move-stretches.ts names their uses
+   */
+  #lost(
+    on: Measuring,
+    before: Tested,
+    after: Tested,
+    gone: Set<string>,
+    fillers: Set<string>,
+  ): string[] {
     const generation = on.showdown.Dex.mod('champions').gen;
     const blocks = on.located
       .filter(({ effect }) => !gone.has(effect))
@@ -199,8 +220,13 @@ class KeptCode {
         const text = this.#texts.get(place.file) ?? readFileSync(place.file, 'utf8');
         this.#texts.set(place.file, text);
         const none = new Uint8Array(text.length);
+        // The engine's code that only a replaced filler's use ran went with it.
+        const fillersOnly = (block: { start: number; end: number }) =>
+          effect.startsWith(ENGINE_CODE) &&
+          onlyDuring(before.stretches, fillers, { file: place.file, ...block });
         return missedBlocks(text, now ?? none, place, generation)
           .filter(({ start, end }) => then.subarray(start, end).includes(1))
+          .filter(block => !fillersOnly(block))
           .map(missed => `${effect} ${name}: ${missed.name}`)
           .filter(block => !SMALL_TEAM.has(block) && !ORDERING.test(block));
       });
@@ -216,13 +242,10 @@ class KeptCode {
   }
 
   /** The first of a scenario's rewrites that tests all it did, recorded. */
-  async choose(
-    original: { scenario: Scenario; recording: Recording },
-    rewrites: Scenario[],
-  ): Promise<Rewrite> {
-    const on = await this.#on(original.scenario);
+  choose(original: { scenario: Scenario; recording: Recording }, rewrites: Scenario[]): Rewrite {
+    const on = this.#on(original.scenario);
     const members = original.scenario.players.map(({ team }) => team.length);
-    const before = await this.#test(on, original.scenario, original.recording, members);
+    const before = this.#test(on, original.scenario, original.recording, members);
     let detail = '';
 
     for (const scenario of rewrites) {
@@ -238,11 +261,11 @@ class KeptCode {
       }
 
       // One at a time, because what ran is everything since the last battle.
-      // oxlint-disable-next-line no-await-in-loop
-      const after = await this.#test(on, scenario, recording, members);
+      const after = this.#test(on, scenario, recording, members);
       const gone = replacedIn(original.scenario, scenario);
       const replaced = scenario.choices.length > original.scenario.choices.length;
-      const lost = this.#lost(on, before, after, gone).filter(
+      const fillers = replacedFillers(original.scenario, scenario);
+      const lost = this.#lost(on, before, after, gone, fillers).filter(
         block => !replaced || !FAINTED_IN_PLACE.test(block),
       );
 
@@ -272,7 +295,7 @@ process.on('uncaughtException', error => {
 const [versions, gameData = '', parity = '', folder = '', part = '0', parts = '1'] =
   process.argv.slice(2);
 // Before Showdown is loaded, or its code isn't counted.
-const kept = new KeptCode(await BlockCounter.start(), readBuilds(versions), gameData);
+const kept = new KeptCode(BlockCounter.start(), readBuilds(versions), gameData);
 const read = (kind: string, name: string): unknown =>
   JSON.parse(readFileSync(join(parity, kind, `${name}.json`), 'utf8'));
 
@@ -291,8 +314,7 @@ for (const path of files) {
       scenario: read('scenarios', name) as Scenario,
       recording: read('recordings', name) as Recording,
     };
-    // oxlint-disable-next-line no-await-in-loop
-    const chosen = await kept.choose(original, found.rewrites);
+    const chosen = kept.choose(original, found.rewrites);
     writeFileSync(file, JSON.stringify(chosen));
   }
 }

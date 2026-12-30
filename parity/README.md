@@ -269,7 +269,8 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
 - **Its `expect` still holds.** Only what follows from another Pokémon is written again: its
   name, its full HP and the filler it uses. Any other number has to be the same.
 - **It runs the same code** of Showdown's, measured as coverage does: every block and every roll's
-  answer, for its subjects and everything else. The exceptions are what was replaced, passing over
+  answer, for its subjects and everything else. The exceptions are what was replaced, the battle
+  engine's code that only ran while a replaced filler was used (`move-stretches.ts`), passing over
   an empty bench, bringing a single Pokémon, sorting ties it isn't about, and leaving a fainted
   Pokémon in its place where the full team now replaces it.
 - **Its `about` still says who it means:** a name in it can change, but not if it could then mean
@@ -282,14 +283,20 @@ the Defense that the move's damage is measured against. So `battle-uses.ts` watc
 uses: the stat stages in its hits, the abilities that change a hit, stat changes that are reset or
 passed on, and healing. Where the first choice changes one of those, every other filler, ability and
 species that could take its place is tried (`quieter-rewrites.ts`). If none is better, the scenario
-is still rewritten, with a note in the report.
+is still rewritten, with a note in the report. The same goes for a stand-in of a species that the
+other side has too, which is legal but hard to read: it's kept only where nothing as quiet avoids it.
+One thing isn't left to a note: whether the target's types would have blocked a hit, as Ghost blocks
+Fighting. A hit only gets past that if something set the immunity aside, such as Scrappy, and the log
+looks the same whatever the target is, so a rewrite that changes it doesn't count as going the same
+way.
 
 It may give a scenario another seed, and add a step where a Pokémon that had nobody to replace it
 now has. The rest are left as they are, and `.cache/parity/legal-teams/report.md` says why: often
 nobody legal has what the scenario needs, or it ends when a side has no one left. Read each new
 recording and its `about`, as for any other. The report has notes on those to read most
-carefully: a name in the `about` changed, a filler or ability changes something the battle uses, or
-the `about` seems to compare amounts, such as damage, between Pokémon that are now different.
+carefully: a name in the `about` changed, a filler or ability changes something the battle uses,
+the `about` seems to compare amounts, such as damage, between Pokémon that are now different, or it
+has another seed and its `expect` pins HP, which may now come from another roll.
 
 If a scenario's recording doesn't play back the same, the command stops, since the recording is
 stale and `cargo xtask parity check` fails on it too. Record it again first.

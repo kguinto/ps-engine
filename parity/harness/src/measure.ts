@@ -90,13 +90,13 @@ function load(battle: Battle): { scenario: Scenario; recording: Recording } {
 }
 
 /** Plays each battle and measures what ran. */
-export async function measure(job: Job): Promise<Measured> {
-  const counter = await BlockCounter.start();
+export function measure(job: Job): Measured {
+  const counter = BlockCounter.start();
   const showdown = loadShowdown(job.showdown);
   const effects = effectCallbacks(showdown, job.gameData);
   const functions = [...effects, ...engineCallbacks(showdown, job.regulation)];
   // All at once: afterwards, the inspector only knows of functions that have run since.
-  const places = await counter.locate(functions.map(f => f.run));
+  const places = counter.locate(functions.map(f => f.run));
   const located = functions.map(({ effect, name }, i) => ({
     effect,
     name,
@@ -138,8 +138,7 @@ export async function measure(job: Job): Promise<Measured> {
     }
 
     // One at a time, because the counts are for everything since the last battle.
-    // oxlint-disable-next-line no-await-in-loop
-    const ran = await counter.ran();
+    const ran = counter.ran();
     addRan(total, ran);
 
     if (!('random' in battle)) {
@@ -186,5 +185,5 @@ export async function measure(job: Job): Promise<Measured> {
 if (!isMainThread) {
   // This rule is about browser windows; a thread's port has no origin.
   // oxlint-disable-next-line unicorn/require-post-message-target-origin
-  parentPort?.postMessage(await measure(workerData as Job));
+  parentPort?.postMessage(measure(workerData as Job));
 }

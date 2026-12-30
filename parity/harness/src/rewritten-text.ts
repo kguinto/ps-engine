@@ -18,7 +18,9 @@
 // program can tell, so the copy's notes point at two ways it's likely not to be: a name in it
 // changed, or it compares amounts, such as damage, that two of the same Pokémon showed and two
 // different ones no longer do. battle-uses.ts finds a third: a filler or ability that changes
-// something the battle uses.
+// something the battle uses. And where the copy has another seed, an amount that `expect` pins,
+// such as HP after a hit, is still there digit for digit, but may now come from another roll or
+// another attacker that happened to give the same number.
 
 import type { Scenario, Step } from './scenario.ts';
 import type { Request } from './showdown.ts';
@@ -155,6 +157,10 @@ const named = (name: string) => {
 /** Whether an `about` names a species, given without its forme, in any forme. */
 export const namesSpecies = (about: string, species: string): boolean => named(species).test(about);
 
+/** Whether a line of `expect` pins HP short of full, such as `|-damage|p2a: Snorlax|166/235`. */
+const pinsHp = (text: string) =>
+  [...text.matchAll(/\|(\d+)\/(\d+)/g)].some(([, hp, max]) => hp !== max);
+
 /** Words that compare amounts. */
 const COMPARES =
   /\b(?:times|twice|half|halves|halved|more|less|double[ds]?|third|quarter|stronger|weaker|strengthens|weakens|boosts|raises|damage)\b/i;
@@ -215,6 +221,15 @@ export function readingNotes(before: Scenario, after: Scenario): string[] {
   if (split.length > 0 && COMPARES.test(before.about)) {
     const pairs = split.map(([old, now]) => `${old} (now ${[...now].join(', ')})`);
     notes.push(`it may compare what happened to each ${pairs.join(' and each ')}`);
+  }
+
+  const pinned = after.expect.filter(pinsHp);
+
+  if (after.seed !== before.seed && pinned.length > 0) {
+    const lines = pinned.map(text => JSON.stringify(text)).join(', ');
+    notes.push(
+      `it has another seed, so HP that its expect pins may come from another roll: ${lines}`,
+    );
   }
 
   return notes;

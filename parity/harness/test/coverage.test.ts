@@ -43,15 +43,15 @@ module.exports = {
 };
 `;
 
-test('blocks that never ran are named by their code, over several battles', async () => {
+test('blocks that never ran are named by their code, over several battles', () => {
   const file = join(folder, 'script.cjs');
   writeFileSync(file, script);
-  const counter = await BlockCounter.start();
+  const counter = BlockCounter.start();
   const code = createRequire(import.meta.url)(file) as {
     choose: (n: number) => string | undefined;
     unused: () => string;
   };
-  const [choose, unused] = (await counter.locate([code.choose, code.unused])) as [Place, Place];
+  const [choose, unused] = counter.locate([code.choose, code.unused]) as [Place, Place];
   assert.ok(script.slice(choose.start, choose.end).startsWith('choose(n) {'));
   assert.ok(script.slice(unused.start, unused.end).startsWith('unused() {'));
 
@@ -59,38 +59,38 @@ test('blocks that never ran are named by their code, over several battles', asyn
   const missed = () =>
     missedBlocks(script, total.get(choose.file) as Uint8Array, choose, 9).map(b => b.name);
   code.choose(1);
-  addRan(total, await counter.ran());
+  addRan(total, counter.ran());
   assert.ok(hasRun(total, choose));
   assert.ok(!hasRun(total, unused));
   // Everything after the first return is one stretch.
   assert.equal(missed().length, 1);
 
   // Nothing has run since, so the next battle starts from nothing.
-  assert.ok(!hasRun(await counter.ran(), choose));
+  assert.ok(!hasRun(counter.ran(), choose));
 
   code.choose(5);
-  addRan(total, await counter.ran());
+  addRan(total, counter.ran());
   // The older generation's block isn't there.
   assert.deepEqual(missed(), ["{ return 'two'; }", 'return;', 'return; (2)', "return 'never';"]);
   counter.stop();
 });
 
-test('a function counts every call, even once it is called often', async () => {
+test('a function counts every call, even once it is called often', () => {
   const file = join(folder, 'often.cjs');
   writeFileSync(file, 'module.exports = list => list.filter(x => x > 1);\n');
-  const counter = await BlockCounter.start();
+  const counter = BlockCounter.start();
   const often = createRequire(import.meta.url)(file) as (list: number[]) => number[];
-  const [place] = (await counter.locate([often])) as [Place];
+  const [place] = counter.locate([often]) as [Place];
 
   // Often enough that V8 would optimize it, and stop counting its calls.
   for (let i = 0; i < 200_000; i += 1) {
     often([1, 2, 3]);
   }
 
-  await counter.ran();
+  counter.ran();
   often([1, 2, 3]);
-  assert.ok(hasRun(await counter.ran(), place));
-  assert.ok(!hasRun(await counter.ran(), place));
+  assert.ok(hasRun(counter.ran(), place));
+  assert.ok(!hasRun(counter.ran(), place));
   counter.stop();
 });
 
@@ -185,7 +185,7 @@ test('code that only runs in another generation is recognized after each kind of
   }
 });
 
-test('an effect counts as used in the battles where its code runs', async () => {
+test('an effect counts as used in the battles where its code runs', () => {
   for (const [kind, ids] of Object.entries({
     abilities: ['roughskin', 'stickyhold'],
     items: ['lifeorb', 'leftovers'],
@@ -209,7 +209,7 @@ test('an effect counts as used in the battles where its code runs', async () => 
     ranInScenarios: ran,
     ranInMatching,
     generation,
-  } = await measure({
+  } = measure({
     showdown: execFileSync('cargo', ['xtask', 'showdown', 'path'], { encoding: 'utf8' }).trim(),
     gameData: folder,
     regulation: 'M-D',

@@ -7,6 +7,12 @@
 //
 // The Pokémon that fill the teams are quiet ones picked at random, from a number made from the
 // scenario's name and the run's seed, so the same run always gives the same teams.
+//
+// It also says what quieter-rewrites.ts goes by to choose between rewrites: what the replacements
+// change of what the battle uses (battle-uses.ts), and which of them are now a species that the
+// other side has too, which reads as if one Pokémon fought itself. A hit whose target's types
+// would have blocked it, but don't any more, or the other way round, isn't something to choose
+// by: the log can't show it, so it's refused as going differently.
 
 import { createHash } from 'node:crypto';
 
@@ -57,6 +63,9 @@ export interface Tried {
   rewrite: Scenario | null;
   /** What its replacements change of what the battle uses. */
   changes: ChangedUse[];
+  /** The places, among both sides' sets, of those that are now a species the other side has too,
+   * where the scenario didn't have it on both sides. */
+  mirrored: number[];
 }
 
 /** Which purpose the bench's picks are for, so that they don't repeat a random battle's. */
@@ -176,6 +185,7 @@ export class TeamTrial {
       problem: { reason, detail },
       rewrite: null,
       changes: [],
+      mirrored: this.#mirrored(sets),
     });
 
     if (sets.some((_, i) => this.clashes(sets, i))) {
@@ -225,6 +235,15 @@ export class TeamTrial {
       return { ...failed(apart, 'it goes differently', first), changes: others };
     }
 
+    // Where the hit isn't there at all, the outline says so.
+    const immunity = others.find(({ before, after: now }) => before.what === 'immunity' && now);
+
+    if (immunity) {
+      const { before, after: now } = immunity;
+      const detail = `a hit on ${this.#before[before.side]?.[before.member]?.name ?? 'a Pokémon'} was ${before.used} by its types, and is now ${now?.used ?? ''}`;
+      return { ...failed(1, 'it goes differently', detail), changes: others };
+    }
+
     const log = battle.steps.flatMap(steps => steps.flatMap(step => step.log)).join('\n');
     const expect = expectedText(this.#scenario.expect, log, this.#before, after);
 
@@ -244,7 +263,24 @@ export class TeamTrial {
       problem: null,
       rewrite: { ...filled, about, expect: expect.texts, choices: battle.choices },
       changes: others,
+      mirrored: this.#mirrored(sets),
     };
+  }
+
+  /** The places of those that are now a species the other side has too, unless the scenario had
+   * that species on both sides. Only the scenario's Pokémon count, not those that fill a team. */
+  #mirrored(sets: PokemonSet[]): number[] {
+    const sideOf = (i: number) => (i < this.split ? 0 : 1);
+    const numbers = sets.map(set => this.#numberOf(set));
+    const before = this.#scenario.players.flatMap(({ team }) =>
+      team.map(set => this.#numberOf(set)),
+    );
+    const on = (list: number[], side: number) => list.filter((_, j) => sideOf(j) === side);
+    return numbers.flatMap((num, i) => {
+      const [own, other] = [sideOf(i), 1 - sideOf(i)];
+      const already = on(before, own).includes(num) && on(before, other).includes(num);
+      return num !== before[i] && on(numbers, other).includes(num) && !already ? [i] : [];
+    });
   }
 
   /** Each side's own Pokémon. */
