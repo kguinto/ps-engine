@@ -58,7 +58,12 @@ use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, StepError};
 /// (`broken_abilities.rs`), and its item while it ignores it, as with Klutz
 /// (`ignored_items.rs`).
 pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)> {
-    held(battle, holder, battle.ignoring_item(holder))
+    held(
+        battle,
+        holder,
+        battle.ability_ignored(holder),
+        battle.ignoring_item(holder),
+    )
 }
 
 /// A Pokémon's ported effects for one event, as [`of`], but with an item it ignores
@@ -71,13 +76,28 @@ pub(crate) fn of_for(
     handler: Handler,
 ) -> Vec<(Effect, Hooks)> {
     let exempt = matches!(handler, Handler::Start | Handler::TakeItem);
-    held(battle, holder, !exempt && battle.ignoring_item(holder))
+    let item_ignored = !exempt && battle.ignoring_item(holder);
+    held(battle, holder, battle.ability_ignored(holder), item_ignored)
 }
 
-fn held(battle: &Battle<'_>, holder: PokemonId, item_ignored: bool) -> Vec<(Effect, Hooks)> {
+/// A Pokémon's ported ability and item, with each one's hooks, even while it ignores
+/// them: Showdown's `fieldEvent` finds the handlers of the end of the turn this way, and
+/// only asks whether each acts as its turn comes, so one ignored as they're found, as
+/// in Magic Room's last turn, still acts once the room has ended, and still takes its
+/// place in the order ([`still_acts`]).
+pub(crate) fn of_even_ignored(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)> {
+    held(battle, holder, false, false)
+}
+
+fn held(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    ability_ignored: bool,
+    item_ignored: bool,
+) -> Vec<(Effect, Hooks)> {
     let pokemon = battle.state.pokemon(holder);
     let ability = ability(pokemon.ability())
-        .filter(|_| !battle.ability_ignored(holder))
+        .filter(|_| !ability_ignored)
         .map(|hooks| (Effect::Ability(pokemon.ability()), hooks));
     let item = pokemon
         .item()
@@ -312,6 +332,23 @@ mod tests {
         ));
         assert!(!still_acts(&battle, holder, leftovers, Handler::Residual));
         assert!(still_acts(&battle, holder, leftovers, Handler::TakeItem));
+    }
+
+    #[test]
+    fn effects_even_ignored_keep_an_item_its_holder_ignores() {
+        // Side 1's Snorlax holds Leftovers, and has Klutz: of leaves the item out, and
+        // of_even_ignored keeps it, as Showdown's fieldEvent finds it.
+        let mut state = sample_battle::holding("leftovers");
+        let (_, holder) = state.active()[0];
+        let klutz = AbilityId::new("klutz").unwrap();
+        state.pokemon_for_test(holder).set_ability(klutz);
+        let battle = Battle::new(&state, Rolls::likeliest(), false);
+        let leftovers = Effect::Item(ItemId::new("leftovers").unwrap());
+        let effects = |found: Vec<(Effect, Hooks)>| -> Vec<Effect> {
+            found.into_iter().map(|(effect, _)| effect).collect()
+        };
+        assert!(!effects(of(&battle, holder)).contains(&leftovers));
+        assert!(effects(of_even_ignored(&battle, holder)).contains(&leftovers));
     }
 
     #[test]
