@@ -100,4 +100,5 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct MustRecharge {}

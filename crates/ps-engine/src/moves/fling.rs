@@ -77,6 +77,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
 
 /// The `fling` condition's state: the item its holder is throwing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Fling {
     /// The item thrown.
     pub item: ItemId,

@@ -136,6 +136,7 @@ impl ConditionKind for SideCondition {
 
 /// Tailwind's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Tailwind {}
 
 impl ConditionState for Tailwind {
@@ -151,6 +152,7 @@ impl ConditionState for Tailwind {
 
 /// Aurora Veil's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct AuroraVeil {}
 
 impl ConditionState for AuroraVeil {
@@ -166,6 +168,7 @@ impl ConditionState for AuroraVeil {
 
 /// Light Screen's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct LightScreen {}
 
 impl ConditionState for LightScreen {
@@ -181,6 +184,7 @@ impl ConditionState for LightScreen {
 
 /// Reflect's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Reflect {}
 
 impl ConditionState for Reflect {
@@ -196,6 +200,7 @@ impl ConditionState for Reflect {
 
 /// Safeguard's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Safeguard {}
 
 impl ConditionState for Safeguard {
@@ -211,6 +216,7 @@ impl ConditionState for Safeguard {
 
 /// Stealth Rock's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct StealthRock {}
 
 impl ConditionState for StealthRock {
@@ -226,6 +232,7 @@ impl ConditionState for StealthRock {
 
 /// Spikes' state: how many layers there are, 1 to 3.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Spikes {
     /// How many layers there are: each hurts Pokémon coming in more.
     pub layers: u8,
@@ -244,6 +251,7 @@ impl ConditionState for Spikes {
 
 /// Sticky Web's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct StickyWeb {}
 
 impl ConditionState for StickyWeb {
@@ -259,6 +267,7 @@ impl ConditionState for StickyWeb {
 
 /// Toxic Spikes' state: how many layers there are, 1 or 2.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ToxicSpikes {
     /// How many layers there are: 1 poisons, 2 badly poison.
     pub layers: u8,
@@ -277,6 +286,7 @@ impl ConditionState for ToxicSpikes {
 
 /// Quick Guard's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct QuickGuard {}
 
 impl ConditionState for QuickGuard {
@@ -292,6 +302,7 @@ impl ConditionState for QuickGuard {
 
 /// Wide Guard's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct WideGuard {}
 
 impl ConditionState for WideGuard {

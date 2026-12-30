@@ -76,19 +76,22 @@ fn answer(checked: &Result<(), StepError>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ps_engine::{BattleState, Rolls, SideChoice, StoppedStep};
+    use ps_engine::{BattleState, Rolls, SideChoice};
 
     use super::*;
     use crate::check::set_up;
     use crate::recording::tests::example;
 
+    /// A step stopped by `error`. `StoppedStep` is `#[non_exhaustive]`, so it's made from
+    /// a real refusal, with its error replaced.
     fn stopped(error: StepError) -> StepResult {
-        Err(StoppedStep {
-            error,
-            log: Vec::new(),
-            rolls: Vec::new(),
-            trace: Vec::new(),
-        })
+        let refused = Choices {
+            p1: Some(SideChoice::Team(vec![0])),
+            p2: Some(SideChoice::Team(vec![9])),
+        };
+        let mut stopped = ps_engine::step(&preview(), &refused, Rolls::likeliest()).unwrap_err();
+        stopped.error = error;
+        Err(stopped)
     }
 
     fn preview() -> BattleState {

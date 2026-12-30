@@ -88,4 +88,5 @@ pub(crate) fn copied(battle: &mut Battle<'_>, holder: PokemonId) {
 
 /// Gastro Acid's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct GastroAcid {}

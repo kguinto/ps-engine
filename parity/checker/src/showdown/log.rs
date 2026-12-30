@@ -78,6 +78,10 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     Ok(text)
 }
 
+/// An argument as Showdown writes it in a line of `kind`.
+///
+/// A kind of argument the checker doesn't know yet is an error, [`unwritten`]: the tests
+/// fail if there is one.
 fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<String, String> {
     Ok(match arg {
         Arg::Pokemon(pokemon) => pokemon_name(pokemon, state),
@@ -106,8 +110,8 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         Arg::BareEffect(effect) => text::effect(*effect)?,
         Arg::KindedEffect(effect) => text::full_effect(*effect)?,
         Arg::Hp(hp) => match half {
-            Half::Secret => text::exact_hp(hp),
-            Half::Public => text::shared_hp(hp),
+            Half::Secret => text::exact_hp(hp.hp, hp.max_hp, hp.status),
+            Half::Public => text::shared_hp(hp.hp, hp.max_hp, hp.status),
         },
         Arg::Stat(stat) => stat_name(*stat).to_owned(),
         Arg::Tag(tag, value) => {
@@ -131,7 +135,14 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         // A move's condition is named as the move, without its kind.
         Arg::MoveCondition(id) => text::effect(Effect::Move(*id))?,
         Arg::Text(text) => text.to_string(),
+        // A kind added to the engine since.
+        _ => return Err(unwritten(arg)),
     })
+}
+
+/// The error for a kind of argument the checker doesn't know how to write.
+fn unwritten(arg: &Arg) -> String {
+    format!("how Showdown writes {arg:?}")
 }
 
 /// `p1a: Chompy` on the field, `p1: Chompy` off it.
@@ -268,6 +279,21 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::check::set_up;
+    use crate::recording::tests::example;
+
+    #[test]
+    fn every_arg_is_written() {
+        let (scenario, _) = example();
+        let state = set_up(&scenario).unwrap();
+        let unwritten: Vec<Arg> = ps_engine::variant_examples::args()
+            .into_iter()
+            .filter(|example| {
+                arg(example, LineKind::Move, &state, Half::Secret) == Err(unwritten(example))
+            })
+            .collect();
+        assert!(unwritten.is_empty(), "no way to write {unwritten:?}");
+    }
 
     #[test]
     fn every_tag_is_named() {

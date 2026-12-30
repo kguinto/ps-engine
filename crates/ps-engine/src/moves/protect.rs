@@ -168,4 +168,5 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 
 /// Protect's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Protect {}

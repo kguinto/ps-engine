@@ -162,10 +162,12 @@ pub(crate) fn start(
 
 /// `commanding`'s state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Commanding {}
 
 /// `commanded`'s state, which Showdown keeps on its `effectState`: the Tatsugiri inside.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Commanded {
     /// The Tatsugiri inside its holder's mouth.
     pub source: PokemonId,

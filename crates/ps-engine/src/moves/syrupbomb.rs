@@ -136,6 +136,7 @@ fn on_field(battle: &Battle<'_>, source: PokemonId) -> bool {
 /// Syrup Bomb's state: the move's user, which the Speed drops are caused by, and whose
 /// leaving the field ends it (Showdown's `source`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct SyrupBomb {
     /// The Pokémon that used the move.
     pub source: PokemonId,

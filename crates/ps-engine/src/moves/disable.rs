@@ -202,6 +202,7 @@ fn stops_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveId) -> bool 
 /// Disable's state: the move it stops its holder using, which Showdown keeps as
 /// `effectState.move`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Disable {
     /// The move.
     #[serde(rename = "move")]

@@ -213,10 +213,10 @@ fn toxic_poison_hurts_more_each_turn() {
         &[("t1:p1a:poisonfang:p2a:tox", RollValue::Happens(true))],
     );
     let snorlax = first.state.pokemon(P2A);
-    assert_eq!(
+    assert!(matches!(
         snorlax.status_condition(),
-        Some(&Status::Toxic(ps_engine::conditions::Toxic { stage: 1 }))
-    );
+        Some(Status::Toxic(toxic)) if toxic.stage == 1
+    ));
     let sixteenth = snorlax.stats().hp / 16;
     let after_first = hp(&first.state, P2A);
     let second = play(&first.state, &[]);
@@ -225,10 +225,10 @@ fn toxic_poison_hurts_more_each_turn() {
     assert_eq!(after_bite.len(), 2);
     let bite = after_first - hp(&second.state, P2A) - 2 * sixteenth;
     assert!(bite > 0);
-    assert_eq!(
+    assert!(matches!(
         second.state.pokemon(P2A).status_condition(),
-        Some(&Status::Toxic(ps_engine::conditions::Toxic { stage: 2 }))
-    );
+        Some(Status::Toxic(toxic)) if toxic.stage == 2
+    ));
 }
 
 #[test]
@@ -242,13 +242,10 @@ fn spore_puts_to_sleep_for_two_or_three_tries() {
     ]);
     let slept = play(&state, &[("t1:p2a:slp:turns", RollValue::Number(2))]);
     assert!(names(&slept).contains(&"t1:p2a:slp:turns".to_owned()));
-    assert_eq!(
+    assert!(matches!(
         slept.state.pokemon(P2A).status_condition(),
-        Some(&Status::Sleep(ps_engine::conditions::Sleep {
-            time: 2,
-            start_time: 2
-        }))
-    );
+        Some(Status::Sleep(sleep)) if sleep.time == 2 && sleep.start_time == 2
+    ));
     let status = lines(&slept, LineKind::Status);
     assert_eq!(status.len(), 1);
     // Champions names the move that put it to sleep.
@@ -338,13 +335,10 @@ fn rest_heals_and_sleeps_for_two_turns() {
     let first = play(&state, &[]);
     let snorlax = first.state.pokemon(P2A);
     assert_eq!(hp(&first.state, P2A), snorlax.stats().hp);
-    assert_eq!(
+    assert!(matches!(
         snorlax.status_condition(),
-        Some(&Status::Sleep(ps_engine::conditions::Sleep {
-            time: 3,
-            start_time: 3
-        }))
-    );
+        Some(Status::Sleep(sleep)) if sleep.time == 3 && sleep.start_time == 3
+    ));
     // Sleep's own roll is still made.
     assert!(names(&first).contains(&"t1:p2a:slp:turns".to_owned()));
     let second = play(&first.state, &[]);
@@ -441,9 +435,11 @@ fn confusion_hurts_its_holder_then_wears_off() {
     assert!(names(&first).contains(&"t1:p2a:confusion:turns".to_owned()));
     let confused = first.state.pokemon(P2A).volatiles();
     assert_eq!(
-        confused.get::<ps_engine::conditions::Confusion>(),
+        confused
+            .get::<ps_engine::conditions::Confusion>()
+            .map(|confusion| confusion.time),
         // It counted one down as Slowbro moved.
-        Some(&ps_engine::conditions::Confusion { time: 2 })
+        Some(2)
     );
 
     // Slowbro, which resists the punches, hurts itself.

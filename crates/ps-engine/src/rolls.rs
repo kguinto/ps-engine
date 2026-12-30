@@ -76,6 +76,7 @@ impl<'a> Rolls<'a> {
 /// The result of a roll.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum RollValue {
     /// Whether something happens.
     Happens(bool),
@@ -95,6 +96,7 @@ pub enum RollValue {
 /// One of several things a roll can pick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Pick {
     /// None of them.
     Nothing,
@@ -121,6 +123,7 @@ pub enum Pick {
 
 /// A roll that was made.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct RollRecord {
     /// Its name.
     pub id: RollId,
@@ -143,6 +146,7 @@ pub struct RollRecord {
 
 /// A possible result of a roll.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct RollOption {
     /// The result.
     pub value: RollValue,

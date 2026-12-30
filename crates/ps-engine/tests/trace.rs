@@ -9,7 +9,7 @@ use ps_engine::{
     AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, ConditionChange, Effect,
     Gender, Handler, Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonSet,
     Position, RegulationId, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable,
-    StepError, StepOptions, StepOutput, StoppedStep, TraceEvent, Visibility, step, step_with,
+    StepError, StepOptions, StepOutput, TraceEvent, Visibility, step, step_with,
 };
 
 fn set(species: &str, ability: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -288,13 +288,9 @@ fn turning_the_trace_off_leaves_it_empty_and_changes_nothing_else() {
     .unwrap();
     assert!(!on.trace.is_empty());
     assert!(off.trace.is_empty());
-    assert_eq!(
-        StepOutput {
-            trace: Vec::new(),
-            ..on
-        },
-        off
-    );
+    let mut on = on;
+    on.trace = Vec::new();
+    assert_eq!(on, off);
     assert!(StepOptions::default().trace, "it's on by default");
 }
 
@@ -318,13 +314,9 @@ fn turning_the_trace_off_on_a_turn_with_a_rolled_tie_changes_no_roll() {
             .any(|roll| roll.id.to_string() == "t1:start:move-order")
     );
     assert!(off.trace.is_empty());
-    assert_eq!(
-        StepOutput {
-            trace: Vec::new(),
-            ..on
-        },
-        off
-    );
+    let mut on = on;
+    on.trace = Vec::new();
+    assert_eq!(on, off);
 }
 
 #[test]
@@ -709,11 +701,7 @@ fn a_step_that_stops_gives_back_its_trace_as_far_as_it_got() {
     )
     .unwrap_err();
     assert!(off.trace.is_empty());
-    assert_eq!(
-        StoppedStep {
-            trace: Vec::new(),
-            ..stopped
-        },
-        off
-    );
+    let mut stopped = stopped;
+    stopped.trace = Vec::new();
+    assert_eq!(stopped, off);
 }

@@ -287,6 +287,7 @@ fn out_of_pp(battle: &mut Battle<'_>, bearer: Bearer) -> Result<(), StepError> {
 /// Encore's state: the move it keeps its holder to, which Showdown keeps as
 /// `effectState.move`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Encore {
     /// The move.
     #[serde(rename = "move")]

@@ -113,6 +113,7 @@ pub(crate) fn waiting(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
 /// Focus Punch's state: whether its holder was hit, which Showdown keeps as
 /// `effectState.lostFocus`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct FocusPunch {
     /// Whether an attack hit its holder.
     #[serde(rename = "lostFocus")]

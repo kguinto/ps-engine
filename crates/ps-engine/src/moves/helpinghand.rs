@@ -90,6 +90,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 /// Helping Hand's state: how many times it was started again this turn, from which
 /// Showdown's `multiplier` follows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct HelpingHand {
     /// How many times it was used on its holder again after the first.
     #[serde(default, skip_serializing_if = "is_zero")]

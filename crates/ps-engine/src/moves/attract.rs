@@ -218,6 +218,7 @@ fn roll(battle: &mut Battle<'_>, position: Position) -> RollId {
 
 /// Infatuation's state: who started it, Showdown's `effectState.source`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Attract {
     /// The Pokémon its holder is infatuated with.
     pub source: PokemonId,

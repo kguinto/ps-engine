@@ -104,6 +104,7 @@ pub(crate) fn ran_out(
 
 /// Yawn's state, which Showdown keeps on its `effectState`: who made its holder drowsy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Yawn {
     /// The Pokémon that used Yawn.
     pub source: PokemonId,

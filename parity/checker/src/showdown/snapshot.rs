@@ -117,11 +117,30 @@ fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> Po
             .iter()
             .map(|slot| (slot.id.to_string(), slot.pp, slot.max_pp))
             .collect(),
-        illusion: match pokemon.current_ability_state() {
-            CurrentAbilityState::Illusion { looks_like } => Some(looks_like.index),
-            _ => None,
-        },
+        illusion: disguise(pokemon.current_ability_state()).unwrap_or_default(),
     }
+}
+
+/// The place of the one Illusion's disguise looks like, if the ability's state is one, or
+/// the state itself as an error if it's of a kind the checker doesn't know yet: the tests
+/// fail if there is one. Every kind is named, so that a new one has to be looked at here.
+const fn disguise(state: CurrentAbilityState) -> Result<Option<u8>, CurrentAbilityState> {
+    Ok(match state {
+        CurrentAbilityState::Illusion { looks_like } => Some(looks_like.index),
+        CurrentAbilityState::None
+        | CurrentAbilityState::TraceSeeking
+        | CurrentAbilityState::Unnerved
+        | CurrentAbilityState::SlowStart { .. }
+        | CurrentAbilityState::CudChew { .. }
+        | CurrentAbilityState::RipenHalvingHit
+        | CurrentAbilityState::SupremeOverlord { .. }
+        | CurrentAbilityState::Disguise { .. }
+        | CurrentAbilityState::Opportunist { .. }
+        | CurrentAbilityState::BerserkWaiting
+        | CurrentAbilityState::TypeChanged => None,
+        // A kind added to the engine since.
+        _ => return Err(state),
+    })
 }
 
 /// How the engine saves something that's saved as text, such as `Dragon` or `atk`, which
@@ -131,4 +150,19 @@ fn written<T: serde::Serialize>(value: &T) -> String {
         .ok()
         .and_then(|value| value.as_str().map(str::to_owned))
         .expect("it's saved as text")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_ability_state_is_looked_at() {
+        let unknown: Vec<CurrentAbilityState> =
+            ps_engine::variant_examples::current_ability_states()
+                .into_iter()
+                .filter(|state| disguise(*state).is_err())
+                .collect();
+        assert!(unknown.is_empty(), "no disguise or none for {unknown:?}");
+    }
 }

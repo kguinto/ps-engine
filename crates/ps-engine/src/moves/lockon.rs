@@ -109,6 +109,7 @@ fn locked_on(battle: &Battle<'_>, holder: Bearer, user: PokemonId, target: Pokem
 /// Lock-On's state: the Pokémon its holder locked on to, which Showdown keeps as the
 /// condition's `effectState.source`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct LockOn {
     /// The move's target.
     pub source: PokemonId,
