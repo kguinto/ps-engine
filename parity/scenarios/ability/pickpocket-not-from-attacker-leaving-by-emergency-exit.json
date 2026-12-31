@@ -1,12 +1,12 @@
 {
-  "about": "Golisopod, left just above half by Super Fang, hits both foes with Breaking Swipe: Garchomp's Rocky Helmet takes it to half, Emergency Exit marks it to switch out, and so Weavile's Pickpocket doesn't take its Leftovers",
+  "about": "Ampharos, with Emergency Exit copied from Golisopod by Doodle and left just above half by Super Fang, hits both foes with Breaking Swipe: Garchomp's Rocky Helmet takes it to half, Emergency Exit marks it to switch out, and so Weavile's Pickpocket doesn't take its Leftovers",
   "subjects": [
     "ability:emergencyexit",
     "ability:pickpocket"
   ],
   "expect": [
-    "|-damage|p1a: Golisopod|60/151|[from] item: Rocky Helmet|[of] p2a: Garchomp",
-    "|-activate|p1a: Golisopod|ability: Emergency Exit",
+    "|-damage|p1a: Ampharos|66/165|[from] item: Rocky Helmet|[of] p2a: Garchomp",
+    "|-activate|p1a: Ampharos|ability: Emergency Exit",
     "|switch|p1a: Snorlax"
   ],
   "regulation": "M-D",
@@ -18,33 +18,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "golisopod",
+          "species": "ampharos",
           "gender": "M",
           "shiny": false,
-          "ability": "emergencyexit",
+          "ability": "static",
           "item": "leftovers",
-          "nature": "serious",
-          "stat_points": {
-            "hp": 1,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "nastyplot",
-            "breakingswipe"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "machamp",
-          "gender": "M",
-          "shiny": false,
-          "ability": "honeygather",
-          "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -54,7 +33,30 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "breakingswipe",
+            "cottonguard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grafaiai",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unburden",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "doodle",
+            "superfang",
+            "swordsdance"
           ]
         },
         {
@@ -62,9 +64,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "immunity",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -74,7 +76,67 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -87,9 +149,9 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "sandveil",
           "item": "rockyhelmet",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -99,18 +161,17 @@
             "spe": 32
           },
           "moves": [
-            "superfang",
-            "irondefense"
+            "swordsdance"
           ]
         },
         {
           "nickname": null,
-          "species": "weavile",
+          "species": "golisopod",
           "gender": "M",
           "shiny": false,
-          "ability": "pickpocket",
+          "ability": "emergencyexit",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -120,7 +181,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "weavile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "pickpocket",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -128,16 +269,20 @@
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1, move 1",
-      "p2": "move 1 1, move 1"
+      "p1": "move 2, move 1 2",
+      "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 1",
-      "p2": "move 2, move 1"
+      "p1": "move 2, move 2 -1",
+      "p2": "move 1, switch 3"
+    },
+    {
+      "p1": "move 1, move 3",
+      "p2": "move 1, move 1"
     },
     {
       "p1": "switch 3, pass"
