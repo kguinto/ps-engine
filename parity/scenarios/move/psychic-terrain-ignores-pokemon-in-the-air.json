@@ -1,6 +1,8 @@
 {
   "about": "Psychic Terrain does not protect a Pokémon that is up in the air from Fly, so a priority move from a Pokémon with No Guard hits it",
-  "subjects": ["move:psychicterrain"],
+  "subjects": [
+    "move:psychicterrain"
+  ],
   "expect": [
     "|-prepare|p1b: Dragapult|Fly",
     "|-damage|p1b: Dragapult"
@@ -17,9 +19,9 @@
           "species": "alakazam",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "magicguard",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -38,9 +40,9 @@
           "species": "dragapult",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "clearbody",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,6 +53,86 @@
           },
           "moves": [
             "fly"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "excadrill",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandforce",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "whimsicott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonguard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueyehisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dedenne",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cheekpouch",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
           ]
         }
       ]
@@ -65,7 +147,7 @@
           "shiny": false,
           "ability": "noguard",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -84,9 +166,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -96,7 +178,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "qwilfish",
+          "gender": "M",
+          "shiny": false,
+          "ability": "poisonpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kommoo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "bulletproof",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "basculegion",
+          "gender": "M",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "azumarill",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hugepower",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
           ]
         }
       ]
@@ -104,8 +266,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1 2",

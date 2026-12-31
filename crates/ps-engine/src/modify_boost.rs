@@ -44,10 +44,7 @@ pub(crate) fn modified(
     mut boosts: Boosts,
     active: Active,
 ) -> Boosts {
-    for (_, holder) in battle.state.active() {
-        if battle.fainted(holder) {
-            continue;
-        }
+    for holder in battle.event_holders(pokemon, None).anyone() {
         let found = event_runner::on_pokemon(battle, holder, Handler::AnyModifyBoost, |hooks| {
             hooks.any_modify_boost.map(|hook| (0, hook))
         });

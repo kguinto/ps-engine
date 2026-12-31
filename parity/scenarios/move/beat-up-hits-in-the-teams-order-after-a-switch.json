@@ -1,6 +1,8 @@
 {
   "about": "Beat Up's hits take their power from the team in its order after a switch: Garchomp, switched in for Snorlax, hits second and Snorlax last",
-  "subjects": ["move:beatup"],
+  "subjects": [
+    "move:beatup"
+  ],
   "expect": [
     "|switch|p1b: Garchomp",
     "|-hitcount|p2a: Steelix|4"
@@ -17,9 +19,9 @@
           "species": "weavile",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "pickpocket",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -38,9 +40,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -50,7 +52,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
         },
         {
@@ -58,9 +60,9 @@
           "species": "gyarados",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "moxie",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -70,7 +72,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "dragondance"
           ]
         },
         {
@@ -78,9 +80,9 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "roughskin",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -90,7 +92,47 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mudsdale",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stamina",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "greninjabond",
+          "gender": "M",
+          "shiny": false,
+          "ability": "battlebond",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -103,9 +145,9 @@
           "species": "steelix",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "rockhead",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -115,7 +157,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "dragondance"
           ]
         },
         {
@@ -123,9 +165,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -135,7 +177,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "diggersby",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cheekpouch",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "lightmetal",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cinderace",
+          "gender": "M",
+          "shiny": false,
+          "ability": "libero",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gyarados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
           ]
         }
       ]
@@ -144,7 +266,7 @@
   "choices": [
     {
       "p1": "team 1234",
-      "p2": "team 12"
+      "p2": "team 1234"
     },
     {
       "p1": "move 2, switch 4",

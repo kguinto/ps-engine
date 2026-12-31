@@ -6,6 +6,10 @@
 //! there, an attack that makes contact with its holder and hits it burns the attacker,
 //! caused by the holder, as Showdown's `trySetStatus`: the condition's `onHit`, in the
 //! `Hit` event (`one_hit.rs`). An attack that a substitute takes doesn't hit it.
+//! Showdown names no cause, so it takes the condition, which isn't a move
+//! ([`burns_as_condition`]). So an effect that stops the burn, as Safeguard on the
+//! attacker's side does, stops it silently: such an effect says so only when the cause
+//! is a move with no side effects.
 //!
 //! Once its user has used it, the move's own `onAfterMove` takes the condition away
 //! (`after_move.rs`), silently. Otherwise it ends at the end of the turn, also silently,
@@ -70,6 +74,12 @@ pub(crate) const MOVE_EVENTS: Hooks = Hooks {
     }),
     ..Hooks::NONE
 };
+
+/// Whether `effect` is Beak Blast's condition burning, which Showdown takes as the
+/// condition, not the move, as it names no cause: Showdown's `this.effect`.
+pub(crate) fn burns_as_condition(effect: Effect) -> bool {
+    effect == Effect::Move(id())
+}
 
 /// Starts the condition on the user before any move is used, as Showdown's
 /// `priorityChargeCallback`, and says so.

@@ -1,6 +1,10 @@
 {
   "about": "Sticky Web’s drop counts as a foe’s, so it sets off Defiant and Competitive",
-  "subjects": ["move:stickyweb", "ability:defiant", "ability:competitive"],
+  "subjects": [
+    "move:stickyweb",
+    "ability:defiant",
+    "ability:competitive"
+  ],
   "expect": [
     "|-activate|p2a: Kingambit|move: Sticky Web\n|-unboost|p2a: Kingambit|spe|1",
     "|-boost|p2a: Kingambit|atk|2",
@@ -18,9 +22,9 @@
           "species": "ariados",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "sniper",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -31,7 +35,7 @@
           },
           "moves": [
             "stickyweb",
-            "nastyplot"
+            "swordsdance"
           ]
         },
         {
@@ -39,9 +43,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,7 +55,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clawitzer",
+          "gender": "M",
+          "shiny": false,
+          "ability": "megalauncher",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "swalot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "liquidooze",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "indeedeef",
+          "gender": "F",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vileplume",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -64,9 +148,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -76,27 +160,27 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "dondozo",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "unaware",
           "item": null,
-          "nature": "serious",
+          "nature": "sassy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 0
+            "spe": 1
           },
           "moves": [
-            "nastyplot"
+            "rest"
           ]
         },
         {
@@ -106,7 +190,7 @@
           "shiny": false,
           "ability": "defiant",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -116,7 +200,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
           ]
         },
         {
@@ -126,7 +210,47 @@
           "shiny": false,
           "ability": "competitive",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "coil"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "chesnaught",
+          "gender": "M",
+          "shiny": false,
+          "ability": "bulletproof",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "persian",
+          "gender": "M",
+          "shiny": false,
+          "ability": "technician",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -144,7 +268,7 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
+      "p1": "team 1234",
       "p2": "team 1234"
     },
     {

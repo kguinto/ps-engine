@@ -22,9 +22,10 @@
 //! It goes through the steps of a hit (`hit_steps.rs`), so it rolls for accuracy, a
 //! critical hit and damage then, with its user's stats and stat stages as they are now:
 //! a user that has left the field has lost its stages. Nothing that changes a move as
-//! it's used acts on it, as Mold Breaker. Then, if its user is still on the field, its
-//! Life Orb hurts it, whether or not the attack hit (`effects.rs`). Pokémon it knocks out
-//! faint after the hit, and the battle can end there.
+//! it's used acts on it, as Mold Breaker, or King's Rock and Stench, which add a chance
+//! to flinch (`side_effects.rs`). Then, if its user is still on the field, its Life Orb
+//! hurts it, whether or not the attack hit (`effects.rs`). Pokémon it knocks out faint
+//! after the hit, and the battle can end there.
 //!
 //! Its rolls are named after the position its user was in when it used it, as Showdown's
 //! `sourceSlot`, counted as another use of the move that turn:
@@ -235,30 +236,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
     // on the field, has Infiltrator (`effects/abilities/infiltrator.rs`).
     let infiltrates = has("infiltrator");
 
-    let data = battle.patch.moves[id().as_str()];
-    let usable = Usable {
-        id: id(),
-        data,
-        hooks: None,
-        attack: None,
-        kind: Some(data.r#type),
-        category: data.category,
-        target: data.target,
-        type_changer: None,
-        ignored_immunity: IgnoredImmunity::None,
-        ignores_evasion: data.ignore_evasion == Some(true),
-        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
-        multihit: data.multihit,
-        multiaccuracy: data.multiaccuracy == Some(true),
-        parental_bond: false,
-        added_secondaries: Vec::new(),
-        allies: Vec::new(),
-        source: None,
-        bounced: None,
-        boosts: Vec::new(),
-        tracks_target: data.tracks_target == Some(true),
-        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
-    };
+    let usable = landing_hit(battle);
     battle.start_landing_move(source, id(), infiltrates);
     let name = Effect::Move(id()).name();
     let occurrence = battle.count_use(state.source_slot, name);
@@ -310,4 +288,35 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         battle.check_win(None);
     }
     Ok(())
+}
+
+/// The attack that lands, built from the move's data alone, as Showdown builds it from
+/// what it saved when the move was used, with no `ModifyMove`.
+fn landing_hit(battle: &Battle<'_>) -> Usable {
+    let data = battle.patch.moves[id().as_str()];
+    Usable {
+        id: id(),
+        data,
+        hooks: None,
+        attack: None,
+        kind: Some(data.r#type),
+        category: data.category,
+        target: data.target,
+        type_changer: None,
+        ignored_immunity: IgnoredImmunity::None,
+        ignores_evasion: data.ignore_evasion == Some(true),
+        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
+        multihit: data.multihit,
+        multiaccuracy: data.multiaccuracy == Some(true),
+        parental_bond: false,
+        added_secondaries: Vec::new(),
+        allies: Vec::new(),
+        source: None,
+        bounced: None,
+        prankster_boosted: None,
+        boosts: Vec::new(),
+        tracks_target: data.tracks_target == Some(true),
+        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
+        landing: true,
+    }
 }

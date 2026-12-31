@@ -187,10 +187,10 @@ pub(crate) fn modified(
 }
 
 /// Whether an effect makes a move sure to hit, as Showdown's `Accuracy` event: the
-/// target's `onAccuracy`, as Minimize's condition's, every active Pokémon's
-/// `onAnyAccuracy`, as No Guard's, then the user's `onSourceAccuracy`, as Lock-On's
-/// condition's. `name` names the accuracy roll; the event's ties are rolled
-/// as `accuracy-check-order` after the same hit.
+/// target's `onAccuracy`, as Minimize's condition's, the `onAnyAccuracy` of everyone on
+/// the field with HP left, as No Guard's (`event_holders.rs`), then the user's
+/// `onSourceAccuracy`, as Lock-On's condition's. `name` names the accuracy roll; the
+/// event's ties are rolled as `accuracy-check-order` after the same hit.
 ///
 /// # Errors
 ///
@@ -202,18 +202,20 @@ pub(crate) fn sure_to_hit(
     target: PokemonId,
     name: RollId,
 ) -> Result<bool, StepError> {
-    let mut found = event_runner::on_pokemon(battle, target, Handler::Accuracy, |hooks| {
-        hooks.accuracy.map(|hook| (hook.priority, hook.run))
-    });
-    for (_, holder) in battle.state.active() {
-        if !battle.fainted(holder) {
-            found.extend(event_runner::on_pokemon(
-                battle,
-                holder,
-                Handler::AnyAccuracy,
-                |hooks| hooks.any_accuracy.map(|hook| (hook.priority, hook.run)),
-            ));
-        }
+    let holders = battle.event_holders(target, Some(user));
+    let mut found = Vec::new();
+    if holders.own {
+        found = event_runner::on_pokemon(battle, target, Handler::Accuracy, |hooks| {
+            hooks.accuracy.map(|hook| (hook.priority, hook.run))
+        });
+    }
+    for holder in holders.anyone() {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            holder,
+            Handler::AnyAccuracy,
+            |hooks| hooks.any_accuracy.map(|hook| (hook.priority, hook.run)),
+        ));
     }
     found.extend(event_runner::on_pokemon(
         battle,

@@ -9,7 +9,10 @@
 //!
 //! Showdown asks the move's own `onAfterMoveSecondary` first, alone, but no move in
 //! Champions has one. Then, with `runEvent`, the effects of every target the last hit
-//! reached, all in one list, through the event runner (`event_runner.rs`): each answers
+//! reached, all in one list, through the event runner (`event_runner.rs`), but only
+//! of each target that is still on the field or whose attacker is (`event_holders.rs`),
+//! as faints are told before this: Misty Explosion that knocks out its user and a
+//! target leaves that target's Color Change out, so it can't tie. Each answers
 //! [`Hooks::after_move_secondary`] from its own file, with Showdown's priority. No effect
 //! in Champions has an `onSourceAfterMoveSecondary`, `onAllyAfterMoveSecondary`,
 //! `onFoeAfterMoveSecondary` or `onAnyAfterMoveSecondary`, so only the targets' own are
@@ -77,12 +80,16 @@ pub(crate) fn run(
     };
     let mut found = Vec::new();
     for &target in targets {
-        found.extend(event_runner::on_pokemon(
-            battle,
-            target,
-            Handler::AfterMoveSecondary,
-            hook,
-        ));
+        // Once both the target and the user have fainted, as after Misty Explosion, the
+        // target's effects aren't asked.
+        if battle.event_holders(target, Some(attack.user)).own {
+            found.extend(event_runner::on_pokemon(
+                battle,
+                target,
+                Handler::AfterMoveSecondary,
+                hook,
+            ));
+        }
     }
     let name = RollId {
         turn: battle.state.turn(),

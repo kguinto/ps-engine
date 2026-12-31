@@ -1,0 +1,328 @@
+{
+  "about": "Toxic Orb, ignored while Magic Room is up, badly poisons its holder in the turn the room ends, as Showdown finds the end of the turn's items before the room ends and asks whether they act only as each runs. From random battle 1003620",
+  "subjects": [
+    "move:magicroom",
+    "item:toxicorb"
+  ],
+  "expect": [
+    "|-fieldend|move: Magic Room|[of] p1a: Alcremie",
+    "|-status|p2a: Cofagrigus|tox|[from] item: Toxic Orb"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f5064",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "alcremierubyswirl",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sweetveil",
+          "item": "hardstone",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "triattack",
+            "mysticalfire",
+            "dazzlinggleam",
+            "magicroom"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "scrafty",
+          "gender": "M",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": "rindoberry",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "rest",
+            "encore",
+            "endure",
+            "crunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragapult",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": "lifeorb",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "willowisp",
+            "facade",
+            "gigaimpact",
+            "bodyslam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kingambit",
+          "gender": "F",
+          "shiny": false,
+          "ability": "defiant",
+          "item": "scopelens",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "slash",
+            "poisonjab",
+            "thief",
+            "facade"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magicguard",
+          "item": "mirrorherb",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "trick",
+            "rest",
+            "followme",
+            "brickbreak"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kecleon",
+          "gender": "F",
+          "shiny": false,
+          "ability": "protean",
+          "item": "chopleberry",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "thunderwave",
+            "scaleshot",
+            "ancientpower",
+            "shadowball"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "dragalge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": "blackglasses",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "whirlpool",
+            "outrage",
+            "dragontail",
+            "raindance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mabosstiff",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stakeout",
+          "item": "focusband",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "thief",
+            "hyperbeam",
+            "curse",
+            "faketears"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cofagrigus",
+          "gender": "F",
+          "shiny": false,
+          "ability": "mummy",
+          "item": "toxicorb",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "trickroom",
+            "endure",
+            "nastyplot",
+            "facade"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "emolga",
+          "gender": "M",
+          "shiny": false,
+          "ability": "static",
+          "item": "choicescarf",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "speedswap",
+            "rest",
+            "encore",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillongarden",
+          "gender": "M",
+          "shiny": true,
+          "ability": "friendguard",
+          "item": "metalcoat",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "aircutter",
+            "skittersmack",
+            "sleeptalk",
+            "bugbite"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabillyblue",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hustle",
+          "item": "mirrorherb",
+          "nature": "docile",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "endeavor",
+            "hyperbeam",
+            "copycat",
+            "lunge"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1532",
+      "p2": "team 3412"
+    },
+    {
+      "p1": "move 4, move 3",
+      "p2": "move 3, move 2"
+    },
+    {
+      "p1": "switch 3, move 3",
+      "p2": "move 3, move 2"
+    },
+    {
+      "p1": "switch 3, move 3",
+      "p2": "move 3, move 2"
+    },
+    {
+      "p1": "switch 3, move 3",
+      "p2": "move 3, move 2"
+    },
+    {
+      "p1": "switch 3, move 3",
+      "p2": "move 3, move 2"
+    }
+  ]
+}

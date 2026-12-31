@@ -1,5 +1,5 @@
 {
-  "about": "Two Pawmot with the same Speed: the first to move passes on Revival Blessing, with no one on its bench, and the other uses its own, so one request asks both sides whom to revive, and both pass. Both are asked again after Snorlax's move, and both revive, and the Speed tie between the two revivals goes to the side that passed first",
+  "about": "Two Revival Blessing users with the same Speed: the first to move passes on Revival Blessing, with no one on its bench, and the other uses its own, so one request asks both sides whom to revive, and both pass. Both are asked again after Snorlax's move, and both revive, and the Speed tie between the two revivals goes to the side that passed first",
   "subjects": [
     "move:revivalblessing"
   ],
@@ -8,7 +8,7 @@
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000004",
+  "seed": "sodium,00000000000000000000000000000029",
   "players": [
     {
       "name": "Red",
@@ -20,7 +20,7 @@
           "shiny": false,
           "ability": "voltabsorb",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -63,7 +63,7 @@
           "shiny": false,
           "ability": "static",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -74,6 +74,66 @@
           },
           "moves": [
             "discharge",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "zangoose",
+          "gender": "M",
+          "shiny": false,
+          "ability": "immunity",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "finalgambit"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "marvelscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
             "protect"
           ]
         }
@@ -89,7 +149,7 @@
           "shiny": false,
           "ability": "voltabsorb",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -111,7 +171,7 @@
           "shiny": false,
           "ability": "corrosion",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -132,7 +192,7 @@
           "shiny": false,
           "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -145,14 +205,82 @@
             "amnesia",
             "protect"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "toxapex",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kangaskhan",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tyranitar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 123"
+      "p1": "team 1432",
+      "p2": "team 1432"
+    },
+    {
+      "p1": "move 3 -2, move 1 2",
+      "p2": "move 3 -2, move 1"
+    },
+    {
+      "p1": "pass, switch 4",
+      "p2": "pass, switch 4"
     },
     {
       "p1": "move 3 -2, move 1 1",

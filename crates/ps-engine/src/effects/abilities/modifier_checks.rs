@@ -37,7 +37,7 @@ pub(super) fn flagged(hit: &Hit<'_>, flag: MoveFlag) -> bool {
 /// ally on the field has either, at priority 5. Showdown's `allies` leaves out the
 /// holder and those with no HP left.
 pub(super) fn plus_or_minus(battle: &Battle<'_>, holder: PokemonId) -> Option<Modifier> {
-    let partner = battle.allies_and_self(holder).into_iter().any(|ally| {
+    let partner = battle.with_hp_left(holder.side).into_iter().any(|ally| {
         ally != holder && (battle.has_ability(ally, "plus") || battle.has_ability(ally, "minus"))
     });
     partner.then_some(Modifier::ONE_AND_A_HALF)

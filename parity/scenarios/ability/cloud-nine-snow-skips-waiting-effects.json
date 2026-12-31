@@ -1,0 +1,312 @@
+{
+  "about": "Snow under Cloud Nine says it's still there and does nothing more: Showdown's sandstorm and snow skip the Weather event and the check for waiting effects after it, so the Altaria and Alakazam tied on Speed aren't sorted until the turn's end. From random battle 1013696",
+  "subjects": [
+    "ability:cloudnine",
+    "condition:snowscape"
+  ],
+  "expect": [
+    "|-ability|p1a: Altaria|Cloud Nine",
+    "|-weather|Snowscape|[upkeep]"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f77c0",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "taurospaldeablaze",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": "muscleband",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "thrash",
+            "bodypress",
+            "round",
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "persian",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": "icyrock",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "flail",
+            "protect",
+            "lastresort",
+            "snore"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "alakazam",
+          "gender": "F",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": "alakazite",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "attract",
+            "triattack",
+            "focusblast",
+            "thief"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "altaria",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cloudnine",
+          "item": "chestoberry",
+          "nature": "adamant",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "doubleedge",
+            "featherdance",
+            "snowscape",
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "simipour",
+          "gender": "M",
+          "shiny": true,
+          "ability": "gluttony",
+          "item": "terrainextender",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "irontail",
+            "dig",
+            "superpower",
+            "uproar"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sceptile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": "sceptilite",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "outrage",
+            "rest",
+            "solarblade",
+            "endure"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "metagross",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": "redcard",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "stompingtantrum",
+            "mudslap",
+            "bulldoze",
+            "sleeptalk"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mimikyu",
+          "gender": "F",
+          "shiny": true,
+          "ability": "disguise",
+          "item": "lumberry",
+          "nature": "timid",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "trickroom",
+            "burningjealousy",
+            "screech",
+            "slash"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "rhyperior",
+          "gender": "M",
+          "shiny": false,
+          "ability": "solidrock",
+          "item": "chilanberry",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "firefang",
+            "fireblast",
+            "bulldoze",
+            "megakick"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "F",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": "normalgem",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "psychicfangs",
+            "flamecharge",
+            "facade",
+            "flareblitz"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonsandstorm",
+          "gender": "F",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": "bindingband",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "snore",
+            "hurricane",
+            "pollenpuff",
+            "energyball"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetalesalola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "snowwarning",
+          "item": "muscleband",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "playrough",
+            "drainingkiss",
+            "snore",
+            "raindance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 4321",
+      "p2": "team 2436"
+    },
+    {
+      "p1": "move 4, move 4 -1 mega",
+      "p2": "move 3 2, switch 4"
+    }
+  ]
+}

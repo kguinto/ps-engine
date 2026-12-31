@@ -1,10 +1,10 @@
 {
-  "about": "A side with no one on its bench passes on Revival Blessing. The foe's Staraptor uses Final Gambit on its slow Slowbro, which survives, and faints in its own slot, then the foe's slower Pawmot revives Staraptor where it fainted while the side passes again, so Staraptor waits in its slot, not active, until the end of the turn. Slowbro's move, chosen before, comes next. Heal Pulse aimed at the waiting Staraptor can't heal a Pokémon that isn't active, so it says the heal failed",
+  "about": "A side with no one on its bench passes on Revival Blessing. The foe's Staraptor uses Final Gambit on its slow Slowbro, which survives, and faints in its own slot, then the foe's slower Revival Blessing user revives Staraptor where it fainted while the side passes again, so Staraptor waits in its slot, not active, until the end of the turn. Slowbro's move, chosen before, comes next. Heal Pulse aimed at the waiting Staraptor can't heal a Pokémon that isn't active, so it says the heal failed",
   "subjects": [
     "move:revivalblessing"
   ],
   "expect": [
-    "|move|p1b: Slowbro|Heal Pulse|p2: Staraptor\n|-fail|p2: Staraptor|heal\n|\n|\n|upkeep\n|split|p2\n|switch|p2b: Staraptor|Staraptor, L50, M|80/160\n|switch|p2b: Staraptor|Staraptor, L50, M|50/100y\n|turn|3"
+    "|move|p1b: Slowbro|Heal Pulse|p2: Staraptor\n|-fail|p2: Staraptor|heal\n|\n|\n|upkeep\n|split|p2\n|switch|p2b: Staraptor|Staraptor, L50, M|80/160\n|switch|p2b: Staraptor|Staraptor, L50, M|50/100y\n|turn|4"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -42,7 +42,7 @@
           "shiny": false,
           "ability": "corrosion",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -63,7 +63,7 @@
           "shiny": false,
           "ability": "oblivious",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -74,6 +74,66 @@
           },
           "moves": [
             "healpulse",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "zangoose",
+          "gender": "M",
+          "shiny": false,
+          "ability": "immunity",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "finalgambit"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "marvelscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
             "protect"
           ]
         }
@@ -89,7 +149,7 @@
           "shiny": false,
           "ability": "voltabsorb",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -132,7 +192,7 @@
           "shiny": false,
           "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -145,14 +205,82 @@
             "amnesia",
             "protect"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "toxapex",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kangaskhan",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tyranitar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 123"
+      "p1": "team 1432",
+      "p2": "team 1432"
+    },
+    {
+      "p1": "move 3 -2, move 1 2",
+      "p2": "move 3 -2, move 1"
+    },
+    {
+      "p1": "pass, switch 4",
+      "p2": "pass, switch 4"
     },
     {
       "p1": "move 3 -2, move 1 1",

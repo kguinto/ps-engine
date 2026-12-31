@@ -10,12 +10,14 @@
 //! terrain's change is (`terrain_change.rs`). Ties are settled by the roll
 //! `…:weather-order`, named after the move being used, if there is one, as
 //! `t5:p2a:snowscape:weather-order`, and otherwise after the moment, as the terrain's are
-//! (`terrain_change.rs`). Once anyone reacts, everyone on the field that hasn't fainted
-//! is sorted, as Showdown sorts them all: the roll then lists every order of each tied
-//! group, with Showdown's odds, and takes as many numbers from a list as Showdown's
-//! shuffle does, though where a Pokémon that doesn't react goes changes nothing, so the
-//! roll says it matters only if two that react are tied together. When
-//! nobody reacts, no order can change anything, so the ties are only traced.
+//! (`terrain_change.rs`); a Pokémon coming in, even one Roar drags in, names it after
+//! the switch-in, `t5:switch-in:weather-order`. Once anyone reacts, everyone on the
+//! field that hasn't fainted is sorted, as Showdown sorts them all: the roll then lists
+//! every order of each tied group, with Showdown's odds, and takes as many numbers from
+//! a list as Showdown's shuffle does, though where a Pokémon that doesn't react goes
+//! changes nothing, so the roll says it matters only if two that react are tied
+//! together. When nobody reacts, no order can change anything, so the ties are only
+//! traced.
 //!
 //! Only abilities react in Champions, and each Pokémon has one, so its own handlers never
 //! tie.
@@ -53,6 +55,11 @@ impl Battle<'_> {
             self.trace_field_ties(name);
             return Ok(());
         }
+        // `reacting` is fixed here, before the sort, while each Pokémon's hooks are read
+        // again on its turn below. One that gained a hook partway through wouldn't count
+        // toward whether the order's roll matters. Nothing in Champions gains one before its
+        // turn: only Forecast reacts to the weather, and changing a forme gives no one a
+        // hook.
         for position in self.speed_sort_field(field, &reacting, name)? {
             let Some(id) = self.state.at(position) else {
                 continue;

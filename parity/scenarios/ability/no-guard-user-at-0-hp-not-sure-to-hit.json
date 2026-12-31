@@ -1,0 +1,307 @@
+{
+  "about": "Golurk's No Guard stops making a move sure to hit once its holder is at 0 HP, even before it faints: Showdown asks onAnyAccuracy only of Pokémon with HP left, so Self-Destruct, which takes Golurk to 0 HP first, rolls its accuracy against each target (from random battle 1006346).",
+  "expect": [
+    "|move|p2b: Golurk|Self-Destruct|"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f5b0a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "trevenant",
+          "gender": "M",
+          "shiny": false,
+          "ability": "frisk",
+          "item": "flameorb",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "gigadrain",
+            "phantomforce",
+            "spite",
+            "disable"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "quaquaval",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": "spelltag",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "gigaimpact",
+            "protect",
+            "swordsdance",
+            "endeavor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "perrserker",
+          "gender": "F",
+          "shiny": false,
+          "ability": "steelyspirit",
+          "item": "widelens",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 32,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "uturn",
+            "thrash",
+            "fling",
+            "sleeptalk"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillongarden",
+          "gender": "F",
+          "shiny": false,
+          "ability": "friendguard",
+          "item": "kingsrock",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "irondefense",
+            "gigadrain",
+            "confuseray",
+            "psychic"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": "magnet",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "rest",
+            "endure",
+            "hyperbeam",
+            "closecombat"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sableye",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": "wacanberry",
+          "nature": "lax",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "knockoff",
+            "helpinghand",
+            "poltergeist",
+            "psychup"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "F",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": "glimmoranite",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "sandtomb",
+            "reflect",
+            "ancientpower",
+            "confuseray"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golurk",
+          "gender": "N",
+          "shiny": false,
+          "ability": "noguard",
+          "item": "golurkite",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "helpinghand",
+            "gravity",
+            "chargebeam",
+            "selfdestruct"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "basculegion",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moldbreaker",
+          "item": "muscleband",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "endeavor",
+            "outrage",
+            "liquidation",
+            "confuseray"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cinderace",
+          "gender": "F",
+          "shiny": false,
+          "ability": "blaze",
+          "item": "grassyseed",
+          "nature": "quirky",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "scorchingsands",
+            "lowsweep",
+            "agility",
+            "mudshot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gourgeistlarge",
+          "gender": "F",
+          "shiny": false,
+          "ability": "frisk",
+          "item": "colburberry",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "substitute",
+            "bulletseed",
+            "brutalswing",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabilly",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hustle",
+          "item": "shellbell",
+          "nature": "quirky",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 2,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "uproar",
+            "partingshot",
+            "lashout",
+            "featherdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 4653",
+      "p2": "team 1235"
+    },
+    {
+      "p1": "move 1, move 2 -1",
+      "p2": "move 2, move 4"
+    }
+  ]
+}

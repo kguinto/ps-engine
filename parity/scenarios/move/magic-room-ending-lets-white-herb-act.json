@@ -1,0 +1,325 @@
+{
+  "about": "White Herb, ignored while Magic Room is up, restores its holder's Speed at the end of the turn the room ends, as Showdown finds the end of the turn's items before the room ends and asks whether they act only as each runs. From random battle 1013835",
+  "subjects": [
+    "move:magicroom",
+    "item:whiteherb"
+  ],
+  "expect": [
+    "|-fieldend|move: Magic Room|[of] p2a: Araquanid",
+    "|-enditem|p2b: Tatsugiri|White Herb"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f784b",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "taurospaldeacombat",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cudchew",
+          "item": "babiriberry",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "rocktomb",
+            "ironhead",
+            "doubleedge",
+            "smartstrike"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "morpeko",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hungerswitch",
+          "item": "yacheberry",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "aurawheel",
+            "quash",
+            "snore",
+            "swagger"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "alcremiemintcream",
+          "gender": "F",
+          "shiny": false,
+          "ability": "aromaveil",
+          "item": "ironball",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "recover",
+            "mysticalfire",
+            "substitute",
+            "playrough"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbrogalar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "owntempo",
+          "item": "nevermeltice",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "facade",
+            "protect",
+            "icepunch",
+            "drainpunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "metagross",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": "metagrossite",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "aerialace",
+            "icywind",
+            "futuresight",
+            "shadowball"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "persian",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": "roseliberry",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "snore",
+            "hyperbeam",
+            "raindance",
+            "shadowclaw"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "araquanid",
+          "gender": "F",
+          "shiny": false,
+          "ability": "waterbubble",
+          "item": "grassyseed",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "soak",
+            "powersplit",
+            "magicroom",
+            "scaryface"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tatsugiridroopy",
+          "gender": "F",
+          "shiny": false,
+          "ability": "commander",
+          "item": "whiteherb",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "whirlpool",
+            "taunt",
+            "counter",
+            "hydropump"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ditto",
+          "gender": "N",
+          "shiny": false,
+          "ability": "limber",
+          "item": "fairyfeather",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "transform"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "castform",
+          "gender": "F",
+          "shiny": false,
+          "ability": "forecast",
+          "item": "ironball",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "rest",
+            "futuresight",
+            "snore",
+            "icebeam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabillyblue",
+          "gender": "M",
+          "shiny": true,
+          "ability": "hustle",
+          "item": "lifeorb",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 2,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "copycat",
+            "lunge",
+            "foulplay",
+            "fly"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonriver",
+          "gender": "F",
+          "shiny": true,
+          "ability": "compoundeyes",
+          "item": "kebiaberry",
+          "nature": "timid",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "facade",
+            "stunspore",
+            "round",
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 3612",
+      "p2": "team 1256"
+    },
+    {
+      "p1": "move 1, move 3",
+      "p2": "move 3, move 3"
+    },
+    {
+      "p1": "move 1, move 3",
+      "p2": "move 4 -2, move 3"
+    },
+    {
+      "p1": "move 1, move 3",
+      "p2": "move 4 -2, move 3"
+    },
+    {
+      "p1": "move 1, move 3",
+      "p2": "move 4 -2, move 3"
+    },
+    {
+      "p1": "move 1, move 3",
+      "p2": "move 4 -2, move 3"
+    }
+  ]
+}

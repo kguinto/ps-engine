@@ -10,12 +10,13 @@
 //! them all: the roll then lists every order of each tied group, with Showdown's odds,
 //! and takes as many numbers from a list as Showdown's shuffle does, though where a
 //! Pokémon that doesn't react goes changes nothing, so the roll says it matters only if
-//! two that react are tied together. When nobody reacts, no order can
-//! change anything, so the ties are only traced.
+//! two that react are tied together. When nobody reacts, no order can change anything,
+//! so the ties are only traced.
 //!
-//! Only the terrain seeds react in Champions (`effects/items/terrainseeds.rs`). An item
-//! its holder ignores, as under Klutz or Magic Room, doesn't, as Showdown's `runEvent`
-//! leaves it out (`ignored_items.rs`).
+//! Only the terrain seeds (`effects/items/terrainseeds.rs`) and Mimicry
+//! (`effects/abilities/mimicry.rs`) react in Champions. A seed its holder ignores, as
+//! under Klutz or Magic Room, doesn't, as Showdown's `runEvent` leaves it out
+//! (`ignored_items.rs`).
 //!
 //! Clearing the terrain, as Ice Spinner and Steel Roller do, ends it as running out does
 //! (`conditions/terrain.rs` writes the `-fieldend` line), then runs the event. Nothing
@@ -58,6 +59,12 @@ impl Battle<'_> {
             self.trace_field_ties(name);
             return Ok(());
         }
+        // `reacting` is fixed here, before the sort, while each Pokémon's hooks are read
+        // again on its turn below. One that gained a hook partway through wouldn't count
+        // toward whether the order's roll matters. Nothing in Champions gains one before its
+        // turn: only the terrain seeds and Mimicry react to the terrain. Mimicry changes
+        // only its holder's types, which gives no one a hook, and Symbiosis gives a new
+        // item only to the ally that has just used its seed, whose turn is over.
         for position in self.speed_sort_field(field, &reacting, name)? {
             let Some(id) = self.state.at(position) else {
                 continue;
@@ -78,7 +85,15 @@ impl Battle<'_> {
     /// (`t1:p1a:mistyterrain:terrain-order`), and otherwise after the moment, counted
     /// (`t1:switch-in:terrain-order`). A second change in the same use, which Showdown
     /// leaves unnamed, would share the first's name.
+    ///
+    /// A Pokémon coming in names it after the switch-in even while a move is still
+    /// active, as one Whirlwind drags in is: Showdown drags it in once the move's use is
+    /// over, before it clears the active move (`drag.rs`), so the harness names an
+    /// ability it brings in, such as Grassy Surge, `t1:switch-in:terrain-order`.
     pub(crate) fn field_order_name(&mut self, question: Question) -> RollId {
+        if self.moment == Moment::SwitchIn {
+            return self.count_moment(question);
+        }
         let using = self.active_move.and_then(|active| {
             let position = self.state.position(active.user)?;
             Some((position, Effect::Move(active.id).name()))
@@ -134,7 +149,7 @@ mod tests {
     use crate::state::BattleState;
     use crate::trace::{Holder, TraceEvent};
     use crate::{
-        ItemId, Odds, Position, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle,
+        ItemId, MoveId, Odds, Position, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle,
     };
 
     /// The sample battle, with p1a, p1b, p2a and p2b given the recorded speeds `speeds`,
@@ -272,5 +287,23 @@ mod tests {
             at(SideId::P2, Slot::B),
         ];
         assert_eq!(ties, vec![(vec![everyone], false)]);
+    }
+
+    #[test]
+    fn a_pokemon_dragged_in_names_the_order_after_the_switch_in() {
+        // Whirlwind is still active as the Pokémon it drags in comes in.
+        let (state, ids) = field_at("leftovers", [100; 4], &[]);
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        battle.moment = Moment::After(at(SideId::P2, Slot::B));
+        battle.start_active_move(ids[3], MoveId::new("whirlwind").unwrap());
+        battle.count_use(
+            at(SideId::P2, Slot::B),
+            Effect::Move(MoveId::new("whirlwind").unwrap()).name(),
+        );
+        let during = battle.field_order_name(Question::TerrainOrder);
+        assert_eq!(during.to_string(), "t1:p2b:whirlwind:terrain-order");
+        battle.moment = Moment::SwitchIn;
+        let dragged_in = battle.field_order_name(Question::TerrainOrder);
+        assert_eq!(dragged_in.to_string(), "t1:switch-in:terrain-order");
     }
 }

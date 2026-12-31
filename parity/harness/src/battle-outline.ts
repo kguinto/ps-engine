@@ -4,9 +4,10 @@
 //
 // The outline is Showdown's log, in order, with a Pokémon written as its position alone, HP as
 // full, part or fainted, and a filler move that was replaced as `FILLER`, without the stat it
-// raised. Every other line has to be there, in the same place: each move, miss, critical hit,
-// super-effective hit, block, status and end of an effect. So the order Pokémon move in is
-// compared too.
+// raised. An ability in place of another counts as a filler too, in a line about the Pokémon that
+// has it or that names it as its `[of]`, as Skill Swap's does. Every other line has to be there,
+// in the same place: each move, miss, critical hit, super-effective hit, block, status and end of
+// an effect. So the order Pokémon move in is compared too.
 //
 // The log doesn't show everything, so the outline of each step also has part of its state: the
 // field, each side's conditions, and each Pokémon's position, status, item, whether it has
@@ -96,7 +97,11 @@ function outlineLog(log: string[], cast: Cast): string[] {
 
       if (!own || own.names.indexOf(name) < own.original) {
         // Two Pokémon of one name can't be told apart, so the fillers of both count.
-        const fillers = own?.fillers.filter((_, i) => own.names[i] === name).flat();
+        const fillers = own?.fillers.filter((_, i) => own.names[i] === name).flat() ?? [];
+        // A line can name what another had, as Skill Swap's names the ability of its `[of]`.
+        const [, ofSide = '', ofName = ''] = /\|\[of\] (p[12])[ab]?: ([^|\n]*)/.exec(line) ?? [];
+        const of = ofSide ? cast[ofSide === 'p1' ? 0 : 1] : null;
+        fillers.push(...(of?.fillers.filter((_, i) => of.names[i] === ofName).flat() ?? []));
         const { text, fills } = outlineLine(line, new Set(fillers));
         kept.push(text);
         filling = fills ? position : null;

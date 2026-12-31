@@ -251,14 +251,19 @@ aren't legal, and `make-legal` rewrites them:
 ```sh
 cargo xtask parity make-legal --dry-run             # what it can and can't rewrite, and why
 cargo xtask parity make-legal turn/order-by-speed   # rewrite and record one, or a folder
+cargo xtask parity make-legal --hints .cache/parity/legal-hints move  # with rewrites written by hand
 ```
 
 It keeps each Pokémon if it can, with a legal ability and a filler move in place of what it can't
-have. Otherwise it finds another species that has everything the scenario needs, as close as
-possible, with the same Speed (`harness/src/legal-variants.ts`). It tries these together until the
-battle goes the same way (`legal-search.ts`). For each try, it fills each side to six with quiet
-Pokémon picked at random, always the same ones for the same `--seed`, plays the battle and compares
-it (`team-trial.ts`). `make-legal.ts` is the program that runs this, and `kept-code.ts` the one that
+have (or, for Ditto, which learns no filler, its own Transform). Otherwise it finds another species
+that has everything the scenario needs, as close as possible, with the same Speed
+(`harness/src/legal-variants.ts`). A Pokémon with more than the 66 Stat Points a set may have keeps
+its Speed and loses the rest from its other stats, a point at a time from whichever has most, and
+the report notes it, since a hit may then do other damage. It tries these together until the
+battle goes the same way (`legal-search.ts`), and then looks for fillers and abilities that change
+nothing the battle uses (below). For each try, it fills each side to six with quiet Pokémon picked
+at random, always the same ones for the same `--seed`, plays the battle and compares it
+(`team-trial.ts`). `make-legal.ts` is the program that runs this, and `kept-code.ts` the one that
 then checks which code ran. A scenario is only rewritten if all of this holds:
 
 - **It goes the same way:** the log has the same moves, misses, critical hits, blocks and
@@ -266,9 +271,12 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
   each step. How much damage a hit did isn't compared. A scenario about a tie also has to have the
   same ties, settled the same way.
 - **Its `expect` still holds.** Only what follows from another Pokémon is written again: its
-  name, its full HP and the filler it uses. Any other number has to be the same.
+  name, its full HP, the filler it uses, and an ability it has in place of another where a line
+  such as Skill Swap's shows the ability it had (only ever Honey Gather's replacement, since any
+  other ability that `expect` names is kept). Any other number has to be the same.
 - **It runs the same code** of Showdown's, measured as coverage does: every block and every roll's
-  answer, for its subjects and everything else. The exceptions are what was replaced, passing over
+  answer, for its subjects and everything else. The exceptions are what was replaced, the battle
+  engine's code that only ran while a replaced filler was used (`filler-stretches.ts`), passing over
   an empty bench, bringing a single Pokémon, sorting ties it isn't about, and leaving a fainted
   Pokémon in its place where the full team now replaces it.
 - **Its `about` still says who it means:** a name in it can change, but not if it could then mean
@@ -276,12 +284,62 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
 - **The engine matches it:** the checker's `verdicts` command plays every rewrite on the engine before
   any is copied into the repo.
 
+A new filler or ability can still hide what a scenario shows, such as a boost to a move, by raising
+the Defense that the move's damage is measured against. So `battle-uses.ts` watches what the battle
+uses: the stat stages in its hits, the abilities that change a hit, stat changes that are reset or
+passed on, healing, and the Speed stage and priority that decide who moves first. Where the first
+choice changes one of those, every other filler, ability and species that could take its place is
+tried (`quieter-rewrites.ts`). If none is better, the scenario is still rewritten, with a note in
+the report. The same goes for a stand-in of a species that the other side has too, which is legal
+but hard to read: it's kept only where nothing as quiet avoids it. One thing isn't left to a note:
+whether the target's types would have blocked a hit, as Ghost blocks Fighting. A hit only gets past
+that if something set the immunity aside, such as Scrappy, and the log looks the same whatever the
+target is, so a rewrite that changes it doesn't count as going the same way. A change to Speed
+with no stage isn't watched, such as from a new ability or item (Choice Scarf, Quick Feet) or a
+stand-in's base Speed, so the move order has to be read for those.
+
 It may give a scenario another seed, and add a step where a Pokémon that had nobody to replace it
 now has. The rest are left as they are, and `.cache/parity/legal-teams/report.md` says why: often
 nobody legal has what the scenario needs, or it ends when a side has no one left. Read each new
 recording and its `about`, as for any other. The report has notes on those to read most
-carefully: a name in the `about` changed, or it seems to compare amounts, such as damage, between
-Pokémon that are now different.
+carefully: a name in the `about` changed, a filler or ability changes something the battle uses,
+the `about` seems to compare amounts, such as damage, between Pokémon that are now different, or it
+has another seed and its `expect` pins HP, which may now come from another roll.
+
+Some scenarios can't keep their turns once both teams are legal. Revival Blessing needs a side
+with nobody left to send in, and a battle that ended when a side ran out goes on with six. Those
+can be written again by hand, with other turns, as long as each still tests the same thing. Write
+the whole new scenario, with six Pokémon a side and a seed, in a hint file at the scenario's name
+in a folder of hints, such as `.cache/parity/legal-hints/move/revival-blessing-brings-back-ally.json`:
+
+```json
+{ "why": "one line saying why the turns had to change", "scenario": { "about": "...", ... } }
+```
+
+Then run `make-legal --hints <folder>` with the scenarios. A scenario with a hint gets it in place
+of a search (`harness/src/hand-rewrite.ts`). Hints aren't committed: once a rewrite lands, its
+scenario is legal, and its `why` belongs in the PR. A hint that can't be used stops the command:
+one for a scenario not being rewritten or already legal, a team that isn't legal, or a file that
+isn't a hint. Its turns aren't compared with the scenario's, since they're meant to differ, and
+nothing fills its teams or tries other seeds. Everything else holds, and more strictly:
+
+- **Its subjects are the same, and it runs all of their code** that the scenario did, every block
+  and roll answer, with no exception.
+- **It runs all the other code the scenario did,** except for a move, ability or item that no
+  Pokémon in it has any more, wherever it was (`harness/src/replaced-effects.ts`): a move that's
+  moved to another Pokémon still has to run. The battle engine's exceptions are the same as above,
+  with passing over a fainted Pokémon always allowed. A rewrite that loses any other block of the
+  battle engine is refused.
+- **Its `expect` holds as written,** and its `about` names no species that two of its Pokémon
+  are.
+- **The engine matches it.**
+
+The report lists the ones kept under "rewritten by hand", with the `why`, how much of the subjects'
+code they still run, the lines of `about` and `expect` that changed, the number of turns before
+and after, and the command to read the new recording.
+
+If a scenario's recording doesn't play back the same, the command stops, since the recording is
+stale and `cargo xtask parity check` fails on it too. Record it again first.
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
@@ -305,9 +363,9 @@ compares each step in order: the rolls and ties, then the log, the requests and 
 state. The state includes the number Showdown gave each effect's state as it started (its
 `effectOrder`), which breaks some ties; those are compared last, once the rest of the state
 matches. It also includes who Illusion disguises each Pokémon as, on the field or off it,
-which the log doesn't always show. It reports the first difference, with what came just before. The engine's
-log, requests and state are typed, and know nothing of Showdown's text formats;
-`checker/src/showdown/` writes them in Showdown's form to be compared. The log is
+which the log doesn't always show. It reports the first difference, with what came just
+before. The engine's log, requests and state are typed, and know nothing of Showdown's
+text formats; `checker/src/showdown/` writes them in Showdown's form to be compared. The log is
 compared with both halves of each `|split|`, so HP is checked both as its own player
 sees it and as everyone else does. Speed ties are given to the engine by name, and each
 name it used has to fit the step: Showdown has a tie under it that orders every Pokémon
@@ -446,6 +504,40 @@ check does, and at each decision tries every choice the request offers, which ha
 taken, and a sample of others, which have to be refused. It runs with the other tests, over
 the scenarios alone when the random battles aren't recorded, and CI's parity job runs it
 again after recording them.
+
+### Mutation testing
+
+[cargo-mutants](https://mutants.rs) plants bugs in the engine, one at a time, and reports
+those that no test notices. It can only run `cargo test` or `cargo nextest`, so the
+checker has a test that does what the check does: `still_matching` plays every scenario,
+and the random battles if they're recorded, and fails, naming them, if any that should
+match doesn't. Every scenario should match, unless `.cache/parity/status/status.json` says
+it didn't when it was written, and as many random battles as it says matched, or all of them
+without one. Without the random battles, it plays the scenarios alone and says so. It's
+ignored by default, so the workspace's tests and CI skip it:
+
+```sh
+cargo test -p parity --profile parity --locked --test still_matching -- --include-ignored --nocapture
+```
+
+To find the bugs in one file that no scenario notices, run that first, to see that it passes
+as things are, then:
+
+```sh
+cargo mutants -p ps-engine --file crates/ps-engine/src/dice/repeated_order.rs \
+  --test-package parity --profile parity --baseline skip --timeout 300 -j 1 \
+  -o <folder> -- --test still_matching -- --include-ignored
+```
+
+`--baseline skip` is needed because cargo-mutants tests the unmutated tree with the mutated
+package's tests, not `--test-package`'s, and `ps-engine` has no `still_matching`; so
+`--timeout` has to be given too. cargo-mutants builds in a copy of the repo, which takes
+`.cache/` with it, status and random battles included. Each mutant rebuilds `ps-engine`
+and the checker with the `parity` profile, 30 to 75 seconds on a 10-core Mac, then plays
+everything in a few seconds. The results are in `<folder>/mutants.out/`: `missed.txt` has
+the bugs no scenario noticed. Some of those change nothing (equivalent code), and some are
+in what the check doesn't compare, such as a roll's odds, which needs a unit test. Keep
+`<folder>` outside the repo, or delete it: it's not to be committed.
 
 ### What the scenarios test
 

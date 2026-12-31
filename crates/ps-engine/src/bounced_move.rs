@@ -11,6 +11,8 @@
 //! - it takes no PP, and a foe's Pressure takes none either, as an ability has none;
 //! - it's marked as bounced ([`Bounced`], Showdown's `hasBounced`), so another Magic
 //!   Bounce doesn't send it back again;
+//! - Prankster never boosts it, as Showdown clears `pranksterBoosted`, though its new
+//!   user can't have Prankster anyway while its Magic Bounce works;
 //! - it has the priority of the move it bounced, as Showdown copies it from the active
 //!   move, which Armor Tail and Psychic Terrain read (`move_priority::of_use`);
 //! - it's aimed at the user of the move it bounced, Showdown's `target` option: a move
@@ -69,6 +71,7 @@ pub(crate) fn bounce(
     let priority = move_priority::of_use(battle, user, usable);
     let mut bounced = moves::usable(battle, id)?;
     bounced.bounced = Some(Bounced { priority });
+    bounced.prankster_boosted = Some(false);
     // Showdown's `useMove` starts the holder's result for the turn again.
     move_result::begin(battle, holder);
     battle.start_active_move(holder, id);

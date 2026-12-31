@@ -3,22 +3,31 @@
 //
 // In `expect`, only what follows from a Pokémon being another one changes: its name after its
 // position, its name and gender in the details of it switching in, its HP when that's written as
-// full, and the name of a move it uses that was replaced, with what that move raises.
-// Everything else stays, digit for digit, so text can't become easier to find. Two Pokémon of one
-// name on a side may have become different ones, so each way of reading the name is tried. The copy
-// expects every one that its log has, since the text may have been there for either, and there
-// has to be one.
+// full, the name of a move it uses that was replaced, with what that move raises, and the name of
+// an ability it has in place of another, where a line such as Skill Swap's or Worry Seed's shows
+// the one it had before. legal-variants.ts keeps every ability that `expect` names except Honey
+// Gather, which nobody can have, so today that's only ever Honey Gather's replacement. Everything
+// else stays, digit for digit, so text can't become easier to find. Two Pokémon of one name on a
+// side may have become different ones, so each way of reading the name is tried. The copy expects
+// every one that its log has, since the text may have been there for either, and there has to be
+// one.
 //
 // In `about`, only names change. If two Pokémon of one name became different ones, or any became
 // one that the `about` names already, the text could mean either, so there's no `about` to write.
 // That goes for a Pokémon the `about` doesn't name too: "when Dondozo is knocked out" is no longer
 // clear once the Snorlax facing it is another Dondozo. team-trial.ts keeps the same names off the
-// bench. Whether the rest of the sentence is still true isn't something a program can tell, so the
-// copy's notes point at the two ways it's most likely not to be: a name in it changed, or it
-// compares amounts, such as damage, that two of the same Pokémon showed and two different ones
-// no longer do.
+// bench. The same goes for the names it gets, so a Garchomp can't become an Emolga once the Snorlax
+// that the `about` names has. Whether the rest of the sentence is still true isn't something a
+// program can tell, so the copy's notes point at two ways it's likely not to be: a name in it
+// changed, or it compares amounts, such as damage, that two of the same Pokémon showed and two
+// different ones no longer do. battle-uses.ts finds a third: a filler or ability that changes
+// something the battle uses. And where the copy has another seed, an amount that `expect` pins,
+// such as HP after a hit, is still there digit for digit, but may now come from another roll or
+// another attacker that happened to give the same number. Last, a Pokémon that had more Stat
+// Points than a set may have now has fewer, which can change what a hit does to it or by it.
 
-import type { Scenario, Step } from './scenario.ts';
+import { MOST_POINTS, othersThanSpeed } from './legal-variants.ts';
+import type { Scenario, Stats, Step } from './scenario.ts';
 import type { Request } from './showdown.ts';
 
 /** A Pokémon as the log writes it. */
@@ -31,6 +40,8 @@ export interface Written {
   maxhp: number;
   /** The names of its moves, in order. */
   moves: string[];
+  /** The name of the ability it starts with. */
+  ability: string;
 }
 
 /** The most ways to read a text that are tried. */
@@ -64,6 +75,38 @@ function readings(text: string, before: Written[][], after: Written[][]): string
     const next = ways.length > 0 ? [...new Set(ways)] : [whole];
     all = all.flatMap(start => next.map(way => start + kept + way)).slice(0, MOST_READINGS);
     from = match.index + whole.length + (uses && ways.length > 0 ? used.length + 1 : 0);
+  }
+
+  return all.map(start => start + text.slice(from));
+}
+
+/**
+ * One text with every way to write the abilities that were replaced in it, as a whole field of a
+ * line. A line doesn't always write the ability next to its Pokémon, so where several had the same
+ * one, each of their new abilities is tried.
+ */
+function abilityReadings(text: string, before: Written[][], after: Written[][]): string[] {
+  const now = new Map<string, Set<string>>();
+  before.forEach((side, s) => {
+    side.forEach(({ ability }, i) => {
+      const copy = after[s]?.[i]?.ability;
+
+      if (copy !== undefined && copy !== ability) {
+        now.set(ability, (now.get(ability) ?? new Set()).add(copy));
+      }
+    });
+  });
+  let all = [''];
+  let from = 0;
+
+  for (const match of text.matchAll(/(?<=\||ability: )(?!ability: )[^|\n]+(?=\||\n|$)/g)) {
+    const ways = now.get(match[0]);
+
+    if (ways) {
+      const kept = text.slice(from, match.index);
+      all = all.flatMap(start => [...ways].map(way => start + kept + way)).slice(0, MOST_READINGS);
+      from = match.index + match[0].length;
+    }
   }
 
   return all.map(start => start + text.slice(from));
@@ -112,6 +155,7 @@ export function expectedText(
 
   for (const text of expect) {
     const found = readings(text, before, after)
+      .flatMap(reading => abilityReadings(reading, before, after))
       .map(reading => withRaises(reading, log, replaced))
       .filter(reading => log.includes(reading));
 
@@ -130,14 +174,16 @@ export const writtenAt = (
   { requests }: Pick<Step, 'requests'>,
   moveName: (id: string) => string,
   baseSpecies: (species: string) => string,
+  abilityName: (id: string) => string,
 ): Written[][] =>
   [requests.p1, requests.p2].map(request =>
-    (request as Request).side.pokemon.map(({ ident, details, condition, moves }) => ({
+    (request as Request).side.pokemon.map(({ ident, details, condition, moves, baseAbility }) => ({
       name: ident.slice('p1: '.length),
       species: baseSpecies(details.split(',')[0] as string),
       details,
       maxhp: Number(condition.split('/')[1]),
       moves: moves.map(id => moveName(id)),
+      ability: abilityName(baseAbility),
     })),
   );
 
@@ -152,6 +198,10 @@ const named = (name: string) => {
 
 /** Whether an `about` names a species, given without its forme, in any forme. */
 export const namesSpecies = (about: string, species: string): boolean => named(species).test(about);
+
+/** Whether a line of `expect` pins HP short of full, such as `|-damage|p2a: Snorlax|166/235`. */
+const pinsHp = (text: string) =>
+  [...text.matchAll(/\|(\d+)\/(\d+)/g)].some(([, hp, max]) => hp !== max);
 
 /** Words that compare amounts. */
 const COMPARES =
@@ -168,25 +218,18 @@ function renamed(before: string[], after: string[]): Map<string, Set<string>> {
 
 /** `about` with the names of the Pokémon that changed, or null if one could mean two. */
 export function aboutText(about: string, before: Written[][], after: Written[][]): string | null {
-  const takesAName = before.some((side, s) =>
-    side.some(({ species }, i) => {
-      const now = after[s]?.[i]?.species as string;
-      return now !== species && namesSpecies(about, now);
-    }),
-  );
+  // By species, since an `about` can name one that the log only calls by its nickname.
+  const was = before.flatMap(side => side.map(({ species }) => species));
+  const is = before.flatMap((side, s) => side.map((_, i) => after[s]?.[i]?.species as string));
 
-  if (takesAName) {
+  if (is.some((now, i) => now !== was[i] && namesSpecies(about, now))) {
     return null;
   }
 
-  const names = renamed(
-    before.flat().map(p => p.name),
-    before.flatMap((side, s) => side.map((_, i) => after[s]?.[i]?.name as string)),
-  );
   let text = about;
 
-  for (const [old, [now = old, ...others]] of names) {
-    if (named(old).test(about) && (now !== old || others.length > 0)) {
+  for (const [old, [now = old, ...others]] of renamed(was, is)) {
+    if (namesSpecies(about, old) && (now !== old || others.length > 0)) {
       if (others.length > 0) {
         return null;
       }
@@ -199,7 +242,11 @@ export function aboutText(about: string, before: Written[][], after: Written[][]
     }
   }
 
-  return text;
+  // A name it has now can't be for Pokémon that were different ones.
+  const shared = [...renamed(is, was)].some(
+    ([now, origins]) => origins.size > 1 && namesSpecies(text, now),
+  );
+  return shared ? null : text;
 }
 
 /** What to look at when reading a rewrite against its scenario. */
@@ -216,6 +263,37 @@ export function readingNotes(before: Scenario, after: Scenario): string[] {
   if (split.length > 0 && COMPARES.test(before.about)) {
     const pairs = split.map(([old, now]) => `${old} (now ${[...now].join(', ')})`);
     notes.push(`it may compare what happened to each ${pairs.join(' and each ')}`);
+  }
+
+  const lowered = before.players.flatMap(({ team }, side) =>
+    team.flatMap((set, i) => {
+      const now = after.players[side]?.team[i];
+
+      if (!now || othersThanSpeed(set.stat_points) + set.stat_points.spe <= MOST_POINTS) {
+        return [];
+      }
+
+      const changes = (Object.keys(set.stat_points) as (keyof Stats)[])
+        .filter(stat => stat !== 'spe' && now.stat_points[stat] !== set.stat_points[stat])
+        .map(stat => `${stat} ${set.stat_points[stat]} to ${now.stat_points[stat]}`);
+      const who = now.species === set.species ? set.species : `${set.species} (now ${now.species})`;
+      return [`${who}: ${changes.join(', ')}`];
+    }),
+  );
+
+  if (lowered.length > 0) {
+    notes.push(
+      `it had more than ${MOST_POINTS} Stat Points, so what a hit does may differ: ${lowered.join('; ')}`,
+    );
+  }
+
+  const pinned = after.expect.filter(pinsHp);
+
+  if (after.seed !== before.seed && pinned.length > 0) {
+    const lines = pinned.map(text => JSON.stringify(text)).join(', ');
+    notes.push(
+      `it has another seed, so HP that its expect pins may come from another roll: ${lines}`,
+    );
   }
 
   return notes;

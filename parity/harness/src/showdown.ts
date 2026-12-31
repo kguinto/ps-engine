@@ -97,6 +97,8 @@ export interface Request {
       condition: string;
       active: boolean;
       moves: string[];
+      /** The id of the ability it started the battle with. */
+      baseAbility: string;
       commanding?: boolean;
       reviving?: boolean;
     }[];
@@ -134,6 +136,8 @@ export interface Handler {
   effect: Effect;
   effectHolder: unknown;
   order: number | false;
+  /** What the effect remembers for its holder, if anything. */
+  state?: EffectState;
 }
 
 /** A move as it's being used. */
@@ -165,7 +169,11 @@ export interface Battle {
   effectState: EffectState;
   /** The move being used, if one is. */
   activeMove: ActiveMove | null;
-  dex: { moves: { get(move: unknown): ActiveMove } };
+  dex: {
+    moves: { get(move: unknown): ActiveMove };
+    /** Whether a type of attack can hit a Pokémon, by its types as they are now. */
+    getImmunity(attack: string, target: Pokemon): boolean;
+  };
   queue: { list: Action[] } & Record<string, AnyFunction>;
   actions: Record<string, AnyFunction>;
   field: {

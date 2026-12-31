@@ -1,7 +1,8 @@
 //! An order of positions where a group names a position more than once: one for each of
 //! a holder's things in the tie, as when two holders each have two White Herb checks
 //! queued before 2026.6.17 (`event_actions.rs`). Only an order of positions comes here
-//! ([`Dice::order`], [`Dice::field_order`]), and only for such a group, so every other order roll keeps its own path.
+//! ([`Dice::order`], [`Dice::field_order`]), and only for such a group, so every other
+//! order roll keeps its own path.
 //!
 //! The things one position stands for are alike, so an order is a sequence of positions,
 //! and a chosen one is read as a sequence: each place takes the next of that position
@@ -172,6 +173,7 @@ mod tests {
 
     const A: Position = Position::P1A;
     const B: Position = Position::P2A;
+    const C: Position = Position::P1B;
 
     #[test]
     fn unequal_counts_give_each_sequence_its_share() {
@@ -213,6 +215,26 @@ mod tests {
                 denominator: 6
             }
         );
+    }
+
+    #[test]
+    fn three_positions_one_repeated_give_twelve_sequences() {
+        let mut dice = Dice::new(Rolls::likeliest());
+        dice.order(id(), &[vec![A, A, B, C]]).unwrap();
+        let record = &dice.finish().records[0];
+        // Showdown shuffles the four things into 4! = 24 orders, all as likely. The two
+        // A's can swap without changing the sequence, so each of the 24 / 2! = 12
+        // sequences comes from 2 of the 24 orders: 1/12 each.
+        assert_eq!(record.options.len(), 12);
+        for option in &record.options {
+            assert_eq!(
+                option.odds,
+                Odds {
+                    numerator: 1,
+                    denominator: 12
+                }
+            );
+        }
     }
 
     #[test]

@@ -75,6 +75,12 @@ pub(crate) struct Usable {
     /// Whether Magic Bounce sent it back, and with what priority: Showdown's
     /// `hasBounced`, so it isn't sent back again (`bounced_move.rs`).
     pub bounced: Option<Bounced>,
+    /// Whether Prankster boosted it, when that's decided by another move rather than by
+    /// its own category: Showdown's `pranksterBoosted`, which a move used from inside
+    /// another takes from it (`called_move.rs`) and a move Magic Bounce sent back never
+    /// has (`bounced_move.rs`). `None` for a move used as chosen, which Prankster boosts
+    /// if it's a status move (`hit_immunity::prankster_affects`).
+    pub prankster_boosted: Option<bool>,
     /// Side effects its own `onPrepareHit` added to its data's, as Fling's adds a burn
     /// for a Flame Orb (`moves/fling.rs`). They're rolled after every other
     /// (`side_effects.rs`).
@@ -90,6 +96,11 @@ pub(crate) struct Usable {
     /// Whether it gets past a substitute: its `bypasssub` flag, as sound moves have, which
     /// Champions' Stalwart's `onModifyMove` sets (`moves/substitute.rs`).
     pub bypasses_sub: bool,
+    /// Whether it lands without being used, as Future Sight's hit does
+    /// (`moves/futuresight.rs`): Showdown makes it from saved data, so no `ModifyMove`
+    /// handler acts on it, and its user's King's Rock adds no chance to flinch
+    /// (`side_effects.rs`).
+    pub landing: bool,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -222,6 +233,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         allies: Vec::new(),
         source: None,
         bounced: None,
+        prankster_boosted: None,
         added_secondaries: Vec::new(),
         // Clangorous Soul makes its own changes, in its code.
         boosts: if super::clangoroussoul::is(id) {
@@ -231,6 +243,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         },
         tracks_target: data.tracks_target == Some(true),
         bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
+        landing: false,
     })
 }
 

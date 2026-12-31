@@ -16,8 +16,8 @@
 //! any effect acts, every tied group is rolled here too: the roll lists every order of
 //! each, with Showdown's odds, and takes as many numbers from a list as Showdown's
 //! shuffle does, though where a Pokémon with no effect goes changes nothing, so the roll
-//! says it matters only if two with an effect are tied together. When no
-//! effect acts, no order can change anything, so the ties are only traced.
+//! says it matters only if two with an effect are tied together. When no effect acts,
+//! no order can change anything, so the ties are only traced.
 //!
 //! An effect is skipped if its holder has fainted or no longer has it by the time its
 //! turn comes, as when White Herb has already been used up, or Toxic Spikes have been

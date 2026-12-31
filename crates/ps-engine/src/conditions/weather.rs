@@ -21,7 +21,10 @@
 //!
 //! While a Pokémon with Cloud Nine is on the field, a weather still counts down, says it's
 //! still there and ends, but does nothing else, and nobody reacts to it
-//! (`effective_weather.rs`).
+//! (`effective_weather.rs`). Showdown's rain and sun still run the reaction, with every
+//! handler skipped, and the check for waiting effects after it, so their moments and ties
+//! are still there; a sandstorm and snow skip both, as they react only while they're the
+//! weather in effect (their `isWeather` in `onFieldResidual`).
 //!
 //! The sun also keeps a Pokémon from being frozen: its `onImmunity`, which the event
 //! runner runs from its hook table ([`SUN_EVENTS`]) as a status is about to start
@@ -60,10 +63,19 @@ fn upkeep(battle: &mut Battle<'_>, _: Bearer) -> Result<(), StepError> {
     };
     let args = vec![Arg::Effect(weather.effect()), Arg::Tag(Tag::Upkeep, None)];
     battle.add(LineKind::Weather, args);
+    if !reacts_while_suppressed(weather) && !battle.weather_in_effect(weather) {
+        return Ok(());
+    }
     let name = battle.count_moment(Question::EffectOrder);
     react(battle, weather, name)?;
     // Showdown then checks for waiting effects.
     battle.check_waiting()
+}
+
+/// Whether Showdown runs a weather's reaction, and the check for waiting effects after
+/// it, even while Cloud Nine suppresses it: rain and sun do, a sandstorm and snow don't.
+const fn reacts_while_suppressed(weather: Weather) -> bool {
+    matches!(weather, Weather::RainDance | Weather::SunnyDay)
 }
 
 /// The weather has run out. Everyone then reacts to the change, which can fail, so
@@ -87,8 +99,9 @@ fn end(battle: &mut Battle<'_>, _: Bearer, _: Effect) {
 /// each tied group, with Showdown's odds, and takes as many numbers from a list as
 /// Showdown's shuffle does, though where a Pokémon that doesn't react goes changes
 /// nothing. When nobody reacts, no order can change anything, so the ties are only
-/// traced. While Cloud Nine suppresses the weather, Showdown still sorts everyone, but
-/// skips every handler (`effective_weather.rs`), so nobody reacts.
+/// traced. While Cloud Nine suppresses rain or sun, Showdown still sorts everyone, but
+/// skips every handler (`effective_weather.rs`), so nobody reacts; a suppressed sandstorm
+/// or snow doesn't get here ([`upkeep`]).
 fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), StepError> {
     let sand = weather == Weather::Sandstorm;
     let suppressed = battle.suppressing_weather();
@@ -353,6 +366,32 @@ mod tests {
             let pokemon = after.pokemon(id);
             assert!(pokemon.hp() < pokemon.stats().hp);
         }
+    }
+
+    /// Whether `weather`'s upkeep, with p1a given Cloud Nine, goes on past its message:
+    /// whether it counts moments of its own, so that the next one counted after it isn't
+    /// the first.
+    fn reacts_under_cloud_nine(weather: Weather) -> bool {
+        let (mut state, [p1a, ..]) = field_at([400, 300, 200, 100], &[]);
+        let cloud_nine = AbilityId::new("cloudnine").unwrap();
+        state.pokemon_for_test(p1a).set_ability(cloud_nine);
+        let first =
+            Battle::new(&state, Rolls::likeliest(), false).count_moment(Question::EffectOrder);
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        battle.start_weather(weather, 5);
+        assert!(battle.suppressing_weather());
+        upkeep(&mut battle, Bearer::Field).unwrap();
+        battle.count_moment(Question::EffectOrder) != first
+    }
+
+    #[test]
+    fn only_rain_and_sun_react_under_cloud_nine() {
+        // Showdown's rain and sun run the Weather event and the check for waiting effects
+        // after it while suppressed; a sandstorm and snow run neither.
+        assert!(reacts_under_cloud_nine(Weather::RainDance));
+        assert!(reacts_under_cloud_nine(Weather::SunnyDay));
+        assert!(!reacts_under_cloud_nine(Weather::Sandstorm));
+        assert!(!reacts_under_cloud_nine(Weather::Snowscape));
     }
 
     #[test]

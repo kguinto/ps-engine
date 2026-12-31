@@ -252,11 +252,11 @@ impl Battle<'_> {
     /// that isn't 0 is at least 1 before and after. Its ties are named after the
     /// Pokémon's position, counted each time it comes up in the turn, tie or not:
     /// `t3:hp-loss-p2a#2:effect-order`. The Pokémon's own effects answer it
-    /// (`onDamage`), and so do those of everyone on the field that watch anyone's HP
-    /// (`onAnyDamage`), as Damp stops Aftermath's damage. Two tie when their holders'
-    /// Speed does at the same priority, as Damp and the Pokémon's own Rock Head can.
-    /// Showdown would also ask `onAllyDamage`, `onFoeDamage` and `onSourceDamage`
-    /// handlers, but no ported effect has one.
+    /// (`onDamage`), and so do those of everyone on the field with HP left that watch
+    /// anyone's HP (`onAnyDamage`, `event_holders.rs`), as Damp stops Aftermath's
+    /// damage. Two tie when their holders' Speed does at the same priority, as Damp and
+    /// the Pokémon's own Rock Head can. Showdown would also ask `onAllyDamage`,
+    /// `onFoeDamage` and `onSourceDamage` handlers, but no ported effect has one.
     fn damage_event(
         &mut self,
         target: PokemonId,
@@ -267,13 +267,14 @@ impl Battle<'_> {
     ) -> Result<Option<u32>, StepError> {
         let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
         let mut amount = Some(at_least_one(amount));
-        let mut found = event_runner::on_pokemon(self, target, Handler::Damage, |hooks| {
-            hooks.damage.map(|hook| (hook.priority, hook.run))
-        });
-        for (_, holder) in self.state.active() {
-            if self.fainted(holder) {
-                continue;
-            }
+        let holders = self.event_holders(target, source);
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, target, Handler::Damage, |hooks| {
+                hooks.damage.map(|hook| (hook.priority, hook.run))
+            });
+        }
+        for holder in holders.anyone() {
             found.extend(event_runner::on_pokemon(
                 self,
                 holder,

@@ -139,15 +139,19 @@ pub(crate) fn own_check_affects(
 }
 
 /// Whether a move made faster by Prankster can affect its target, and says so if not:
-/// a Dark-type foe is immune, as the rest of Showdown's `hitStepTryImmunity`.
+/// a Dark-type foe is immune, as the rest of Showdown's `hitStepTryImmunity`. Prankster
+/// boosts a status move, or a move another decides it boosts, as one called by a boosted
+/// Copycat ([`Usable::prankster_boosted`]); its user still has to have Prankster.
 pub(crate) fn prankster_affects(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,
     target: PokemonId,
 ) -> bool {
-    let boosted =
-        usable.category == MoveCategory::Status && battle.ability_works(user, "prankster");
+    let boosted = usable
+        .prankster_boosted
+        .unwrap_or(usable.category == MoveCategory::Status)
+        && battle.ability_works(user, "prankster");
     let types = battle.state.pokemon(target).types();
     if !boosted || user.side == target.side || !type_chart::immune_to_prankster(&types) {
         return true;

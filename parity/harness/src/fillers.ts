@@ -6,7 +6,9 @@
 // legal stand-ins for them are ranked here:
 // - **A move that only raises its user's own stats**, those that attack before those that
 //   defend, since a Pokémon that only fills a place never attacks. None changes Speed, evasion
-//   or an ally, or leaves a volatile condition behind.
+//   or an ally, or leaves a volatile condition behind. The last resorts, for a Pokémon that can
+//   learn none of those, may change Speed or priority, as Agility and Endure do, and so may an
+//   ability such as Prankster: battle-uses.ts watches what decides who moves first for that.
 // - **An ability with as few functions as possible**, counting functions that act on others, on
 //   entering or every turn as worse. An ability with no function can still act, as Levitate
 //   does, so a few are ranked by hand.
@@ -16,6 +18,7 @@
 
 import { NO_POINTS, PLAIN_NATURE, toId } from './legal-pool.ts';
 import type { LegalPool } from './legal-pool.ts';
+import type { NamedThings } from './named-things.ts';
 import type { Picker } from './picker.ts';
 import type { PokemonSet } from './scenario.ts';
 import type { Dex } from './showdown.ts';
@@ -89,8 +92,14 @@ const quietSpecies = new WeakMap<LegalPool, string[]>();
  * A Pokémon for a place the scenario doesn't use, picked at random from the quiet ones.
  *
  * @param taken - the dex numbers its team already has
+ * @param named - what the scenario names. One without any of it is picked if there is one
  */
-export function benchMember(pick: Picker, pool: LegalPool, taken: Set<number>): PokemonSet {
+export function benchMember(
+  pick: Picker,
+  pool: LegalPool,
+  taken: Set<number>,
+  named?: Pick<NamedThings, 'has'>,
+): PokemonSet {
   const { dex } = pool.validator;
   const quiet =
     quietSpecies.get(pool) ??
@@ -98,24 +107,36 @@ export function benchMember(pick: Picker, pool: LegalPool, taken: Set<number>): 
       id => noise(dex, quietAbilities(dex, id)[0] ?? '') < 3 && fillerMoves(dex, id).length > 0,
     );
   quietSpecies.set(pool, quiet);
+  let fallback: PokemonSet | null = null;
 
   for (const id of pick.shuffled(quiet)) {
     const species = dex.species.get(id);
+    const ability = quietAbilities(dex, id)[0] as string;
+    const moves = fillerMoves(dex, id);
+    const unnamed = moves.find(move => !named?.has(move, dex.moves.get(move).name));
     const set: PokemonSet = {
       nickname: null,
       species: id,
       gender: (species.gender || 'M') as PokemonSet['gender'],
       shiny: false,
-      ability: quietAbilities(dex, id)[0] as string,
+      ability,
       item: null,
       nature: PLAIN_NATURE,
       stat_points: { ...NO_POINTS },
-      moves: fillerMoves(dex, id).slice(0, 1),
+      moves: [unnamed ?? (moves[0] as string)],
     };
 
     if (!taken.has(species.num) && pool.problems(set) === null) {
-      return set;
+      if (unnamed && !named?.has(ability, dex.abilities.get(ability).name)) {
+        return set;
+      }
+
+      fallback ??= set;
     }
+  }
+
+  if (fallback) {
+    return fallback;
   }
 
   throw new Error('no quiet Pokémon is left for the bench');

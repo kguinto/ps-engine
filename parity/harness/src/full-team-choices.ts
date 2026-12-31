@@ -13,7 +13,7 @@
 
 import { Session } from './recorder.ts';
 import type { Choices, Recording, Scenario, Step } from './scenario.ts';
-import type { Request, Showdown } from './showdown.ts';
+import type { Battle, Request, Showdown } from './showdown.ts';
 import { UnplayableChoices } from './unplayable-choices.ts';
 
 const SIDES = ['p1', 'p2'] as const;
@@ -119,14 +119,16 @@ export interface FullTeamBattle {
  *
  * @param before - the recording of the scenario as it was
  * @param original - how many Pokémon each side had then
+ * @param watch - called before the battle starts, as in the recorder's `Session`
  */
 export function playWithFullTeams(
   showdown: Showdown,
   scenario: Scenario,
   before: Recording,
   original: [number, number],
+  watch?: (battle: Battle) => void,
 ): FullTeamBattle {
-  const session = new Session(showdown, scenario);
+  const session = new Session(showdown, scenario, undefined, watch);
   const choices: Choices[] = [];
   const steps: Step[][] = [[session.take({})]];
   // At team preview, they're in the order the teams were entered.

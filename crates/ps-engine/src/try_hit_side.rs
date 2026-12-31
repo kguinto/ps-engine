@@ -5,7 +5,8 @@
 //! field asks `TryHitField` instead, which nothing in Champions handles.
 //!
 //! Of the handlers Showdown's `findEventHandlers` collects for it, only the
-//! `onAllyTryHitSide` of the Pokémon on that side ([`Hooks::ally_try_hit_side`]) exist
+//! `onAllyTryHitSide` of the Pokémon on that side with HP left
+//! ([`Hooks::ally_try_hit_side`]) exist
 //! in Champions: Soundproof's says its holder is immune to a sound move such as Heal
 //! Bell, without stopping it, Sap Sipper's would take an ally's Grass move aimed at
 //! their side, which no move in Champions is, and Magic Bounce's stops a foe's move such
@@ -64,10 +65,9 @@ pub(crate) fn run(
     name: RollId,
 ) -> Result<bool, StepError> {
     let mut found = Vec::new();
-    for (_, holder) in battle.state.active() {
-        if holder.side != side || battle.fainted(holder) {
-            continue;
-        }
+    // The allies of whichever Pokémon on the side the event is asked of, as its user is on
+    // the field (`event_holders.rs`).
+    for holder in battle.with_hp_left(side) {
         let ally = |hooks: &Hooks| {
             hooks
                 .ally_try_hit_side
