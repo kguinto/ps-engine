@@ -1,35 +1,35 @@
 {
-  "about": "Strength Sap, Super Fang, Switcheroo, Throat Chop, Brick Break, Fling, Trick and Taunt each miss a foe that holds Bright Powder and has Minimized three times, while their users wait on the bench",
+  "about": "Strength Sap, Super Fang, Switcheroo, Throat Chop, Brick Break, Fling, Trick and Taunt each miss a foe that holds Bright Powder and has Minimized three times",
   "subjects": [
     "move:fling",
     "move:switcheroo",
     "move:trick"
   ],
   "expect": [
-    "|move|p1a: Audino|Strength Sap|p2a: Snorlax|[miss]",
-    "|move|p1a: Audino|Super Fang|p2a: Snorlax|[miss]",
-    "|move|p1a: Audino|Switcheroo|p2a: Snorlax|[miss]",
-    "|move|p1a: Audino|Throat Chop|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Brick Break|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Fling|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Trick|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Taunt|p2a: Snorlax|[miss]"
+    "|move|p1b: Victreebel|Strength Sap|p2a: Starmie|[miss]",
+    "|move|p1b: Scrafty|Super Fang|p2a: Starmie|[miss]",
+    "|move|p1a: Malamar|Switcheroo|p2a: Starmie|[miss]",
+    "|move|p1b: Scrafty|Throat Chop|p2a: Starmie|[miss]",
+    "|move|p1b: Scrafty|Brick Break|p2a: Starmie|[miss]",
+    "|move|p1a: Malamar|Fling|p2a: Starmie|[miss]",
+    "|move|p1a: Malamar|Trick|p2a: Starmie|[miss]",
+    "|move|p1a: Malamar|Taunt|p2a: Starmie|[miss]"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,0000000000000000000000000000000d",
+  "seed": "sodium,00000000000000000000000000000001",
   "players": [
     {
       "name": "Red",
       "team": [
         {
           "nickname": null,
-          "species": "audino",
+          "species": "malamar",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
-          "item": null,
-          "nature": "serious",
+          "ability": "infiltrator",
+          "item": "leftovers",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -39,30 +39,7 @@
             "spe": 0
           },
           "moves": [
-            "strengthsap",
-            "superfang",
             "switcheroo",
-            "throatchop"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "audino",
-          "gender": "M",
-          "shiny": false,
-          "ability": "honeygather",
-          "item": "ironball",
-          "nature": "serious",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "brickbreak",
             "fling",
             "trick",
             "taunt"
@@ -70,12 +47,34 @@
         },
         {
           "nickname": null,
-          "species": "medicham",
+          "species": "scrafty",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "shedskin",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 15
+          },
+          "moves": [
+            "superfang",
+            "throatchop",
+            "brickbreak"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "flapple",
+          "gender": "M",
+          "shiny": false,
+          "ability": "gluttony",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -90,12 +89,12 @@
         },
         {
           "nickname": null,
-          "species": "medicham",
+          "species": "victreebel",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "chlorophyll",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -105,7 +104,48 @@
             "spe": 0
           },
           "moves": [
-            "focusenergy"
+            "sleeptalk",
+            "strengthsap"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -115,12 +155,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
-          "gender": "F",
+          "species": "starmie",
+          "gender": "N",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "naturalcure",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -131,19 +171,17 @@
           },
           "moves": [
             "minimize",
-            "recover",
-            "slackoff",
-            "roost"
+            "recover"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
-          "gender": "F",
+          "species": "gogoat",
+          "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "grasspelt",
           "item": "leftovers",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -153,10 +191,87 @@
             "spe": 0
           },
           "moves": [
-            "recover",
-            "slackoff",
-            "roost",
             "milkdrink"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -165,35 +280,35 @@
   "choices": [
     {
       "p1": "team 1234",
-      "p2": "team 12"
+      "p2": "team 1234"
     },
     {
       "p1": "switch 3, switch 4",
-      "p2": "move 1, move 2"
+      "p2": "move 1, move 1 -2"
     },
     {
       "p1": "move 1, move 1",
-      "p2": "move 1, move 3"
+      "p2": "move 1, move 1 -2"
     },
     {
-      "p1": "switch 3, switch 4",
-      "p2": "move 1, move 4 -2"
+      "p1": "switch 3, move 2 1",
+      "p2": "move 1, move 1 -2"
     },
     {
-      "p1": "move 1 1, move 1 1",
-      "p2": "move 3, move 1"
+      "p1": "move 1 1, switch 4",
+      "p2": "move 2, switch 3"
     },
     {
-      "p1": "move 2 1, move 2 1",
-      "p2": "move 4, move 2"
+      "p1": "move 2 1, move 1 1",
+      "p2": "move 2, move 1"
     },
     {
-      "p1": "move 3 1, move 3 1",
-      "p2": "move 2, move 3"
+      "p1": "move 3 1, move 2 1",
+      "p2": "move 2, move 1"
     },
     {
-      "p1": "move 4 1, move 4 1",
-      "p2": "move 3, move 4 -2"
+      "p1": "move 4 1, move 3 1",
+      "p2": "move 2, move 1"
     }
   ]
 }

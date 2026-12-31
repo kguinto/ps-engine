@@ -8,7 +8,7 @@
     "|-start|p2a: Snorlax|typeadd|Ghost|[from] move: Trick-or-Treat",
     "|-immune|p2a: Snorlax",
     "|-start|p2a: Snorlax|typeadd|Grass|[from] move: Forest's Curse",
-    "|move|p1a: Trevenant|Body Slam|p2a: Snorlax\n|split|p2\n|-damage|p2a: Snorlax"
+    "|move|p1a: Machamp|Body Slam|p2a: Snorlax\n|split|p2\n|-damage|p2a: Snorlax"
   ],
   "regulation": "M-D",
   "game_type": "singles",
@@ -20,12 +20,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "trevenant",
+          "species": "gourgeist",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "frisk",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -36,18 +36,17 @@
           },
           "moves": [
             "trickortreat",
-            "forestscurse",
-            "bodyslam"
+            "rest"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "machamp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "steadfast",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -57,17 +56,18 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "bodyslam",
+            "bulkup"
           ]
         },
         {
           "nickname": null,
-          "species": "pikachu",
+          "species": "trevenant",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "naturalcure",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -77,7 +77,68 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "growth",
+            "forestscurse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -90,9 +151,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -102,17 +163,17 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
         },
         {
           "nickname": null,
-          "species": "machamp",
+          "species": "slowbro",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "regenerator",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -122,7 +183,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "irondefense"
           ]
         },
         {
@@ -130,9 +191,9 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "roughskin",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -142,7 +203,67 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -158,7 +279,15 @@
       "p2": "move 1"
     },
     {
-      "p1": "move 3",
+      "p1": "switch 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "switch 3",
       "p2": "move 1"
     },
     {
@@ -166,7 +295,11 @@
       "p2": "move 1"
     },
     {
-      "p1": "move 3",
+      "p1": "switch 3",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
       "p2": "move 1"
     }
   ]
