@@ -8,8 +8,10 @@
 // no position either, as in the engine: Showdown still sorts its handlers when it's the
 // source of an event, such as the user of a Future Sight that lands after it has switched
 // out, by the Speed it last had on the field, though it ignores its item and ability there.
-// Its handlers are left out too, unless they tie, as they can. A tie that can't be written
-// as a value is described instead, for the unnamed ties.
+// Its handlers are left out too, unless they tie, as they can. Actions go by their
+// Pokémon's slot instead, as only team preview's belong to Pokémon on the bench (see
+// `positionsOf`). A tie that can't be written as a value is described instead, for the
+// unnamed ties.
 //
 // These are plain functions of Showdown's objects, with no state of their own.
 
@@ -57,7 +59,16 @@ export const describe = (h: Handler) => `${placeOf(h.effectHolder)} ${effectId(h
 /** The step of the end of a turn that a handler runs in, by Showdown's number for it. */
 export const stepOf = (h: Handler) => (h.order ? `end-${h.order}` : 'end');
 
-/** Where each action's Pokémon is. */
+/**
+ * Where each action's Pokémon is.
+ *
+ * @remarks
+ * Unlike {@link positionOf}, this keeps `getSlot`, which gives a Pokémon on the bench its
+ * place there. An action that a roll names, such as a move, a switch or an event, belongs to
+ * a Pokémon in an active slot, so it gets a position on the field anyway. Only team
+ * preview's actions belong to Pokémon on the bench, and their ties have no name, so they're
+ * written by place in the team, such as `p1d`, as recordings already have them.
+ */
 export const positionsOf = (actions: Action[]) => actions.map(a => a.pokemon?.getSlot() ?? 'field');
 
 /** A sorted list of effects as a roll's value, or null if it can't be written as one. */
