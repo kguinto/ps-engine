@@ -1,16 +1,16 @@
 {
-  "about": "Raging Fury locks its user into it for two or three turns, then confuses it, and lands a critical hit, from Super Luck and a Scope Lens",
+  "about": "Raging Fury locks its user into it for two or three turns, then confuses it, and lands a critical hit, from a Scope Lens",
   "subjects": [
     "move:ragingfury"
   ],
   "expect": [
-    "|move|p1a: Arcanine|Raging Fury|p2a: Noivern\n|-resisted|p2a: Noivern|1\n|-crit|p2a: Noivern",
+    "|move|p1a: Arcanine|Raging Fury|p2a: Dragonite\n|-resisted|p2a: Dragonite|1\n|-crit|p2a: Dragonite",
     "|-start|p1a: Arcanine|confusion|[fatigue]"
   ],
   "game_type": "singles",
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000009",
   "players": [
     {
       "name": "Red",
@@ -20,9 +20,9 @@
           "species": "arcanine",
           "gender": "M",
           "shiny": false,
-          "ability": "superluck",
+          "ability": "flashfire",
           "item": "scopelens",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -34,6 +34,106 @@
           "moves": [
             "ragingfury"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "ariados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sniper",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "maushold",
+          "gender": "N",
+          "shiny": false,
+          "ability": "cheekpouch",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "salamence",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "metagross",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kangaskhan",
+          "gender": "F",
+          "shiny": false,
+          "ability": "earlybird",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
         }
       ]
     },
@@ -42,24 +142,124 @@
       "team": [
         {
           "nickname": null,
-          "species": "noivern",
+          "species": "dragonite",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "multiscale",
           "item": null,
-          "nature": "serious",
+          "nature": "timid",
           "stat_points": {
-            "hp": 32,
+            "hp": 12,
             "atk": 0,
-            "def": 32,
+            "def": 12,
             "spa": 0,
-            "spd": 32,
-            "spe": 0
+            "spd": 12,
+            "spe": 30
           },
           "moves": [
             "agility",
             "roost",
             "tailwind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "skarmory",
+          "gender": "M",
+          "shiny": false,
+          "ability": "weakarmor",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gallade",
+          "gender": "M",
+          "shiny": false,
+          "ability": "justified",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "bellibolt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "electromorphosis",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "virizion",
+          "gender": "N",
+          "shiny": false,
+          "ability": "justified",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "armarouge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -67,8 +267,8 @@
   ],
   "choices": [
     {
-      "p1": "team 1",
-      "p2": "team 1"
+      "p1": "team 123",
+      "p2": "team 123"
     },
     {
       "p1": "move 1",
