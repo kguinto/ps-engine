@@ -1,21 +1,21 @@
 {
-  "about": "Accelerock (priority +1) moves before a faster foe; Crush Claw (95% accuracy) misses at least once, and its 50% chance to lower the target's Defense goes each way. With Super Luck and a Scope Lens, both roll for a critical hit each way",
+  "about": "Accelerock (priority +1) moves before a faster foe; Crush Claw (95% accuracy) misses at least once, and its 50% chance to lower the target's Defense goes each way. With a Scope Lens, both roll for a critical hit each way",
   "subjects": [
     "move:accelerock",
     "move:crushclaw"
   ],
   "expect": [
-    "|move|p1a: Lycanroc|Crush Claw|p2a: Garchomp|[miss]",
-    "|-unboost|p2a: Garchomp|def|1",
-    "|move|p1a: Lycanroc|Crush Claw|p2a: Garchomp\n|-crit|p2a: Garchomp",
-    "|move|p1a: Lycanroc|Crush Claw|p2a: Garchomp\n|split|p2",
-    "|move|p1a: Lycanroc|Accelerock|p2a: Garchomp\n|-resisted|p2a: Garchomp|1\n|-crit|p2a: Garchomp",
-    "|move|p1a: Lycanroc|Accelerock|p2a: Garchomp\n|-resisted|p2a: Garchomp|1\n|split|p2"
+    "|move|p1a: Lycanroc|Crush Claw|p2a: Kommo-o|[miss]",
+    "|-unboost|p2a: Kommo-o|def|1",
+    "|move|p1a: Lycanroc|Crush Claw|p2a: Kommo-o\n|-crit|p2a: Kommo-o",
+    "|move|p1a: Lycanroc|Crush Claw|p2a: Kommo-o\n|split|p2",
+    "|move|p1a: Lycanroc|Accelerock|p2a: Kommo-o\n|-resisted|p2a: Kommo-o|1\n|-crit|p2a: Kommo-o",
+    "|move|p1a: Lycanroc|Accelerock|p2a: Kommo-o\n|-resisted|p2a: Kommo-o|1\n|split|p2"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000002",
+  "seed": "sodium,00000000000000000000000000000050",
   "players": [
     {
       "name": "Red",
@@ -25,7 +25,7 @@
           "species": "lycanrocdusk",
           "gender": "M",
           "shiny": false,
-          "ability": "superluck",
+          "ability": "toughclaws",
           "item": "scopelens",
           "nature": "brave",
           "stat_points": {
@@ -40,6 +40,106 @@
             "accelerock",
             "crushclaw"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "umbreon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         }
       ]
     },
@@ -48,22 +148,122 @@
       "team": [
         {
           "nickname": null,
-          "species": "garchomp",
+          "species": "kommoo",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "overcoat",
           "item": "leftovers",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
-            "hp": 32,
+            "hp": 22,
             "atk": 0,
-            "def": 32,
+            "def": 22,
             "spa": 0,
-            "spd": 32,
-            "spe": 0
+            "spd": 0,
+            "spe": 22
           },
           "moves": [
             "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "umbreon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -71,8 +271,8 @@
   ],
   "choices": [
     {
-      "p1": "team 1",
-      "p2": "team 1"
+      "p1": "team 123",
+      "p2": "team 123"
     },
     {
       "p1": "move 2",
