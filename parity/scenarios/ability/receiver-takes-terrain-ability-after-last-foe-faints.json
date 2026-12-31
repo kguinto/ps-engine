@@ -1,6 +1,10 @@
 {
   "about": "When Receiver takes Psychic Surge after the last foe has fainted, the Psychic Seed it sets off is used up but raises nothing",
-  "subjects": ["ability:receiver", "ability:psychicsurge", "item:psychicseed"],
+  "subjects": [
+    "ability:receiver",
+    "ability:psychicsurge",
+    "item:psychicseed"
+  ],
   "expect": [
     "|faint|p2a: Snorlax\n|faint|p2b: Pincurchin\n|faint|p1a: Indeedee\n|-ability|p1b: Passimian|Psychic Surge|Receiver|[from] ability: Receiver|[of] p1a: Indeedee",
     "|-enditem|p1b: Passimian|Psychic Seed\n|\n|win|Red"
@@ -14,12 +18,52 @@
       "team": [
         {
           "nickname": null,
+          "species": "ninetales",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "healingwish"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
           "species": "indeedee",
           "gender": "M",
           "shiny": false,
           "ability": "psychicsurge",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -34,32 +78,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
-          "gender": "M",
-          "shiny": false,
-          "ability": "honeygather",
-          "item": null,
-          "nature": "serious",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "nastyplot"
-          ]
-        },
-        {
-          "nickname": null,
           "species": "passimian",
           "gender": "M",
           "shiny": false,
           "ability": "receiver",
           "item": "psychicseed",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -71,6 +95,46 @@
           "moves": [
             "protect"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         }
       ]
     },
@@ -79,10 +143,50 @@
       "team": [
         {
           "nickname": null,
+          "species": "gardevoir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "healingwish"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magicguard",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "healingwish"
+          ]
+        },
+        {
+          "nickname": null,
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
           "nature": "adamant",
           "stat_points": {
@@ -95,7 +199,7 @@
           },
           "moves": [
             "protect",
-            "explosion"
+            "selfdestruct"
           ]
         },
         {
@@ -105,7 +209,7 @@
           "shiny": false,
           "ability": "electricsurge",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -116,7 +220,47 @@
           },
           "moves": [
             "protect",
-            "nastyplot"
+            "charge"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -124,11 +268,19 @@
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1, switch 3",
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "switch 3",
+      "p2": "switch 3, switch 4"
+    },
+    {
+      "p1": "move 1, switch 4",
       "p2": "move 1, move 1"
     },
     {
