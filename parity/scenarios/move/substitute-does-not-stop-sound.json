@@ -5,7 +5,8 @@
   ],
   "expect": [
     "|-start|p1a: Snorlax|Substitute",
-    "|-damage|p1a: Snorlax"
+    "|move|p2a: Noivern|Hyper Voice|p1a: Snorlax|[spread] p1a,p1b\n|split|p1\n|-damage|p1a: Snorlax|151/235",
+    "|move|p2b: Seviper|Night Slash|p1a: Snorlax\n|split|p1\n|-damage|p1a: Snorlax|109/235"
   ],
   "regulation": "M-D",
   "patch": null,
