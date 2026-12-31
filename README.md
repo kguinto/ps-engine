@@ -1,28 +1,44 @@
 # ps-engine
 
-A battle engine for Pokémon Champions, written in Rust. It aims to give the same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown).
+A battle engine for Pokémon Champions, written in Rust. It's built to give the same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown), down to the order of events and the odds of every random roll.
 
-Early days. It plays singles and doubles battles from team preview to the end:
+It plays singles and doubles battles from team preview to the end.
 
-- Turns, in Showdown's order, with speed ties.
-- Attacks, with damage, critical hits, type effectiveness and accuracy.
-- Switching, including switches forced by moves such as U-turn and Roar or by items such as Eject Button and Red Card, and replacing Pokémon that faint.
-- Mega Evolution, and other changes of forme, for the rest of the battle or until the Pokémon switches out.
-- Transforming into a copy of another Pokémon, with its species, types, stats, moves, stat stages and ability, as Transform and Imposter do, until the Pokémon switches out.
-- Pokémon disguised as another of their side's in the log, as Illusion does, until a hit or a change of ability breaks the disguise.
-- Abilities given, swapped or suppressed mid-battle, by moves such as Skill Swap and Gastro Acid and by other abilities.
-- Types changed or added mid-battle, by moves such as Soak and Forest's Curse and by abilities such as Protean, until the Pokémon switches out.
-- Moves drawn away from the Pokémon they were aimed at, by moves such as Follow Me and abilities such as Lightning Rod, and partners swapping places, as with Ally Switch.
-- A Pokémon going inside its partner, as Tatsugiri does with Commander, where moves can't reach it and it makes no choice until it comes back out.
-- Stats shared or swapped mid-battle, by moves such as Power Split and Speed Swap, until the Pokémon switches out or changes forme.
-- Held items taken, given, thrown or eaten mid-battle, by moves such as Trick, Knock Off and Fling and by abilities, and items ignored, as with Klutz.
-- Entry hazards, which hurt, poison or slow Pokémon that switch in, and moves that clear them.
-- Status conditions, such as paralysis and freezing, and partial support for confusion.
-- Partial support for weather, terrains and other conditions on a position, a side or the whole field, such as an attack set to land there later.
+## How it works
 
-Only part of Showdown's moves, abilities and items are ported. When a battle comes to one that isn't, it stops with an error naming it. [The status page](https://ps-engine-parity.pages.dev/status.html) has the exact counts of what matches so far, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows each test battle step by step.
+- **A battle is a value.** You give the engine a battle's state and both players' choices, and it returns the state at the next decision, with a log of what happened. The state you passed in doesn't change, so you can keep it and try something else from the same point.
+- **You decide the luck.** The engine never makes a random choice of its own. Each critical hit, damage roll, random target and speed tie has a name, and comes back with its possible results and their odds. You can replay a turn and set any of them by name.
+- **The same input always gives the same result.**
+- **You can see why.** Each step can include a trace of the effects that ran, the rolls, and each damage calculation step by step.
 
-The crate's documentation covers the interface: `cargo doc -p ps-engine --open`.
+## What it covers
+
+- **Turns:** Showdown's order of play, with priority, Speed and ties.
+- **Attacks:** damage, accuracy, critical hits, type effectiveness and side effects.
+- **Switching:** by choice, forced by a move or an item, and to replace Pokémon that faint.
+- **Conditions:** statuses such as paralysis, conditions such as confusion, weather, terrains, entry hazards, and others on a position, a side or the whole field.
+- **Changes during a battle:** to stats, types, abilities, held items and formes, including Mega Evolution, Transform and Illusion.
+- **Doubles:** spread moves, moves drawn to another target, and partners that swap places or act together.
+
+Nearly every move, ability and item in Champions is ported. When a battle reaches a rare case that isn't, the engine stops with an error naming it instead of guessing. It doesn't check that teams are legal.
+
+## How it's checked
+
+Every change is tested against recordings of Showdown: battles written to test each mechanic, and random ones. New random battles are played every night to find differences that those miss.
+
+- [Status page](https://ps-engine-parity.pages.dev/status.html): what matches Showdown so far.
+- [Battle viewer](https://ps-engine-parity.pages.dev): each test battle, step by step.
+- [parity/README.md](parity/README.md): how the checks work.
+
+## Documentation
+
+To read how to use the engine from Rust, with an example battle:
+
+```sh
+cargo doc -p ps-engine --open
+```
+
+[AGENTS.md](AGENTS.md) has the repo's layout, commands and rules for contributing.
 
 ## License
 
