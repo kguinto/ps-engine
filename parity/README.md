@@ -254,8 +254,11 @@ cargo xtask parity make-legal turn/order-by-speed   # rewrite and record one, or
 ```
 
 It keeps each Pokémon if it can, with a legal ability and a filler move in place of what it can't
-have. Otherwise it finds another species that has everything the scenario needs, as close as
-possible, with the same Speed (`harness/src/legal-variants.ts`). It tries these together until the
+have (or, for Ditto, which learns no filler, its own Transform). Otherwise it finds another species
+that has everything the scenario needs, as close as possible, with the same Speed
+(`harness/src/legal-variants.ts`). A Pokémon with more than the 66 Stat Points a set may have keeps
+its Speed and loses the rest from its other stats, a point at a time from whichever has most, and
+the report notes it, since a hit may then do other damage. It tries these together until the
 battle goes the same way (`legal-search.ts`), and then looks for fillers and abilities that change
 nothing the battle uses (below). For each try, it fills each side to six with quiet Pokémon picked
 at random, always the same ones for the same `--seed`, plays the battle and compares it
@@ -267,7 +270,9 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
   each step. How much damage a hit did isn't compared. A scenario about a tie also has to have the
   same ties, settled the same way.
 - **Its `expect` still holds.** Only what follows from another Pokémon is written again: its
-  name, its full HP and the filler it uses. Any other number has to be the same.
+  name, its full HP, the filler it uses, and an ability it has in place of another where a line
+  such as Skill Swap's shows the ability it had (only ever Honey Gather's replacement, since any
+  other ability that `expect` names is kept). Any other number has to be the same.
 - **It runs the same code** of Showdown's, measured as coverage does: every block and every roll's
   answer, for its subjects and everything else. The exceptions are what was replaced, the battle
   engine's code that only ran while a replaced filler was used (`filler-stretches.ts`), passing over

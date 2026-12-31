@@ -71,3 +71,21 @@ test('a change to a stat that something else made is kept', () => {
     'state {"weather":{},"terrain":{},"field":{}} became |-unboost|p1a|def|1',
   );
 });
+
+/** Audino swapping Klutz for Snorlax's ability, which replaced another. */
+const swapped = (ability: string): Cast => [
+  { names: ['Audino'], original: 1, fillers: [[]] },
+  { names: ['Snorlax'], original: 1, fillers: [[ability]] },
+];
+const swap = (ability: string) =>
+  step(`|-activate|p1a: Audino|move: Skill Swap|${ability}|Klutz|[of] p2a: Snorlax`);
+
+test("an ability in place of another counts in a line that names it as its [of]'s", () => {
+  assert.deepEqual(
+    compareOutlines(
+      outline([swap('Honey Gather')], swapped('Honey Gather')),
+      outline([swap('Thick Fat')], swapped('Thick Fat')),
+    ),
+    { apart: 0, first: null },
+  );
+});

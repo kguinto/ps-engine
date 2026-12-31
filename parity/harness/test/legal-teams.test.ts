@@ -18,7 +18,7 @@ import { benchMember } from '../src/fillers.ts';
 import { LegalPool } from '../src/legal-pool.ts';
 import { findLegalTeams, isLegal } from '../src/legal-search.ts';
 import type { Found } from '../src/legal-search.ts';
-import { pointsForSpeed, speedOf } from '../src/legal-variants.ts';
+import { LegalVariants, pointsForSpeed, speedOf, withinPoints } from '../src/legal-variants.ts';
 import { onlyDuring, replacedFillers } from '../src/filler-stretches.ts';
 import { NamedThings } from '../src/named-things.ts';
 import { Picker } from '../src/picker.ts';
@@ -165,12 +165,13 @@ test('a full team replaces a Pokémon that had nobody behind it, and it acts fro
 });
 
 /** A Pokémon as the log writes it. */
-const written = (name: string, maxhp: number, moves: string[]) => ({
+const written = (name: string, maxhp: number, moves: string[], ability = 'Honey Gather') => ({
   name,
   species: name,
   details: `${name}, L50, M`,
   maxhp,
   moves,
+  ability,
 });
 
 test('only what follows from another Pokémon changes in expected text', () => {
@@ -211,6 +212,119 @@ test('only what follows from another Pokémon changes in expected text', () => {
   // Damage isn't written again, so this can't be met.
   const damage = '|-damage|p1a: Snorlax|200/235';
   assert.deepEqual(rewritten(damage), { missing: damage });
+});
+
+test('the ability a Pokémon has in place of Honey Gather is written into expected text', () => {
+  const before = [
+    [written('Snorlax', 235, []), written('Garchomp', 183, [])],
+    [written('Venusaur', 155, ['Worry Seed'], 'Chlorophyll')],
+  ];
+  const after = [
+    [written('Snorlax', 235, [], 'Thick Fat'), written('Garchomp', 183, [], 'Rough Skin')],
+    [written('Venusaur', 155, ['Worry Seed'], 'Chlorophyll')],
+  ];
+  const log = [
+    '|-ability|p1a: Snorlax|Insomnia|Thick Fat|[from] move: Worry Seed',
+    '|-activate|p1b: Garchomp|ability: Rough Skin',
+  ].join('\n');
+  // Either Pokémon could have had it, so the one the log has is found.
+  assert.deepEqual(
+    expectedText(
+      ['|-ability|p1a: Snorlax|Insomnia|Honey Gather|[from] move: Worry Seed'],
+      log,
+      before,
+      after,
+    ),
+    { texts: ['|-ability|p1a: Snorlax|Insomnia|Thick Fat|[from] move: Worry Seed'] },
+  );
+  assert.deepEqual(
+    expectedText(['|-activate|p1b: Garchomp|ability: Honey Gather'], log, before, after),
+    { texts: ['|-activate|p1b: Garchomp|ability: Rough Skin'] },
+  );
+  // Only a whole field is an ability.
+  const partly = '|-ability|p1a: Snorlax|Insomnia|Honey Gathered';
+  assert.deepEqual(expectedText([partly], log, before, after), { missing: partly });
+});
+
+test('Honey Gather in expected text is replaced, not needed', () => {
+  const original = scenario(
+    'Worry Seed gives its target Insomnia',
+    [set('venusaur', ['worryseed']), snorlax()],
+    [snorlax(), snorlax()],
+    [
+      { p1: 'team 12', p2: 'team 12' },
+      { p1: 'move 1 1, move 1', p2: 'move 1, move 1' },
+    ],
+    ['|-ability|p2a: Snorlax|Insomnia|Honey Gather|[from] move: Worry Seed'],
+  );
+  const found = rewrite(original);
+  assert.ok('rewrites' in found, JSON.stringify(found));
+
+  for (const made of found.rewrites) {
+    const { species, ability } = made.players[1].team[0] as PokemonSet;
+    const { dex } = pool.validator;
+    assert.notEqual(ability, 'honeygather');
+    assert.deepEqual(made.expect, [
+      `|-ability|p2a: ${dex.species.get(species).name}|Insomnia|${dex.abilities.get(ability).name}|[from] move: Worry Seed`,
+    ]);
+  }
+});
+
+test('Stat Points over the limit come off the other stats with most first, keeping Speed', () => {
+  const { dex } = pool.validator;
+  const bulky = { hp: 32, atk: 0, def: 32, spa: 0, spd: 32, spe: 0 };
+  assert.deepEqual(withinPoints({ ...bulky, spe: 10 }, 56), {
+    hp: 18,
+    atk: 0,
+    def: 19,
+    spa: 0,
+    spd: 19,
+    spe: 10,
+  });
+  assert.deepEqual(withinPoints(bulky, 96), bulky);
+  // A stand-in that needs a Speed point has one fewer elsewhere, from HP first.
+  assert.deepEqual(pointsForSpeed(dex, set('dondozo', [], { stat_points: { ...bulky } }), 50), {
+    nature: 'sassy',
+    stat_points: { hp: 21, atk: 0, def: 22, spa: 0, spd: 22, spe: 1 },
+  });
+
+  const original = leftovers();
+  (original.players[1].team[0] as PokemonSet).stat_points = { ...bulky };
+  const found = rewrite(original);
+  assert.ok('rewrites' in found, JSON.stringify(found));
+  const [made] = found.rewrites;
+  assert.ok(made);
+  assert.deepEqual(made.players[1].team[0]?.stat_points, {
+    hp: 22,
+    atk: 0,
+    def: 22,
+    spa: 0,
+    spd: 22,
+    spe: 0,
+  });
+  assert.ok(
+    readingNotes(original, made).includes(
+      'it had more than 66 Stat Points, so what a hit does may differ: ' +
+        'snorlax: hp 32 to 22, def 32 to 22, spd 32 to 22',
+    ),
+  );
+});
+
+test('a species that learns no filler keeps a move of its own', () => {
+  // Ditto learns only Transform.
+  const original = scenario(
+    'Imposter copies the foe facing Ditto',
+    [set('ditto', ['nastyplot'], { ability: 'imposter', gender: 'N' }), snorlax()],
+    [snorlax(), snorlax()],
+    [],
+    ['|-transform|p1a: Ditto|p2b: Snorlax|[from] ability: Imposter'],
+  );
+  const variants = new LegalVariants(pool, new NamedThings('ability/a-test', original));
+  const { kept } = variants.of(original.players[0].team[0] as PokemonSet);
+  assert.deepEqual(
+    kept.map(({ ability, moves }) => [ability, moves]),
+    [['imposter', ['transform']]],
+  );
 });
 
 /** One side with Pokémon of these names. */
