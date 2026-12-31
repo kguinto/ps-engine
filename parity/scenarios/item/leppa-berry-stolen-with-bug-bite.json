@@ -1,9 +1,11 @@
 {
   "about": "Leppa Berry eaten with Bug Bite restores PP to a move that has some left, twice as much for a Pokémon with Ripen",
-  "subjects": ["item:leppaberry"],
+  "subjects": [
+    "item:leppaberry"
+  ],
   "expect": [
     "|-enditem|p2a: Snorlax|Leppa Berry|[from] stealeat",
-    "|-activate|p1a: Flapple|item: Leppa Berry|Bug Bite|[consumed]"
+    "|-activate|p1a: Victreebel|item: Leppa Berry|Bug Bite|[consumed]"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -14,12 +16,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "flapple",
+          "species": "victreebel",
           "gender": "M",
           "shiny": false,
-          "ability": "ripen",
+          "ability": "chlorophyll",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -29,17 +31,18 @@
             "spe": 0
           },
           "moves": [
-            "bugbite"
+            "bugbite",
+            "swordsdance"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "grafaiai",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "poisontouch",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -49,7 +52,88 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "doodle",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -62,9 +146,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": "leppaberry",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -74,17 +158,17 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "appletun",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "ripen",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -94,7 +178,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -102,11 +266,15 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1 1, move 1",
+      "p1": "move 2, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 2",
       "p2": "move 1, move 1"
     }
   ]

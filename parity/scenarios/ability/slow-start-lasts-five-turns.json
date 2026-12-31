@@ -1,25 +1,27 @@
 {
-  "about": "Slow Start halves the Attack and Speed of Regigigas for five ends of turn, so in the sixth turn its Crunch hits harder and it moves before Machamp. Fainting after it wore off says nothing more",
-  "subjects": ["ability:slowstart"],
+  "about": "Slow Start halves the Attack and Speed of Houndstone for five ends of turn from when it gets it by Skill Swap, so in the turn after those its Crunch hits harder and it moves before Machamp. Fainting after it wore off says nothing more",
+  "subjects": [
+    "ability:slowstart"
+  ],
   "expect": [
-    "|-start|p1a: Regigigas|ability: Slow Start",
-    "|-end|p1a: Regigigas|Slow Start"
+    "|-start|p1a: Houndstone|ability: Slow Start",
+    "|-end|p1a: Houndstone|Slow Start"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000002",
+  "seed": "sodium,00000000000000000000000000000010",
   "players": [
     {
       "name": "Red",
       "team": [
         {
           "nickname": null,
-          "species": "regigigas",
-          "gender": "N",
+          "species": "houndstone",
+          "gender": "M",
           "shiny": false,
-          "ability": "slowstart",
-          "item": null,
-          "nature": "serious",
+          "ability": "fluffy",
+          "item": "leftovers",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -30,18 +32,39 @@
           },
           "moves": [
             "crunch",
-            "nastyplot",
+            "rest",
             "memento"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "gardevoir",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 20
+          },
+          "moves": [
+            "skillswap",
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,7 +74,67 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -61,12 +144,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
-          "gender": "M",
+          "species": "regigigas",
+          "gender": "N",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "slowstart",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -76,7 +159,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "sleeptalk"
           ]
         },
         {
@@ -84,9 +167,9 @@
           "species": "machamp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "guts",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -96,7 +179,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -104,35 +267,39 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1 1, move 1",
+      "p1": "move 2, move 1 1",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 1",
+      "p1": "move 2, move 1 -1",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 1",
+      "p1": "move 1 1, move 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 1",
+      "p1": "move 2, move 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 1",
+      "p1": "move 2, move 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 1 1, move 1",
+      "p1": "move 2, move 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 3 1, move 1",
+      "p1": "move 1 1, move 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 3 1, move 2",
       "p2": "move 1, move 1"
     }
   ]
