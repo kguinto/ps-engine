@@ -1,11 +1,11 @@
 {
-  "about": "Golisopod, left just above half by Super Fang, falls to half to Wave Crash's recoil and leaves once its action is over",
+  "about": "Quaquaval, with Emergency Exit copied from Golisopod by Doodle and left just above half by Super Fang, falls to half to Wave Crash's recoil and leaves once its action is over",
   "subjects": [
     "ability:emergencyexit"
   ],
   "expect": [
-    "|-damage|p1a: Golisopod|",
-    "|-activate|p1a: Golisopod|ability: Emergency Exit",
+    "|-damage|p1a: Quaquaval|",
+    "|-activate|p1a: Quaquaval|ability: Emergency Exit",
     "|switch|p1a: Snorlax"
   ],
   "regulation": "M-D",
@@ -17,12 +17,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "golisopod",
+          "species": "quaquaval",
           "gender": "M",
           "shiny": false,
-          "ability": "emergencyexit",
+          "ability": "torrent",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 1,
             "atk": 0,
@@ -32,18 +32,18 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot",
+            "bulkup",
             "wavecrash"
           ]
         },
         {
           "nickname": null,
-          "species": "machamp",
+          "species": "grafaiai",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "unburden",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -53,7 +53,8 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "doodle",
+            "swordsdance"
           ]
         },
         {
@@ -61,9 +62,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "immunity",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -73,7 +74,67 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -83,33 +144,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "garchomp",
+          "species": "scrafty",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "moxie",
           "item": null,
-          "nature": "serious",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 32
-          },
-          "moves": [
-            "superfang",
-            "irondefense"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "kangaskhan",
-          "gender": "M",
-          "shiny": false,
-          "ability": "honeygather",
-          "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -119,7 +159,108 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "superfang",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golisopod",
+          "gender": "M",
+          "shiny": false,
+          "ability": "emergencyexit",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tyranitar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -127,15 +268,15 @@
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1, move 1",
+      "p1": "move 1, move 1 2",
       "p2": "move 1 1, move 1"
     },
     {
-      "p1": "move 2 1, move 1",
+      "p1": "move 2 1, move 2",
       "p2": "move 2, move 1"
     },
     {

@@ -1,10 +1,15 @@
 {
   "about": "A berry taken with Bug Bite or Pluck is eaten by the user, Cheek Pouch heals after the berry does, and Cud Chew doesn't eat it again",
-  "subjects": ["move:bugbite", "move:pluck", "ability:cheekpouch", "ability:cudchew"],
+  "subjects": [
+    "move:bugbite",
+    "move:pluck",
+    "ability:cheekpouch",
+    "ability:cudchew"
+  ],
   "expect": [
-    "|-enditem|p2a: Gengar|Sitrus Berry|[from] stealeat|[move] Bug Bite|[of] p1a: Diggersby",
+    "|-enditem|p2a: Dedenne|Sitrus Berry|[from] stealeat|[move] Bug Bite|[of] p1a: Forretress",
     "[from] ability: Cheek Pouch",
-    "|-enditem|p2b: Gengar|Sitrus Berry|[from] stealeat|[move] Pluck|[of] p1b: Farigiraf"
+    "|-enditem|p2b: Farigiraf|Oran Berry|[from] stealeat|[move] Pluck|[of] p1b: Decidueye"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -15,12 +20,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "diggersby",
+          "species": "forretress",
           "gender": "M",
           "shiny": false,
-          "ability": "cheekpouch",
+          "ability": "overcoat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -31,17 +36,17 @@
           },
           "moves": [
             "bugbite",
-            "nastyplot"
+            "irondefense"
           ]
         },
         {
           "nickname": null,
-          "species": "farigiraf",
+          "species": "decidueye",
           "gender": "M",
           "shiny": false,
-          "ability": "cudchew",
+          "ability": "overgrow",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -52,7 +57,87 @@
           },
           "moves": [
             "pluck",
-            "nastyplot"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "immunity",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -62,12 +147,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "gengar",
+          "species": "dedenne",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "cheekpouch",
           "item": "sitrusberry",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -77,18 +162,41 @@
             "spe": 0
           },
           "moves": [
-            "seismictoss",
+            "entrainment",
+            "superfang",
+            "charm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "farigiraf",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cudchew",
+          "item": "oranberry",
+          "nature": "timid",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 30
+          },
+          "moves": [
+            "skillswap",
+            "nightshade",
             "nastyplot"
           ]
         },
         {
           "nickname": null,
-          "species": "gengar",
+          "species": "slowbro",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
-          "item": "sitrusberry",
-          "nature": "serious",
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -98,8 +206,67 @@
             "spe": 0
           },
           "moves": [
-            "seismictoss",
-            "nastyplot"
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "immunity",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -107,20 +274,24 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1 1, move 1 2",
+      "p1": "move 2, move 2",
       "p2": "move 1 1, move 1 2"
     },
     {
-      "p1": "move 2, move 2",
-      "p2": "move 2, move 2"
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 2 1, move 2 2"
     },
     {
       "p1": "move 2, move 2",
-      "p2": "move 2, move 2"
+      "p2": "move 3 1, move 3"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 3 1, move 3"
     }
   ]
 }

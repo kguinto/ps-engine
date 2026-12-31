@@ -1,9 +1,13 @@
 {
   "about": "A target eats a flung berry as its own: Cud Chew eats it again a turn later, and Cheek Pouch heals naming the thrower",
-  "subjects": ["move:fling", "ability:cudchew", "ability:cheekpouch"],
+  "subjects": [
+    "move:fling",
+    "ability:cudchew",
+    "ability:cheekpouch"
+  ],
   "expect": [
-    "|-activate|p2a: Snorlax|ability: Cud Chew",
-    "|[from] ability: Cheek Pouch|[of] p1b: Machamp"
+    "|-activate|p2a: Farigiraf|ability: Cud Chew",
+    "|[from] ability: Cheek Pouch|[of] p1a: Snorlax"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -14,12 +18,34 @@
       "team": [
         {
           "nickname": null,
-          "species": "machamp",
+          "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "immunity",
+          "item": "oranberry",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "fling",
+            "bellydrum",
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "passimian",
+          "gender": "M",
+          "shiny": false,
+          "ability": "receiver",
           "item": "sitrusberry",
-          "nature": "serious",
+          "nature": "brave",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -30,7 +56,8 @@
           },
           "moves": [
             "fling",
-            "bulkup"
+            "bulkup",
+            "seismictoss"
           ]
         },
         {
@@ -38,9 +65,9 @@
           "species": "machamp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
-          "item": "oranberry",
-          "nature": "serious",
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -50,8 +77,67 @@
             "spe": 0
           },
           "moves": [
-            "fling",
             "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -61,19 +147,19 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "farigiraf",
           "gender": "M",
           "shiny": false,
           "ability": "cudchew",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 0
+            "spe": 8
           },
           "moves": [
             "nastyplot"
@@ -81,12 +167,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "diggersby",
           "gender": "M",
           "shiny": false,
           "ability": "cheekpouch",
           "item": null,
-          "nature": "serious",
+          "nature": "brave",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -96,8 +182,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot",
-            "bellydrum"
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "immunity",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -105,23 +270,23 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 2, move 2",
-      "p2": "move 1, move 2"
-    },
-    {
-      "p1": "move 1 1, move 1 2",
+      "p1": "move 2, move 3 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 2",
+      "p1": "move 1 2, move 1 1",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 2",
+      "p1": "move 3, move 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 3, move 2",
       "p2": "move 1, move 1"
     }
   ]
