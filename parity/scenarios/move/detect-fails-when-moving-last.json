@@ -1,6 +1,8 @@
 {
   "about": "Detect fails if everyone else has already moved",
-  "subjects": ["move:detect"],
+  "subjects": [
+    "move:detect"
+  ],
   "expect": [
     "|-fail|p1b: Umbreon"
   ],
@@ -16,9 +18,9 @@
           "species": "lucario",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "justified",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -36,9 +38,9 @@
           "species": "umbreon",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "synchronize",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -56,9 +58,69 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "empoleon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "competitive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cofagrigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "mummy",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -78,19 +140,19 @@
       "team": [
         {
           "nickname": null,
-          "species": "meowscarada",
+          "species": "sceptile",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "overgrow",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 0
+            "spe": 3
           },
           "moves": [
             "detect"
@@ -98,12 +160,32 @@
         },
         {
           "nickname": null,
-          "species": "greninja",
+          "species": "zangoose",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "toxicboost",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "detect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grafaiai",
+          "gender": "M",
+          "shiny": false,
+          "ability": "poisontouch",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -113,7 +195,67 @@
             "spe": 0
           },
           "moves": [
-            "detect"
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetales",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regice",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "porygonz",
+          "gender": "N",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
           ]
         }
       ]
@@ -121,8 +263,8 @@
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "switch 3, move 1",

@@ -10,8 +10,9 @@
 //
 // A move that can't miss and that nothing changes has no steps worth showing, so it isn't kept.
 
-import { asNumber, chains, wrap } from './calculation.ts';
+import { asNumber, chains } from './calculation.ts';
 import type { Tracing } from './calculation.ts';
+import { wrapMethod } from './method-wrap.ts';
 import type { CalculationStep, EffectTrace } from './scenario.ts';
 import type { Pokemon } from './showdown.ts';
 
@@ -114,7 +115,7 @@ export function watchAccuracy(tracing: Tracing) {
     }
   };
 
-  wrap(battle, 'runEvent', (run, args) => {
+  wrapMethod(battle, 'runEvent', (run, args) => {
     const [event, of, source, effect, relayed] = args as [string, Pokemon, Pokemon, Move, unknown];
 
     if (depth === null || tracing.depth() !== depth) {
@@ -176,7 +177,7 @@ export function watchAccuracy(tracing: Tracing) {
     return result;
   });
 
-  wrap(battle, 'randomChance', (randomChance, args) => {
+  wrapMethod(battle, 'randomChance', (randomChance, args) => {
     if (check && depth !== null && tracing.depth() === depth && args[1] === 100) {
       finish(args[0] as number);
     }
@@ -185,7 +186,7 @@ export function watchAccuracy(tracing: Tracing) {
   });
 
   const watchMethod = (method: string) => {
-    wrap(battle.actions, method, (run, args) => {
+    wrapMethod(battle.actions, method, (run, args) => {
       const outer = { depth, user, check, boosts };
       depth = tracing.depth();
       user = args[1] as Pokemon;

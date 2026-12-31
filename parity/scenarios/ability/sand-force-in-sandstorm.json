@@ -1,6 +1,8 @@
 {
   "about": "Sand Force strengthens Excadrill's Drill Run and Iron Head in a sandstorm, but not its Aerial Ace",
-  "subjects": ["ability:sandforce"],
+  "subjects": [
+    "ability:sandforce"
+  ],
   "expect": [
     "|-weather|Sandstorm",
     "|move|p1a: Excadrill|Drill Run|p2a",
@@ -21,7 +23,7 @@
           "shiny": false,
           "ability": "sandforce",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -42,9 +44,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -54,7 +56,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mawile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hypercutter",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "barbaracle",
+          "gender": "M",
+          "shiny": false,
+          "ability": "pickpocket",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ampharos",
+          "gender": "M",
+          "shiny": false,
+          "ability": "plus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonguard"
           ]
         }
       ]
@@ -67,9 +149,29 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
           "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowkinggalar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -84,16 +186,76 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "starmie",
+          "gender": "N",
+          "shiny": false,
+          "ability": "analytic",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pawmot",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "ironfist",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
-            "hp": 32,
+            "hp": 0,
             "atk": 0,
-            "def": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "heliolisk",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sandveil",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "alakazam",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magicguard",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
             "spa": 0,
             "spd": 0,
             "spe": 0
@@ -107,8 +269,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",

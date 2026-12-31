@@ -1,0 +1,290 @@
+{
+  "about": "Encore turning a foe's move into Solar Beam aims it at random as it charges, and it strikes that Pokémon next turn with no second pick",
+  "subjects": [
+    "move:solarbeam",
+    "move:encore",
+    "condition:twoturnmove"
+  ],
+  "expect": [
+    "|move|p2a: Venusaur|Solar Beam|p1b: Snorlax|[from] lockedmove"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "whimsicott",
+          "gender": "F",
+          "shiny": false,
+          "ability": "prankster",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "encore",
+            "charm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "curse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "simipour",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "competitive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "coil"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "venusaur",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "solarbeam",
+            "sludgebomb"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "owntempo",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "curse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonsandstorm",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "serperior",
+          "gender": "M",
+          "shiny": false,
+          "ability": "contrary",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "runerigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "wanderingspirit",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hydrapple",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1234",
+      "p2": "team 1234"
+    },
+    {
+      "p1": "move 2 2, move 1",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 2 2, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 2 2, move 1"
+    },
+    {
+      "p1": "move 2 2, move 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

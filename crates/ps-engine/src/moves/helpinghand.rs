@@ -11,7 +11,7 @@
 //! It also holds the state struct [`HelpingHand`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::conditions::{ConditionHooks, Volatile};
@@ -57,9 +57,9 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     // Showdown's `newlySwitched` holds from coming in to the start of the next turn,
     // where `activeTurns` is counted, so a Pokémon on the field with no turns counted
     // came in this turn.
-    try_hit: Some(|battle, _, target| {
+    try_hit: Some(OwnTryHit::Check(|battle, _, target| {
         battle.state.pokemon(target).active_turns() == 0 || battle.will_move(target)
-    }),
+    })),
     hit: |battle, user, target| {
         // The condition lasts for this turn, and ends at its end.
         let helped = battle.state.pokemon(target).volatiles();
@@ -90,6 +90,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 /// Helping Hand's state: how many times it was started again this turn, from which
 /// Showdown's `multiplier` follows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct HelpingHand {
     /// How many times it was used on its holder again after the first.
     #[serde(default, skip_serializing_if = "is_zero")]

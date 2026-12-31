@@ -2,7 +2,8 @@
 //! be made, as Showdown's `chooseMove` and `chooseSwitch` check them.
 //!
 //! Choices are read slot by slot from the left, one for each Pokémon on the field. A
-//! slot whose Pokémon has fainted can be left out, and is passed over, or be passed
+//! slot whose Pokémon has fainted, or is inside its partner's mouth through Commander
+//! (`conditions/commanding.rs`), can be left out, and is passed over, or be passed
 //! explicitly; a Pokémon that can act can't be passed.
 //!
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
@@ -11,15 +12,17 @@
 //! only when a side has two places on the field. A side can also leave every choice to
 //! Showdown's automatic choice, which takes each Pokémon's first move that it can use.
 //! In doubles, it leaves a move that needs a target without one, and Showdown aims it at
-//! random: the roll `t1:p1a:bodyslam:target`, made as the move is used (`targets.rs`),
-//! except for a move aimed at a partner, which can only be aimed at the one there.
+//! random: the roll `t1:p1a:bodyslam:target`, made once the move is sure to be used
+//! (`targets.rs`), except for a move aimed at a partner, which can only be aimed at the
+//! one there.
 //!
 //! A move is checked against the options the request shows (`options.rs`, with what
 //! refused choices have shown since, `reveal.rs`), not worked out again here: the moves
 //! listed and how each is aimed, what the Pokémon is locked into, and whether it can Mega
 //! Evolve. A locked Pokémon, which has to recharge (`recharge.rs`) or strike with a
 //! two-turn move (`two_turn.rs`), can choose only that, as its first move with no target;
-//! a two-turn move strikes where it was aimed as it charged. A Pokémon offered only
+//! a two-turn move strikes where it was aimed as it charged, and another locked move, as
+//! Outrage is, is aimed where it was last. A Pokémon offered only
 //! Struggle can choose only it the same way.
 //!
 //! Two things come from the battle itself, as in Showdown, because the request can hide
@@ -35,15 +38,15 @@
 //! choice. Showdown checks those last, after the move itself, and takes a locked
 //! Pokémon's or Struggle's choice before them, leaving the Mega Evolution out.
 //!
-//! A switch is refused as invalid if there's no Pokémon in that place, it's already on
-//! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
-//! switching out is trapped (`options.rs`), it's refused as unavailable or invalid, by
-//! whether the refusal shows its player something new (`reveal.rs`).
+//! A switch is read as `chosen_switch.rs` says.
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
+use crate::chosen_switch;
+use crate::conditions::commanding;
 use crate::moves;
 use crate::options;
-use crate::pokemon::{MoveSlot, Trapping};
+use crate::pokemon::MoveSlot;
 use crate::reveal;
 use crate::send_out::SwitchAction;
 use crate::two_turn;
@@ -60,10 +63,14 @@ pub(crate) enum TurnAction {
     Switch(SwitchAction),
 }
 
-/// What both sides chose, player 1's first, each side's from its left.
-pub(crate) fn read(battle: &Battle<'_>, choices: &Choices) -> Result<Vec<TurnAction>, StepError> {
+/// What the sides read chose, player 1's first, each side's from its left.
+pub(crate) fn read(
+    battle: &Battle<'_>,
+    choices: &Choices,
+    sides: Sides,
+) -> Result<Vec<TurnAction>, StepError> {
     let mut actions = Vec::new();
-    for side in SideId::ALL {
+    for side in sides.each() {
         actions.extend(read_side(battle, side, choices.side(side))?);
     }
     Ok(actions)
@@ -92,13 +99,16 @@ fn read_side(
         )));
     }
     // Showdown reads the choices slot by slot from the left. A slot whose Pokémon has
-    // fainted is passed over without being named, but can be passed explicitly.
+    // fainted, or is inside its partner's mouth through Commander, is passed over without
+    // being named, but can be passed explicitly.
     let can_act = |index: usize| {
         let position = Position::new(side, battle.state.slots()[index]);
         battle
             .state
             .at(position)
-            .filter(|id| battle.state.pokemon(*id).hp() > 0)
+            .filter(|id| {
+                battle.state.pokemon(*id).hp() > 0 && !commanding::is_commanding(battle, *id)
+            })
             .map(|_| position)
     };
     let skip_fainted = |index: &mut usize| {
@@ -130,8 +140,8 @@ fn read_side(
         };
         let action = match slot {
             SlotChoice::Switch(place) => {
-                let target = read_switch(battle, position, place, &switching_in)?;
-                refuse_if_trapped(battle, position)?;
+                let target = chosen_switch::read_switch(battle, position, place, &switching_in)?;
+                chosen_switch::refuse_if_trapped(battle, position)?;
                 switching_in.push(place);
                 TurnAction::Switch(SwitchAction {
                     user: battle.state.at(position).expect("it's on the field"),
@@ -173,53 +183,6 @@ fn read_side(
     Ok(actions)
 }
 
-/// The Pokémon a slot chose to switch to, by its place in the side's lineup.
-pub(crate) fn read_switch(
-    battle: &Battle<'_>,
-    position: Position,
-    place: u8,
-    switching_in: &[u8],
-) -> Result<PokemonId, StepError> {
-    let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
-    let lineup = battle.state.side(position.side).lineup();
-    let Some(&index) = lineup.get(usize::from(place)) else {
-        return Err(invalid(format!(
-            "there's no Pokémon in place {} to switch to",
-            place + 1
-        )));
-    };
-    if usize::from(place) < battle.state.game_type().active_per_side() {
-        return Err(invalid(
-            "it can't switch to a Pokémon on the field".to_owned(),
-        ));
-    }
-    if switching_in.contains(&place) {
-        return Err(invalid(format!(
-            "the Pokémon in place {} can only switch in once",
-            place + 1
-        )));
-    }
-    let target = PokemonId {
-        side: position.side,
-        index,
-    };
-    if battle.state.pokemon(target).hp() == 0 {
-        return Err(invalid("it can't switch to a fainted Pokémon".to_owned()));
-    }
-    Ok(target)
-}
-
-/// Refuses a switch out of a position whose Pokémon is trapped. Only a switch chosen for
-/// a turn can be: replacing a Pokémon that fainted never is, as in Showdown.
-fn refuse_if_trapped(battle: &Battle<'_>, position: Position) -> Result<(), StepError> {
-    let user = battle.state.at(position).expect("it's on the field");
-    if battle.state.pokemon(user).trapped != Trapping::No {
-        let why = format!("{position}: it's trapped");
-        return Err(reveal::refuse_trapped(&battle.state, position, why));
-    }
-    Ok(())
-}
-
 /// A Pokémon's choice of a move, checked against the options its request shows
 /// (`options.rs`, with what refused choices have shown since), in the order Showdown's
 /// `chooseMove` checks them.
@@ -235,8 +198,14 @@ fn read_slot(
     if let Some(locked) = options.locked {
         let (id, target) = match locked {
             Locked::Recharge => (Chosen::Recharge, None),
-            // It strikes where it was aimed as it charged.
-            Locked::Move(id) => (Chosen::Move(id), two_turn::aimed_at(pokemon)),
+            // It strikes where it was aimed as it charged, and any other locked move is
+            // aimed where it was last, as Showdown's `chooseMove` reads the lock's
+            // `targetLoc` or else `lastMoveTargetLoc`. A move aimed at random, as
+            // Outrage is, only keeps it if its user has Stalwart (`targets.rs`).
+            Locked::Move(id) => (
+                Chosen::Move(id),
+                two_turn::aimed_at(pokemon).or(pokemon.last_move_target()),
+            ),
         };
         return read_locked(position, user, id, target, choice);
     }
@@ -295,7 +264,7 @@ fn read_slot(
         {
             return Err(invalid(format!("{target} isn't a target for {id}")));
         }
-        (target, _) => moves::curse::chosen_target(id, option.target, position, target),
+        (target, _) => moves::curse::chosen_target(battle, id, option.target, position, target),
     };
     // A Pokémon offered only Struggle, or whose moves are all disabled out of sight, uses
     // Struggle whatever it chose, with no Mega Evolution.
@@ -319,6 +288,7 @@ fn read_slot(
         moved_up: None,
         quashed: false,
         original_target: None,
+        picked_from: None,
     })
 }
 
@@ -332,10 +302,9 @@ fn read_slot(
 ///   fainted, Showdown picks nobody: this gives `None`, and `random_target` finds nobody
 ///   as the move is used, so it fails with no target.
 /// - `Normal`, `Any` and `AdjacentFoe`: left without a target here, and aimed at a foe at
-///   random as the move is used (`targets.rs`). That gives Showdown's result and the name
-///   the harness gives its pick: Showdown aims again as the move is used if the foe it
-///   picked has fainted, and the foes left then are among those it picked from, in the
-///   same positions.
+///   random once the move is sure to be used, among the foes there now, which the action
+///   notes (`first_pick.rs`). That gives Showdown's result and the names the harness
+///   gives its picks, including the pick Showdown makes again if that foe has fainted.
 /// - `AdjacentAllyOrSelf`, such as Acupressure: left without a target here, and aimed at
 ///   its user as the move is used, as Showdown aims it, with no roll.
 fn automatic_target(
@@ -368,6 +337,7 @@ fn struggle(user: PokemonId) -> MoveAction {
         moved_up: None,
         quashed: false,
         original_target: None,
+        picked_from: None,
     }
 }
 
@@ -399,6 +369,7 @@ fn read_locked(
             moved_up: None,
             quashed: false,
             original_target: None,
+            picked_from: None,
         }),
         SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
         SlotChoice::Pass => Err(invalid("it can't pass while it can act".to_owned())),

@@ -11,15 +11,16 @@
 //! move says which positions it hit. Once waiting effects have been checked, the
 //! effects of the targets the last hit reached act, as freeze thaws after Scald
 //! (Showdown's `AfterMoveSecondary`, `after_move_secondary.rs`), even when Sheer Force
-//! took the move's side effects away, as in Champions, then the `EmergencyExit` event
-//! runs for each target (`emergency_exit.rs`). An attack that reached none of
-//! its targets, or whose first hit affected none of them, fails, which costs Steel
-//! Beam's user half its HP and makes a move such as High Jump Kick crash
+//! took the move's side effects away, as in Champions from 2026.9.9, then the
+//! `EmergencyExit` event runs for each target (`emergency_exit.rs`). An attack that
+//! reached none of its targets, or whose first hit affected none of them, fails, which
+//! costs Steel Beam's user half its HP and makes a move such as High Jump Kick crash
 //! (`moves/highjumpkick.rs`). A move with nobody to aim at never gets here
-//! (`use_move.rs`). Then a move such as Scale Shot changes its user's stats. Last, the
-//! user's effects that act once it has attacked do, such as Life Orb (Showdown's
-//! `AfterMoveSecondarySelf`, `after_move_secondary_self.rs`). The `EmergencyExit` event
-//! runs for the user after a crash, and after those effects.
+//! (`use_move.rs`). An attack that didn't fail then has a move such as Scale Shot
+//! change its user's stats, and last the user's effects that act once it has attacked
+//! do, such as Life Orb (Showdown's `AfterMoveSecondarySelf`,
+//! `after_move_secondary_self.rs`). The `EmergencyExit` event runs for the user after a
+//! crash, and after those effects.
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had. Each target the last
@@ -27,7 +28,10 @@
 //! times it was hit, which Rage Fist asks: each hit of a multi-hit move.
 //!
 //! A hit that affects none of its targets, as one become immune since the first hit,
-//! fails and ends the hits, uncounted, with no check for waiting effects after it.
+//! fails and ends the hits, uncounted, with no check for waiting effects after it. If
+//! it was the first hit, as one at a target revived and waiting in its slot, nothing
+//! that comes after the last hit happens either, not even the hit count, as Showdown's
+//! `hitStepMoveHitLoop` gives up then.
 //! Hits also stop early once every target is out of HP, once the user is if it has one
 //! target, or once the user has fallen asleep. A move such as Triple Axel checks its
 //! accuracy before each hit after the first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`,
@@ -178,51 +182,61 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
             }
         }
         hit_any = done > 0;
-        // The hits' knockouts are told now, before the hit count and recoil.
-        battle.resolve_hit_faints(attack.user)?;
-        // Whom the last hit reached, which the effects that act once it's done ask.
-        let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
-        let none_to_one = last.iter().any(|&(_, damage)| damage == 0);
-        // Then, as in Showdown, the targets keep their records, even one that fainted,
-        // and count the hits for Rage Fist: Dragon Darts aimed at two hit each once.
-        let times = if each_once { 1 } else { u16::from(done) };
-        keep_records(battle, attack.user, &last, times);
-        // Parental Bond says so only if it hit twice.
-        if (attack.usable.multihit.is_some() && !smart_move) || (bond && done > 1) {
-            let args = vec![
-                battle.pokemon_arg(attack.targets[0]),
-                Arg::Number(i32::from(done)),
-            ];
-            battle.add(LineKind::HitCount, args);
+        // Showdown's `hitStepMoveHitLoop` gives up on an attack whose first hit affected
+        // nobody before anything below: no hit count, no records, no `Update`.
+        if hit_any {
+            // The hits' knockouts are told now, before the hit count and recoil.
+            battle.resolve_hit_faints(attack.user)?;
+            // Whom the last hit reached, which the effects that act once it's done ask.
+            let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
+            let none_to_one = moves::struggle::costs_without_damage(battle, &last);
+            // Then, as in Showdown, the targets keep their records, even one that fainted,
+            // and count the hits for Rage Fist: Dragon Darts aimed at two hit each once.
+            let times = if each_once { 1 } else { u16::from(done) };
+            keep_records(battle, attack.user, &last, times);
+            // Parental Bond says so only if it hit twice.
+            if (attack.usable.multihit.is_some() && !smart_move) || (bond && done > 1) {
+                let args = vec![
+                    battle.pokemon_arg(attack.targets[0]),
+                    Arg::Number(i32::from(done)),
+                ];
+                battle.add(LineKind::HitCount, args);
+            }
+            // Showdown takes it only when the hits did damage (`totalDamage`), or for Struggle
+            // when the last did none to a target: a hit that did none isn't a failed move. That
+            // has changed between patches (`moves/struggle.rs`).
+            drain_and_recoil::recoil(battle, attack.user, attack.usable, total, none_to_one)?;
+            // A one-hit knockout move says so once its target has fainted.
+            if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
+                battle.add(LineKind::Ohko, Vec::new());
+            }
+            battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
+            // Before 2026.9.9, Sheer Force stops both (`after_move_secondary.rs`).
+            if !after_move_secondary::suppressed(battle, attack) {
+                after_move_secondary::run(battle, attack, &reached, total)?;
+                let exits = emergency_exit::hits_damage(attack, smart_last, total, &last);
+                emergency_exit::after_hits(battle, &exits)?;
+            }
         }
-        // Showdown takes it only when the hits did damage (`totalDamage`), or for Struggle
-        // when the last did none to a target: a hit that did none isn't a failed move.
-        drain_and_recoil::recoil(battle, attack.user, attack.usable, total, none_to_one)?;
-        // A one-hit knockout move says so once its target has fainted.
-        if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
-            battle.add(LineKind::Ohko, Vec::new());
-        }
-        battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
-        after_move_secondary::run(battle, attack, &reached, total)?;
-        let exits = emergency_exit::hits_damage(attack, hit_any, smart_last, total, &last);
-        emergency_exit::after_hits(battle, &exits)?;
     }
+    // An attack whose first hit affected none of its targets reached none, as Showdown
+    // says.
     if attack.spread {
-        mark_spread(battle, &attack.targets)?;
+        let reached = if hit_any { &attack.targets[..] } else { &[] };
+        mark_spread(battle, reached)?;
     }
     if !hit_any {
         move_failed(battle, attack)?;
+        return Ok(false);
     }
     boost_self(battle, attack)?;
-    after_secondary_self(battle, attack, total, hit_any)?;
-    Ok(hit_any)
+    after_secondary_self(battle, attack, total)?;
+    Ok(true)
 }
 
 /// A move such as Scale Shot changes its user's stats once it has attacked a target.
 fn boost_self(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), StepError> {
-    if let Some(own) = &attack.usable.data.self_boost
-        && !attack.targets.is_empty()
-    {
+    if let Some(own) = &attack.usable.data.self_boost {
         let changes = moves::changes(&own.boosts, attack.usable.id.as_str());
         battle.boost(
             attack.user,
@@ -264,19 +278,17 @@ fn keep_records(battle: &mut Battle<'_>, user: PokemonId, last: &[(PokemonId, u3
     }
 }
 
-/// Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
+/// Showdown's `AfterMoveSecondarySelf`, once the attack has hit a target. Showdown
 /// skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't
 /// hurt then, and for Future Sight's hit, which runs Life Orb's itself
-/// (`moves/futuresight.rs`). If the attack hit, and wasn't aimed at its user, the
+/// (`moves/futuresight.rs`). If the attack wasn't aimed at its user, the
 /// `EmergencyExit` event then runs for the user (`emergency_exit.rs`).
 fn after_secondary_self(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
     total: u32,
-    hit_any: bool,
 ) -> Result<(), StepError> {
-    if !attack.targets.is_empty()
-        && !attack.usable.data.flags.contains(&MoveFlag::Futuremove)
+    if !attack.usable.data.flags.contains(&MoveFlag::Futuremove)
         && !effects::drops_side_effects(battle, attack.user, attack.usable.data)
     {
         let used = after_move_secondary_self::Used {
@@ -287,7 +299,7 @@ fn after_secondary_self(
         };
         let before = battle.state.pokemon(attack.user).hp();
         after_move_secondary_self::run(battle, attack.user, &used)?;
-        if hit_any && attack.aimed_at != attack.user {
+        if attack.aimed_at != attack.user {
             emergency_exit::after_user_damage(battle, attack.user, before)?;
         }
     }

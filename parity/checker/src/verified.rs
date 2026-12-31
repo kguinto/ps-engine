@@ -20,7 +20,9 @@ use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 
-use crate::exercised::{Effect, EngineClass, Exercised, Progress, QuestionOutcomes};
+use crate::exercised::{
+    Effect, EngineClass, Exercised, Progress, QuestionOutcomes, of_or_not_measured,
+};
 
 /// What the scenarios the engine matches run on Showdown.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -148,7 +150,9 @@ impl Verified {
     }
 
     /// What's verified beside what the scenarios run, a row each: the battle engine's
-    /// methods, its blocks and its rolls' outcomes, and then effects.
+    /// methods, its blocks and its rolls' outcomes, and then effects, with the moves that have
+    /// no function of their own apart. Those rows are `not measured` in files from before
+    /// such moves were listed.
     #[must_use]
     pub fn rows(&self, exercised: &Exercised) -> Vec<Row> {
         let methods = exercised.engine_methods();
@@ -157,6 +161,12 @@ impl Verified {
         let effects = exercised.effects.len();
         let tested = exercised.effects.values();
         let tested = tested.filter(|e| e.state() == "all").count();
+        let moves: Vec<_> = exercised.moves_without_functions().collect();
+        let count = |test: &dyn Fn(&Effect) -> bool| moves.iter().filter(|(_, e)| test(e)).count();
+        let count_verified = |test: &dyn Fn(&Effect) -> bool| {
+            let verified = moves.iter().filter_map(|(name, _)| self.effects.get(*name));
+            verified.filter(|e| test(e)).count()
+        };
         vec![
             Row {
                 label: "Battle engine methods run in full",
@@ -177,6 +187,16 @@ impl Verified {
                 label: "Effects tested in full",
                 run: of(tested, effects),
                 verified: of(self.effects_verified().len(), effects),
+            },
+            Row {
+                label: "Moves without functions in a scenario",
+                run: of_or_not_measured(count(&|e| e.in_a_scenario()), moves.len()),
+                verified: of_or_not_measured(count_verified(&|e| e.in_a_scenario()), moves.len()),
+            },
+            Row {
+                label: "Moves without functions tested in full",
+                run: of_or_not_measured(count(&|e| e.state() == "all"), moves.len()),
+                verified: of_or_not_measured(count_verified(&|e| e.state() == "all"), moves.len()),
             },
         ]
     }
@@ -466,6 +486,30 @@ mod tests {
         assert!(
             now.comparison(&exercised, None)
                 .contains("| couldn't be read |")
+        );
+    }
+
+    #[test]
+    fn moves_without_functions_have_rows_of_their_own() {
+        // Thunderbolt has no functions in Showdown, and a matching scenario tests it.
+        let now = verified(class(&[], &[]), &[("move:thunderbolt", true)]);
+        let mut exercised = Exercised {
+            showdown: "abc".to_owned(),
+            effects: now.effects.clone(),
+            ..Exercised::default()
+        };
+        let bulletseed = Effect::default();
+        exercised
+            .effects
+            .insert("move:bulletseed".to_owned(), bulletseed);
+        let page = now.to_markdown(&exercised);
+        assert!(page.contains("| Moves without functions in a scenario | 1 of 2 | 1 of 2 |"));
+        assert!(page.contains("| Moves without functions tested in full | 1 of 2 | 1 of 2 |"));
+        // Files from before they were listed have none.
+        let before = Exercised::default();
+        let comment = now.comparison(&exercised, Some((&Verified::default(), &before)));
+        assert!(
+            comment.contains("| Moves without functions tested in full | not measured | 1 of 2 |")
         );
     }
 }

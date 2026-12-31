@@ -1,0 +1,315 @@
+{
+  "about": "Against Bright Powder and Double Team, Hyper Beam misses at least once, and lands a critical hit, from a Scope Lens. After a hit its user has to recharge for a turn; after a miss it doesn't",
+  "subjects": [
+    "move:hyperbeam"
+  ],
+  "expect": [
+    "|move|p1a: Pidgeot|Hyper Beam|p2a: Musharna|[miss]",
+    "|move|p1a: Pidgeot|Hyper Beam|p2a: Musharna\n|-crit|p2a: Musharna"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000003",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pidgeot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "bigpecks",
+          "item": "scopelens",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "hyperbeam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garbodor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "aftermath",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "aerodactyl",
+          "gender": "M",
+          "shiny": false,
+          "ability": "rockhead",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "barbaracle",
+          "gender": "M",
+          "shiny": false,
+          "ability": "pickpocket",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "spiritomb",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "froslass",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 22,
+            "atk": 0,
+            "def": 22,
+            "spa": 0,
+            "spd": 22,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "calmmind",
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mawile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hypercutter",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetalesalola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "snowcloak",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clawitzer",
+          "gender": "M",
+          "shiny": false,
+          "ability": "megalauncher",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regidrago",
+          "gender": "N",
+          "shiny": false,
+          "ability": "dragonsmaw",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "basculegionf",
+          "gender": "F",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    }
+  ]
+}

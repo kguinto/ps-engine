@@ -62,14 +62,22 @@ impl Battle<'_> {
     /// As the turn starts, makes a Pokémon's types known if it has been attacked, and
     /// shows its real types, without an added type, if its foes were last shown others,
     /// then the added type again, since the first line takes it away in the client:
-    /// Showdown's `endTurn`.
+    /// Showdown's `endTurn`. Under Illusion, the types are those of the Pokémon it looks
+    /// like, and what its foes were shown of them (`illusion.rs`), but the added type is
+    /// its own.
     pub(crate) fn show_real_types(&mut self, pokemon: PokemonId) {
         let holder = self.state.pokemon(pokemon);
         let mut change = holder.type_change().clone();
         if !holder.attacked_by().is_empty() {
             change.unknown = false;
         }
-        let real = holder.listed_types(false);
+        let added = change.added;
+        let seen = self.disguise(pokemon).unwrap_or(pokemon);
+        if seen != pokemon {
+            self.write_type_change(pokemon, change);
+            change = self.state.pokemon(seen).type_change().clone();
+        }
+        let real = self.state.pokemon(seen).listed_types(false);
         let shown = change
             .apparent
             .as_ref()
@@ -77,8 +85,7 @@ impl Battle<'_> {
         if shown {
             change.apparent = None;
         }
-        let added = change.added;
-        self.write_type_change(pokemon, change);
+        self.write_type_change(seen, change);
         if !shown {
             return;
         }

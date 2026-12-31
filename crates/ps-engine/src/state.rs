@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::conditions::{
     Conditions, Field, SideCondition, SlotCondition, StartOrder, Volatile, Writer,
 };
+use crate::regulation_mod;
 use crate::reveal::Revealed;
 use crate::send_out::SwitchAction;
 use crate::spec::SpecError;
@@ -60,6 +61,19 @@ pub struct BattleState {
     /// `battle.lastMove` (`last_move.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) last_move: Option<MoveId>,
+    /// A Pokémon in a slot but off the field: one Revival Blessing brought back where it
+    /// fainted, before it could switch back in. Either the battle is over, won at the
+    /// end of the turn, during the switches it waits for, or during the moves it waits
+    /// through after a foe's pass, or a switch request is
+    /// waiting, asked for by the effects of a foe that came in just before the revival,
+    /// as Emergency Exit after hazards, or asking a foe who passed on Revival Blessing
+    /// again whom to revive. Showdown leaves it in its place, but not active
+    /// (`revival.rs`), and it switches back in once that request's switches and their
+    /// effects are over (`replacements.rs`), or once the foe revives someone or the
+    /// turn ends (`both_revivals.rs`). The foe may be asked again after each move left
+    /// that it waits through, so it may wait through several such requests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) off_field_in_slot: Option<PokemonId>,
 }
 
 /// What's left of a turn that stopped partway for a switch: Showdown's queue, which
@@ -77,6 +91,43 @@ pub(crate) struct RestOfTurn {
     /// Why the Pokémon at `after` leaves, or, if it doesn't, that others leave after
     /// its action.
     pub cause: SwitchCause,
+    /// The Pokémon an earlier request in this switch brought in, whose effects haven't
+    /// run yet: the request was asked again for slots a side passed for while a Pokémon
+    /// with HP left another (`switch_request.rs`), and their effects run with those of
+    /// the Pokémon brought in next, after them, as Showdown's `runSwitch` gathers them.
+    /// Or their effects waited behind a move moved up, and a player who passed on
+    /// Revival Blessing is asked again after it (`waiting_switch_in.rs`): they run after
+    /// the answer.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entering: Vec<PokemonId>,
+    /// The position of a Pokémon whose player passed on reviving anyone with Revival
+    /// Blessing, and is asked again whom to revive in this request, together with the
+    /// switches the rest of it asks for, as after a foe's U-turn (`switch_request.rs`).
+    /// When it's asked alone, `cause` names Revival Blessing instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviving: Option<Position>,
+    /// The position of a second Pokémon whose player passed on reviving anyone, on the
+    /// other side from `reviving`'s, when both players passed in one request and are
+    /// asked again together after the action of the Pokémon at `after`
+    /// (`both_revivals.rs`). When the foe's own Revival Blessing makes the request
+    /// instead, its user is at `after`, and this is empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviving_too: Option<Position>,
+    /// Switches chosen in an earlier request of this switch that are still to come,
+    /// already in order, each with the move that switched out the Pokémon leaving, if
+    /// any. Their effects run with those of the Pokémon in `entering`. They wait while a
+    /// player who passed on Revival Blessing again is asked again whom to revive after
+    /// the first switch of that request, as Showdown checks for a switch request after
+    /// each `instaswitch` action (`revival.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub switching: Vec<(SwitchAction, Option<MoveId>)>,
+    /// A revival chosen in an earlier request of this switch, still to come: the
+    /// position of the Revival Blessing user, and the Pokémon it revives. Its side's foe
+    /// passed for a slot while a Pokémon with HP left another, and is asked again for it
+    /// first, as Showdown's `runAction` finds that Pokémon still marked after the
+    /// switches, with the revival still in its queue (`replacements.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revived: Option<(Position, PokemonId)>,
 }
 
 /// The actions of a turn still to come, in the order they'll go.
@@ -92,6 +143,10 @@ pub(crate) struct TurnQueue {
     /// The moves, each with the fraction of priority it was given when choices were
     /// made (`turn.rs`).
     pub moves: Vec<(MoveAction, i8)>,
+    /// The holders of White Herb checks queued after a move before 2026.6.17, still to
+    /// run ahead of everything else here (`event_actions.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub white_herb_checks: Vec<PokemonId>,
 }
 
 /// Why a Pokémon leaves partway through a turn.
@@ -200,6 +255,7 @@ impl BattleState {
             counts: TurnCounts::default(),
             rest_of_turn: None,
             last_move: None,
+            off_field_in_slot: None,
         })
     }
 
@@ -271,13 +327,16 @@ impl BattleState {
     }
 
     /// The position whose Pokémon used Revival Blessing, while its player is choosing
-    /// whom to revive: Showdown's slot condition for it, which lasts until then.
+    /// whom to revive, alone or together with switches the other side is asked for:
+    /// Showdown's slot condition for it, which lasts until then. When both sides are
+    /// asked, one of the two (`both_revivals.rs`).
     #[must_use]
     pub fn reviving(&self) -> Option<Position> {
-        self.rest_of_turn
-            .as_ref()
-            .filter(|rest| rest.cause == SwitchCause::Move(crate::self_switch::revival_blessing()))
-            .map(|rest| rest.after)
+        let rest = self.rest_of_turn.as_ref()?;
+        if rest.cause == SwitchCause::Move(crate::self_switch::revival_blessing()) {
+            return Some(rest.after);
+        }
+        rest.reviving
     }
 
     /// One side of the battle.
@@ -375,10 +434,10 @@ impl BattleState {
             .iter()
             .position(|i| *i == id.index)?;
         let slot = *self.slots().get(place)?;
-        Some(Position::new(id.side, slot))
+        (self.off_field_in_slot != Some(id)).then(|| Position::new(id.side, slot))
     }
 
-    /// Who is in a position, if anyone.
+    /// Who is on the field in a position, if anyone.
     #[must_use]
     pub fn at(&self, position: Position) -> Option<PokemonId> {
         if !self.started() {
@@ -386,10 +445,11 @@ impl BattleState {
         }
         let place = self.slots().iter().position(|s| *s == position.slot)?;
         let index = *self.side(position.side).lineup.get(place)?;
-        Some(PokemonId {
+        let id = PokemonId {
             side: position.side,
             index,
-        })
+        };
+        (self.off_field_in_slot != Some(id)).then_some(id)
     }
 
     /// Everyone on the field, player 1's first, each side's from its left.
@@ -424,15 +484,16 @@ fn find_patch(spec: &BattleSpec) -> Result<Patch, SpecError> {
             .find(|id| accept(*id))
     };
     let id = match spec.patch {
-        Some(asked) => {
-            let id = newest(&|id| id <= asked).ok_or(SpecError::PatchTooOld(asked))?;
-            if !played.contains(id) {
-                return Err(not_played(id));
-            }
-            id
-        }
+        Some(asked) => newest(&|id| id <= asked).ok_or(SpecError::PatchTooOld(asked))?,
         None => newest(&|id| played.contains(id)).expect("every regulation is played in a patch"),
     };
+    // Checked for the default patch too: ps-data's patches for a regulation end where
+    // Showdown moves it to its own mod today, and this keeps a default from running the
+    // wrong code if a later range doesn't.
+    regulation_mod::check(spec.regulation, id)?;
+    if !played.contains(id) {
+        return Err(not_played(id));
+    }
     Ok(ps_data::patch(id).expect("the id comes from the list of patches"))
 }
 

@@ -1,6 +1,8 @@
 {
   "about": "Grassy Glide only strikes ahead of a faster foe while Grassy Terrain is up",
-  "subjects": ["move:grassyglide"],
+  "subjects": [
+    "move:grassyglide"
+  ],
   "expect": [
     "|-fieldstart|move: Grassy Terrain",
     "|turn|2\n|\n|move|p1a: Torterra|Grassy Glide|p2a: Jolteon",
@@ -18,9 +20,9 @@
           "species": "torterra",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "overgrow",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -38,7 +40,7 @@
           "species": "whimsicott",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "chlorophyll",
           "item": null,
           "nature": "brave",
           "stat_points": {
@@ -52,20 +54,15 @@
           "moves": [
             "grassyterrain"
           ]
-        }
-      ]
-    },
-    {
-      "name": "Blue",
-      "team": [
+        },
         {
           "nickname": null,
-          "species": "jolteon",
+          "species": "slowkinggalar",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "regenerator",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -80,12 +77,52 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "squawkabillyblue",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "guts",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "annihilape",
+          "gender": "M",
+          "shiny": false,
+          "ability": "defiant",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "runerigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "wanderingspirit",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -99,12 +136,137 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "jolteon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "quickfeet",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "raichualola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "surgesurfer",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tsareena",
+          "gender": "F",
+          "shiny": false,
+          "ability": "leafguard",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "synthesis"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "altaria",
+          "gender": "M",
+          "shiny": false,
+          "ability": "naturalcure",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonguard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "passimian",
+          "gender": "M",
+          "shiny": false,
+          "ability": "defiant",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        }
+      ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",
@@ -113,6 +275,9 @@
     {
       "p1": "move 1 1, move 1",
       "p2": "move 1, move 1"
+    },
+    {
+      "p2": "switch 3, pass"
     }
   ]
 }

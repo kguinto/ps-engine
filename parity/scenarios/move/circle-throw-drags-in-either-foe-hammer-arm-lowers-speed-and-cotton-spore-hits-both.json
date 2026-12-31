@@ -1,0 +1,188 @@
+{
+  "about": "Circle Throw (90% accuracy, priority -6) moves last; it misses at least once, and each hit drags in one of the target's two other Pokémon, each of them at least once. Hammer Arm (90% accuracy) misses at least once, and each hit lowers its user's Speed by one stage. Both roll for a critical hit each way, with Super Luck and a Scope Lens. Cotton Spore lowers both foes' Speed by two stages",
+  "subjects": [
+    "move:circlethrow",
+    "move:hammerarm",
+    "move:cottonspore"
+  ],
+  "expect": [
+    "|drag|p2a: Reuniclus|",
+    "|drag|p2a: Slowking|",
+    "|move|p1a: Pangoro|Hammer Arm|p2a: Slowbro|[miss]",
+    "|-unboost|p1a: Pangoro|spe|1"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000001a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pangoro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "circlethrow",
+            "hammerarm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "whimsicott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonspore"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "slackoff"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "oranguru",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "sitrusberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "slackoff"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowking",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "mentalherb",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "slackoff"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "reuniclus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "lumberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "slackoff"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 1234"
+    },
+    {
+      "p1": "move 2 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 2 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 2 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

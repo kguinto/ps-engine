@@ -37,7 +37,10 @@ pub(super) const HOOKS: Hooks = Hooks {
         start(battle, holder);
         Ok(true)
     }),
-    end: Some(|battle, holder, _| battle.remove_condition(At::Volatile(holder, "unburden"))),
+    end: Some(|battle, holder, _| {
+        battle.remove_condition(At::Volatile(holder, "unburden"));
+        Ok(())
+    }),
     ..Hooks::NONE
 };
 
@@ -77,4 +80,5 @@ fn start(battle: &mut Battle<'_>, holder: PokemonId) {
 
 /// Unburden's condition's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Unburden {}

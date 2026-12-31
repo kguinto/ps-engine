@@ -12,9 +12,10 @@
 //! Grassy Terrain heals everyone on the ground at the end of the turn, earlier, in step 5
 //! with sub-order 2, by their recorded speed (`end_of_turn.rs`): a sixteenth of their
 //! maximum HP, rounded down and at least 1, saying `-heal|…|[from] Grassy Terrain`, and
-//! nothing for one at full HP. It leaves out a Pokémon in the middle of a two-turn move
-//! such as Bounce (`semi_invulnerable.rs`), as the terrains do for their changes to power and
-//! statuses.
+//! nothing for one at full HP. It heals as Showdown's `heal`, so effects are asked first
+//! (`try_heal.rs`), and Heal Block stops it. It leaves out a Pokémon in the middle of a
+//! two-turn move such as Bounce (`semi_invulnerable.rs`), as the terrains do for their
+//! changes to power and statuses.
 
 use super::field::counts_down;
 use super::{ConditionHooks, ConditionKind, Terrain};
@@ -22,6 +23,7 @@ use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
+use crate::changes::HealedBy;
 use crate::damage::Hit;
 use crate::effects::{BasePower, Hooks, Residual};
 use crate::grounded::Grounded;
@@ -31,7 +33,7 @@ use crate::set_status::plain_move;
 use crate::status_guards::{Refusal, Starting};
 use crate::trace::Bearer;
 use crate::try_hit::TryHit;
-use crate::{Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, StatusId, TypeName};
+use crate::{Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, StatusId, StepError, TypeName};
 
 /// What every terrain does to attacks: changes their power, at priority 6, as
 /// Showdown's `onBasePower`.
@@ -199,30 +201,25 @@ pub(crate) fn on_pokemon(battle: &Battle<'_>) -> Option<(Effect, Residual)> {
             let residual = Residual {
                 order: 5,
                 sub_order: 2,
-                run: |battle, pokemon| {
-                    grassy_healing(battle, pokemon);
-                    Ok(())
-                },
+                run: grassy_healing,
             };
             (Terrain::GrassyTerrain.effect(), residual)
         })
 }
 
-/// Grassy Terrain heals a Pokémon on the ground by a sixteenth of its maximum HP.
-fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
+/// Grassy Terrain heals a Pokémon on the ground by a sixteenth of its maximum HP, as
+/// Showdown's `heal`, so effects are asked first and may stop it, as Heal Block does
+/// (`try_heal.rs`).
+fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(), StepError> {
     let state = battle.state.pokemon(pokemon);
-    if battle.grounded(pokemon) != Grounded::Yes || semi_invulnerable(state) {
-        return;
+    if battle.grounded(pokemon) != Grounded::Yes || semi_invulnerable(state) || state.hp() == 0 {
+        return Ok(());
     }
-    let (hp, max) = (state.hp(), state.stats().hp);
-    if hp == 0 || hp >= max {
-        return;
+    let amount = hp_share(state.stats().hp, 1, 16);
+    let by = HealedBy::Effect(Terrain::GrassyTerrain.effect());
+    if battle.heal_quietly(pokemon, amount, (by, pokemon))? == 0 {
+        return Ok(());
     }
-    let healed = (u32::from(hp) + hp_share(max, 1, 16)).min(u32::from(max));
-    battle.set_hp(
-        pokemon,
-        u16::try_from(healed).expect("it's at most the maximum"),
-    );
     // A terrain heals as itself, not as its move.
     let from = Arg::BareEffect(Terrain::GrassyTerrain.effect());
     let args = vec![
@@ -231,6 +228,7 @@ fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
         Arg::from_arg(from),
     ];
     battle.add_with_hp(pokemon, LineKind::Heal, args);
+    Ok(())
 }
 
 /// The terrain has run out.

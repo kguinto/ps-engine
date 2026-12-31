@@ -1,6 +1,8 @@
 {
   "about": "Raging Bull breaks the foes' Aurora Veil before it hits",
-  "subjects": ["move:ragingbull"],
+  "subjects": [
+    "move:ragingbull"
+  ],
   "expect": [
     "|-sidestart|p2: Blue|move: Aurora Veil",
     "|-sideend|p2: Blue|move: Aurora Veil"
@@ -17,9 +19,9 @@
           "species": "tauros",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "angerpoint",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -37,9 +39,69 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonpokeball",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "samurotthisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sharpness",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "watchog",
+          "gender": "M",
+          "shiny": false,
+          "ability": "analytic",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,6 +113,26 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "krookodile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
         }
       ]
     },
@@ -59,10 +141,10 @@
       "team": [
         {
           "nickname": null,
-          "species": "ninetalesalola",
-          "gender": "M",
+          "species": "cryogonal",
+          "gender": "N",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "levitate",
           "item": null,
           "nature": "timid",
           "stat_points": {
@@ -75,7 +157,7 @@
           },
           "moves": [
             "auroraveil",
-            "nastyplot"
+            "recover"
           ]
         },
         {
@@ -83,7 +165,7 @@
           "species": "glalie",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "innerfocus",
           "item": null,
           "nature": "jolly",
           "stat_points": {
@@ -97,14 +179,94 @@
           "moves": [
             "snowscape"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "azumarill",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hugepower",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabillyyellow",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hustle",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "corviknight",
+          "gender": "M",
+          "shiny": false,
+          "ability": "mirrorarmor",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "victreebel",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 2, move 1",

@@ -61,6 +61,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 /// Dragon Cheer's state: whether its holder was a Dragon type when it started, which
 /// Showdown keeps as `effectState.hasDragonType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct DragonCheer {
     /// It was a Dragon type, so its stage goes up by 2 rather than 1.
     pub dragon: bool,

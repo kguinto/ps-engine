@@ -6,7 +6,7 @@
 //! the change as capped and as the foe's effects left it, so a stat already at +6
 //! adds nothing. A change made by either of them isn't noted, so two can't copy each
 //! other back and forth. The raises wait in the effect's own state, Opportunist's in
-//! its ability's ([`crate::AbilityState`]) and Mirror Herb's in its item's
+//! its ability's ([`crate::CurrentAbilityState`]) and Mirror Herb's in its item's
 //! ([`ItemState`]), in the order each stat was first noted, which is the order they're
 //! made in. They're made at the next of these: when anyone comes in, after anyone's
 //! move, after anyone Mega Evolves, and at the end of the turn, whichever comes first
@@ -16,7 +16,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::battle::Battle;
 use crate::stat_changes::Attempt;
 use crate::{AbilityId, BoostStat, Effect, ItemId};
 
@@ -105,6 +104,7 @@ impl From<CopiedBoosts> for Vec<(BoostStat, i8)> {
 /// What a Pokémon's item keeps of its own, as Showdown's `itemState`, for the items that
 /// need it. Changing or losing the item, or leaving the field, clears it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ItemState {
     /// The raises Mirror Herb has copied from foes and not yet made: Showdown's `boosts`,
     /// with `ready` set while any is noted.
@@ -128,22 +128,6 @@ pub(crate) fn to_copy(attempt: &Attempt) -> bool {
         Effect::Move(_) | Effect::Condition(_) => false,
     };
     !copier
-}
-
-impl Battle<'_> {
-    /// Whether anything stops a Mirror Herb's copied raises being made as Showdown makes
-    /// them. Showdown names as their cause whoever the event that made them was about,
-    /// which the engine doesn't keep, and that only counts when Contrary turns them into
-    /// drops and a Flower Veil beside the holder might keep them out.
-    pub(crate) fn copied_drops_unsure(&self, holder: crate::PokemonId) -> bool {
-        let contrary = AbilityId::new("contrary").expect("an ability");
-        let flower_veil = AbilityId::new("flowerveil").expect("an ability");
-        self.state.pokemon(holder).ability() == contrary
-            && self
-                .allies_and_self(holder)
-                .into_iter()
-                .any(|ally| self.state.pokemon(ally).ability() == flower_veil)
-    }
 }
 
 #[cfg(test)]

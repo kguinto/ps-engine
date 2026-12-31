@@ -1,0 +1,162 @@
+{
+  "about": "After passing on Revival Blessing, its side passes again when asked together with a foe's switch after U-turn, so it's asked again once the foe's Pokémon is in, before its Intimidate, passes, and is asked again after the Intimidate, then revives",
+  "subjects": [
+    "move:revivalblessing"
+  ],
+  "expect": [
+    "|switch|p2a: Gyarados|Gyarados, L50, M|100/100|[from] U-turn\n|\n|-ability|p2a: Gyarados|Intimidate|boost\n|-unboost|p1a: Pawmot|atk|1\n|\n|split|p1\n|-heal|p1: Latios|77/155|[from] move: Revival Blessing",
+    "|-heal|p1: Latios|49/100|[from] move: Revival Blessing\n|split|p1",
+    "|switch|p1b: Latios|Latios, L50, M|49/100\n|move|p2b: Snorlax|Amnesia|p2b: Snorlax"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "revivalblessing",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "latios",
+          "gender": "M",
+          "shiny": false,
+          "ability": "levitate",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "calmmind"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "technician",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "uturn",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gyarados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance",
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 2, move 1 1",
+      "p2": "move 2, move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass",
+      "p2": "switch 3"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "switch 2"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 2, move 1"
+    }
+  ]
+}

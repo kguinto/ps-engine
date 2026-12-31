@@ -16,7 +16,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |battle, holder| {
             let ability = Effect::Ability(AbilityId::new("curiousmedicine").expect("an ability"));
-            for ally in battle.allies_and_self(holder) {
+            for ally in battle.with_hp_left(holder.side) {
                 if ally == holder {
                     continue;
                 }

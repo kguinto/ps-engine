@@ -17,9 +17,10 @@
 //! `skillSwap` fails if either Pokémon has fainted, or either ability can't be swapped
 //! (`failskillswap`). The log says `-activate|p1a: Alakazam|Skill Swap|Drought|Honey
 //! Gather|[of] p2a: Torkoal`, naming the abilities only between foes; between allies
-//! they're left blank, and Showdown adds a hint saying why. Both old abilities end, the
-//! user's first, both new ones are set, and both start, the target's first. Two
-//! Pokémon with the same ability still swap, as only older generations stop that.
+//! they're left blank, and Showdown adds a hint saying why, though not the Showdown each
+//! patch before 2026.6.17 is checked against. Both old abilities end, the user's first,
+//! both new ones are set, and both start, the target's first. Two Pokémon with the same
+//! ability still swap, as only older generations stop that.
 //!
 //! A new ability doesn't start while its holder is under Gastro Acid, unless it can't be
 //! suppressed (`suppressed_abilities.rs`), as Showdown's `singleEvent` leaves out a
@@ -35,7 +36,14 @@ use crate::Handler;
 use crate::battle::Battle;
 use crate::effects;
 use crate::trace::Bearer;
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StepError, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PatchId, PokemonId, StepError, Tag};
+
+/// The first patch whose Showdown adds a hint to Skill Swap between allies.
+const ALLY_SWAP_HINT_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
 
 impl Battle<'_> {
     /// Gives a Pokémon an ability, as Showdown's `setAbility`, caused by `effect`, from
@@ -60,7 +68,7 @@ impl Battle<'_> {
             return Ok(false);
         }
         self.check_ported(ability)?;
-        self.end_ability(pokemon);
+        self.end_ability(pokemon)?;
         self.write_ability(pokemon, ability);
         self.number_ability(pokemon);
         let is_mummy = matches!(effect, Effect::Ability(id) if id.as_str() == "mummy");
@@ -135,13 +143,13 @@ impl Battle<'_> {
             Arg::of(self.pokemon_arg(target)),
         ];
         self.add(LineKind::Activate, args);
-        if allies {
+        if allies && self.state.patch() >= ALLY_SWAP_HINT_FROM {
             let hint = "Skill Swap does not announce the abilities of the Pokémon when used \
                         between allies.";
             self.add(LineKind::Hint, vec![Arg::Text(Cow::Borrowed(hint))]);
         }
-        self.end_ability(user);
-        self.end_ability(target);
+        self.end_ability(user)?;
+        self.end_ability(target)?;
         self.write_ability(user, yours);
         self.write_ability(target, mine);
         self.number_ability(user);
@@ -178,7 +186,7 @@ impl Battle<'_> {
     }
 
     /// Stops the battle if an ability a Pokémon is about to be given isn't ported.
-    fn check_ported(&self, ability: AbilityId) -> Result<(), StepError> {
+    pub(crate) fn check_ported(&self, ability: AbilityId) -> Result<(), StepError> {
         if effects::ability(ability).is_some() {
             return Ok(());
         }

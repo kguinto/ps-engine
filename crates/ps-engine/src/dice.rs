@@ -11,6 +11,8 @@
 //! starts from its own order rather than Showdown's, which it doesn't have, so the same
 //! numbers needn't give Showdown's order: the parity check gives ties by name instead.
 
+mod repeated_order;
+
 use std::collections::BTreeSet;
 
 use crate::arithmetic::{self, random};
@@ -46,11 +48,44 @@ impl<'a> Dice<'a> {
     }
 
     /// Puts each group of tied positions in order. Each group comes in the order the
-    /// likeliest result gives it, and has at least two positions.
+    /// likeliest result gives it, and has at least two positions. A group that names a
+    /// position more than once, one for each of its things in the tie, is ordered as a
+    /// sequence of positions (`dice/repeated_order.rs`).
     pub(crate) fn order(
         &mut self,
         id: RollId,
         groups: &[Vec<Position>],
+    ) -> Result<Vec<Vec<Position>>, StepError> {
+        self.order_of(id, groups, true)
+    }
+
+    /// Puts each group of tied positions in order, as [`Dice::order`] does, for a tie
+    /// among everyone on the field, of whom only those at `reacting` act. Every order of
+    /// each group is listed all the same, as Showdown shuffles them all, but the roll
+    /// matters only if some group holds two of those that act: where one that doesn't
+    /// goes, or one that acts among those that don't, changes nothing.
+    pub(crate) fn field_order(
+        &mut self,
+        id: RollId,
+        groups: &[Vec<Position>],
+        reacting: &[Position],
+    ) -> Result<Vec<Vec<Position>>, StepError> {
+        let matters = groups.iter().any(|group| {
+            group
+                .iter()
+                .filter(|position| reacting.contains(position))
+                .count()
+                > 1
+        });
+        self.order_of(id, groups, matters)
+    }
+
+    /// [`Dice::order`], with whether its roll could change anything.
+    fn order_of(
+        &mut self,
+        id: RollId,
+        groups: &[Vec<Position>],
+        matters: bool,
     ) -> Result<Vec<Vec<Position>>, StepError> {
         let chosen = match self.rolls.chosen.get(&id) {
             Some(RollValue::Order(order)) => Some(order),
@@ -60,6 +95,12 @@ impl<'a> Dice<'a> {
             }
             None => None,
         };
+        if groups
+            .iter()
+            .any(|group| repeated_order::has_repeats(group))
+        {
+            return self.repeated_order(id, groups, chosen, matters);
+        }
         let ordered = if let Some(order) = chosen {
             self.came_up.insert(id);
             groups
@@ -99,7 +140,7 @@ impl<'a> Dice<'a> {
             default: RollValue::Order(groups.concat()),
             value: RollValue::Order(ordered.concat()),
             chosen: chosen.is_some(),
-            matters: true,
+            matters,
             numbers: groups
                 .iter()
                 .zip(&ordered)
@@ -362,20 +403,6 @@ impl<'a> Dice<'a> {
         Ok(value)
     }
 
-    /// The place in a list of the result [`sample`](Self::sample) gives. Where a result is
-    /// listed more than once, the number drawn tells the places apart, as it does in
-    /// Showdown; a result set by name, or the likeliest, is the first place it's listed.
-    pub(crate) fn sample_place(
-        &mut self,
-        id: RollId,
-        list: &[RollValue],
-    ) -> Result<usize, StepError> {
-        self.sample(id, list)?;
-        let number = self.records.last().expect("the roll was just made").numbers[0];
-        let len = u32::try_from(list.len()).expect("a list to pick from is short");
-        Ok(random(number, len) as usize)
-    }
-
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.
     fn shuffle<T: Copy>(&mut self, group: &[T]) -> Result<Vec<T>, StepError> {
         let mut group = group.to_vec();
@@ -485,7 +512,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::{Moment, Pick, Question};
+    use crate::{Moment, Question};
 
     fn id() -> RollId {
         RollId {
@@ -526,27 +553,46 @@ mod tests {
         }
     }
 
+    /// Whether the roll for a tie among everyone on the field, of whom those at
+    /// `reacting` act, matters, with how many results it lists.
+    fn field_tie(groups: &[Vec<Position>], reacting: &[Position]) -> (bool, usize) {
+        let mut dice = Dice::new(Rolls::likeliest());
+        let order = dice.field_order(id(), groups, reacting).unwrap();
+        assert_eq!(order, groups);
+        let thrown = dice.finish();
+        let [record] = thrown.records.as_slice() else {
+            panic!("one roll, not {:?}", thrown.records);
+        };
+        (record.matters, record.options.len())
+    }
+
+    #[test]
+    fn a_field_tie_with_one_that_acts_lists_every_order_but_cannot_matter() {
+        assert_eq!(field_tie(&[TIED.to_vec()], &[Position::P1B]), (false, 6));
+    }
+
+    #[test]
+    fn a_field_tie_with_two_that_act_together_matters() {
+        let reacting = [Position::P1A, Position::P2A];
+        assert_eq!(field_tie(&[TIED.to_vec()], &reacting), (true, 6));
+        let four = [TIED.to_vec(), vec![Position::P2B]].concat();
+        assert_eq!(field_tie(&[four], &reacting), (true, 24));
+    }
+
+    #[test]
+    fn field_ties_each_with_one_that_acts_cannot_matter() {
+        let groups = [
+            vec![Position::P1A, Position::P1B],
+            vec![Position::P2A, Position::P2B],
+        ];
+        let reacting = [Position::P1A, Position::P2B];
+        assert_eq!(field_tie(&groups, &reacting), (false, 4));
+    }
+
     #[test]
     fn running_out_of_numbers_is_an_error() {
         let mut dice = Dice::new(Rolls::list(&[1]));
         let result = dice.order(id(), &[TIED.to_vec()]);
         assert_eq!(result, Err(StepError::RollsExhausted));
-    }
-
-    #[test]
-    fn a_result_listed_twice_takes_its_place_from_the_number() {
-        let list = [Position::P2A, Position::P2A].map(|p| RollValue::Pick(Pick::Position(p)));
-        // `random(2)` is the number's top bit.
-        for (number, place) in [(0, 0), (0x8000_0000, 1)] {
-            let numbers = [number];
-            let mut dice = Dice::new(Rolls::list(&numbers));
-            assert_eq!(dice.sample_place(id(), &list).unwrap(), place);
-        }
-        let chosen = BTreeMap::from([(id(), list[0].clone())]);
-        let mut dice = Dice::new(Rolls {
-            chosen: &chosen,
-            rest: Rest::Likeliest,
-        });
-        assert_eq!(dice.sample_place(id(), &list).unwrap(), 0);
     }
 }

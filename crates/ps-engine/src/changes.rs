@@ -52,16 +52,6 @@ impl From<Effect> for HealedBy {
 }
 
 impl Battle<'_> {
-    /// The foes of a Pokémon that are on the field and haven't fainted, from the left.
-    pub(crate) fn foes(&self, pokemon: PokemonId) -> Vec<PokemonId> {
-        self.state
-            .active()
-            .into_iter()
-            .map(|(_, id)| id)
-            .filter(|id| id.side != pokemon.side && self.state.pokemon(*id).hp() > 0)
-            .collect()
-    }
-
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
     /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
     /// who it's from if that's someone else, unless it's a move, which Showdown doesn't
@@ -116,7 +106,12 @@ impl Battle<'_> {
         let amount = self.try_heal(target, Some(source), by, amount)?;
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
-        if amount == 0 || hp == 0 || hp >= max || self.state.position(target).is_none() {
+        if amount == 0
+            || hp == 0
+            || hp >= max
+            || self.state.position(target).is_none()
+            || self.inactive_in_slot.contains(&target)
+        {
             return Ok(0);
         }
         let healed = (hp + amount).min(max);
@@ -144,9 +139,9 @@ impl Battle<'_> {
         weather: Weather,
         source: PokemonId,
         effect: Effect,
-    ) -> bool {
+    ) -> Result<bool, StepError> {
         if self.state.field.weather_is(weather) {
-            return false;
+            return Ok(false);
         }
         let rock = match weather {
             Weather::RainDance => "damprock",
@@ -158,8 +153,8 @@ impl Battle<'_> {
         self.start_weather(weather, turns);
         let args = self.started_by(Arg::Effect(weather.effect()), source, effect);
         self.add(LineKind::Weather, args);
-        self.weather_changed();
-        true
+        self.weather_changed()?;
+        Ok(true)
     }
 
     /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move, then

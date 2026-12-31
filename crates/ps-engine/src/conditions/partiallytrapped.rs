@@ -210,6 +210,7 @@ pub(crate) fn effect() -> Effect {
 /// maximum HP it takes at the end of each turn (`boundDivisor`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct PartiallyTrapped {
     /// The Pokémon that used the move.
     pub source: PokemonId,

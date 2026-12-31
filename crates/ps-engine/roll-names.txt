@@ -21,6 +21,7 @@ t3:after-p2a:move-order
 t3:after-p2a#2:effect-order
 t3:end-10:effect-order
 t3:end-1#2:weather-order
+t3:p1a:sunnyday:weather-order
 t3:end:effect-order
 t3:hp-loss-p2a#2:effect-order
 t3:disable-move-p1a:effect-order
@@ -53,6 +54,7 @@ t3:p1a:rockslide:p2b:accuracy
 t3:p1a:earthquake:p2b:crit
 t3:p1a:bulletseed:hits
 t3:p1a:outrage:target
+t3:p1a:bodyslam:retarget
 t3:p1a:rockslide:shown-target
 t3:p1a:roar:p2b:dragged-in
 
@@ -79,10 +81,15 @@ t3:p1a:shadowball:p2b:spa-down
 t3:p1a:shadowball:p2b:spe-down
 t3:p1a:shadowball:p2b:accuracy-down
 t3:p1a:shadowball:p2b:evasion-down
+t3:p1a:curse:self:effect
 
 # Speed ties
+t3:start:before-turn-order
 t3:start:switch-order
 t3:end:switch-order
+t3:after-p2a:revival-order
+t3:after-p2a#2:event-place
+t3:after-p1a:event-order
 t3:start:mega-order
 t3:start:charge-order
 t3:start:move-order
@@ -96,6 +103,8 @@ t3:p1a:earthquake:p2b:primary-hit-order
 t3:p1a:rockslide:p2b:accuracy-order
 t3:p1a:tripleaxel:p2b:hit2:accuracy-check-order
 t3:p1a:fakeout:p2a:secondaries-order
+t3:after-p2a:own-effect-order
+t3:p1b:fling:own-effect-order
 
 # Conditions
 t3:p1a:par:stopped

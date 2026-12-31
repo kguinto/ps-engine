@@ -7,20 +7,25 @@
 //! ignores the target's types, so it can be used at a Dark type. Showdown keeps the turn
 //! it lands at, from its own count of turns that starts at 0 and wraps at 256: one used
 //! on turn 255 or later never lands, which a hint says, as it says when such a stuck
-//! attack makes another fail.
+//! attack makes another fail. Before patch 2026.9.9, Showdown's condition has no
+//! `onRestart`, so the second hint isn't given, and the first is given from turn 253,
+//! though an attack used on turn 253 or 254 still lands.
 //!
 //! The condition acts at step 3 of the end of the turn, ordered by the Speed of whoever
 //! is in the slot, even if that Pokémon has fainted. Once its turn has come, it's taken
 //! away and the attack lands, as Showdown's `onEnd`: on nobody, with a hint, if whoever
 //! is in the slot has fainted or is the attack's own user, who may have come back there.
-//! Otherwise it writes `-end`, then hits as Showdown's `trySpreadMoveHit` does, with a
+//! Otherwise it writes `-end`, and in the Showdown each patch before 2026.9.9 is checked
+//! against, takes away the target's Protect and Endure, so Endure can't save it. Then it
+//! hits as Showdown's `trySpreadMoveHit` does, with a
 //! move made from the data Future Sight saved, which has no code and doesn't ignore types.
 //! It goes through the steps of a hit (`hit_steps.rs`), so it rolls for accuracy, a
 //! critical hit and damage then, with its user's stats and stat stages as they are now:
 //! a user that has left the field has lost its stages. Nothing that changes a move as
-//! it's used acts on it, as Mold Breaker. Then, if its user is still on the field, its
-//! Life Orb hurts it, whether or not the attack hit (`effects.rs`). Pokémon it knocks out
-//! faint after the hit, and the battle can end there.
+//! it's used acts on it, as Mold Breaker, or King's Rock and Stench, which add a chance
+//! to flinch (`side_effects.rs`). Then, if its user is still on the field, its Life Orb
+//! hurts it, whether or not the attack hit (`effects.rs`). Pokémon it knocks out faint
+//! after the hit, and the battle can end there.
 //!
 //! Its rolls are named after the position its user was in when it used it, as Showdown's
 //! `sourceSlot`, counted as another use of the move that turn:
@@ -47,9 +52,32 @@ use crate::hit_steps;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{
-    Arg, Effect, Handler, LineKind, Moment, MoveId, PokemonId, Position, Question, RollId,
+    Arg, Effect, Handler, LineKind, Moment, MoveId, PatchId, PokemonId, Position, Question, RollId,
     StepError,
 };
+
+/// The first patch whose Showdown leaves the target's Protect and Endure alone as the
+/// attack lands.
+const GUARDS_KEPT_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
+
+/// The first patch whose Showdown gives the condition an `onRestart`, with its hint for
+/// a stuck attack, and whose `onStart` hints that the attack will never land only from
+/// [`NEVER`] rather than from [`OLD_HINT_FROM`].
+const RESTART_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
+
+/// The turn to land from which Showdown's `onStart` hints, before [`RESTART_FROM`],
+/// that the attack will never land, though one used on turn 253 or 254 still does. It's
+/// compared with the condition's `ending_turn`, which is the turn it's used on plus 1,
+/// so 254 means used on turn 253.
+const OLD_HINT_FROM: u16 = 254;
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     instead: Some(foresee),
@@ -102,6 +130,10 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
         .get::<FutureMove>()
         .copied();
     if let Some(marked) = marked {
+        // Before 2026.9.9 the condition has no `onRestart`, so adding it again just fails.
+        if battle.state.patch() < RESTART_FROM {
+            return Some(Refusal::Loud);
+        }
         battle.trace_handler(condition_effect(), bearer, Handler::Restart);
         if marked.ending_turn >= NEVER {
             hint(
@@ -120,7 +152,12 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
     };
     battle.start_slot_condition(slot, SlotCondition::FutureMove(state), None);
     battle.trace_handler(condition_effect(), bearer, Handler::Start);
-    if ending_turn >= NEVER {
+    let hinted_from = if battle.state.patch() < RESTART_FROM {
+        OLD_HINT_FROM
+    } else {
+        NEVER
+    };
+    if ending_turn >= hinted_from {
         hint(
             battle,
             "In Gen 8+, Future attacks will never resolve when used on the 255th turn or later.",
@@ -156,6 +193,18 @@ fn residual(battle: &mut Battle<'_>, slot: Position) -> Result<(), StepError> {
     land(battle, slot, state)
 }
 
+/// Says the attack has come for `target`, with `-end`, and takes away its Protect and
+/// Endure, saying nothing, as the Showdown each patch before [`GUARDS_KEPT_FROM`] is
+/// checked against does, so Endure doesn't keep it from fainting.
+fn arrive(battle: &mut Battle<'_>, target: PokemonId) {
+    let args = vec![battle.pokemon_arg(target), Arg::Effect(Effect::Move(id()))];
+    battle.add(LineKind::VolatileEnd, args);
+    if battle.state.patch() < GUARDS_KEPT_FROM {
+        battle.remove_condition(At::Volatile(target, "protect"));
+        battle.remove_condition(At::Volatile(target, "endure"));
+    }
+}
+
 /// Its `onEnd`: the attack lands on whoever is in the slot.
 fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<(), StepError> {
     battle.trace_handler(condition_effect(), Bearer::Slot(slot), Handler::End);
@@ -174,10 +223,11 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         battle.add(LineKind::Hint, vec![Arg::Text(text.into())]);
         return Ok(());
     }
-    let args = vec![battle.pokemon_arg(target), Arg::Effect(Effect::Move(id()))];
-    battle.add(LineKind::VolatileEnd, args);
+    arrive(battle, target);
     let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
     let has = |ability: &str| source_active && battle.ability_works(source, ability);
+    // Unreachable in Champions: no species in ps-data has Normalize, for any patch, so no
+    // Pokémon has it, nor can copy it (Trace, Role Play, Skill Swap...).
     if has("normalize") {
         let name = &battle.patch.abilities["normalize"].name;
         return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
@@ -186,30 +236,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
     // on the field, has Infiltrator (`effects/abilities/infiltrator.rs`).
     let infiltrates = has("infiltrator");
 
-    let data = battle.patch.moves[id().as_str()];
-    let usable = Usable {
-        id: id(),
-        data,
-        hooks: None,
-        attack: None,
-        kind: Some(data.r#type),
-        category: data.category,
-        target: data.target,
-        type_changer: None,
-        ignored_immunity: IgnoredImmunity::None,
-        ignores_evasion: data.ignore_evasion == Some(true),
-        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
-        multihit: data.multihit,
-        multiaccuracy: data.multiaccuracy == Some(true),
-        parental_bond: false,
-        added_secondaries: Vec::new(),
-        allies: Vec::new(),
-        source: None,
-        bounced: None,
-        boosts: Vec::new(),
-        tracks_target: data.tracks_target == Some(true),
-        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
-    };
+    let usable = landing_hit(battle);
     battle.start_landing_move(source, id(), infiltrates);
     let name = Effect::Move(id()).name();
     let occurrence = battle.count_use(state.source_slot, name);
@@ -261,4 +288,35 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         battle.check_win(None);
     }
     Ok(())
+}
+
+/// The attack that lands, built from the move's data alone, as Showdown builds it from
+/// what it saved when the move was used, with no `ModifyMove`.
+fn landing_hit(battle: &Battle<'_>) -> Usable {
+    let data = battle.patch.moves[id().as_str()];
+    Usable {
+        id: id(),
+        data,
+        hooks: None,
+        attack: None,
+        kind: Some(data.r#type),
+        category: data.category,
+        target: data.target,
+        type_changer: None,
+        ignored_immunity: IgnoredImmunity::None,
+        ignores_evasion: data.ignore_evasion == Some(true),
+        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
+        multihit: data.multihit,
+        multiaccuracy: data.multiaccuracy == Some(true),
+        parental_bond: false,
+        added_secondaries: Vec::new(),
+        allies: Vec::new(),
+        source: None,
+        bounced: None,
+        prankster_boosted: None,
+        boosts: Vec::new(),
+        tracks_target: data.tracks_target == Some(true),
+        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
+        landing: true,
+    }
 }

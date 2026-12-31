@@ -18,6 +18,7 @@ use crate::ItemId;
 
 /// What a Pokémon keeps of the items it has held.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ItemHistory {
     /// The last item it used up or ate, until something takes it back: Showdown's
     /// `lastItem`.

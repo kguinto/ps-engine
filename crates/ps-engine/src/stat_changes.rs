@@ -34,8 +34,8 @@ use crate::battle::Battle;
 use crate::effects::{Hooks, TryBoost};
 use crate::event_runner;
 use crate::{
-    Arg, BoostStat, Effect, EffectMoment, Handler, LineKind, Moment, PokemonId, Question, Stage,
-    StepError,
+    Arg, BoostStat, Effect, EffectMoment, Handler, LineKind, Moment, MoveId, PokemonId, Question,
+    Stage, StepError,
 };
 
 /// A change to stats that the target's effects may alter before it's made.
@@ -48,6 +48,10 @@ pub(crate) struct Attempt {
     pub source: Option<PokemonId>,
     /// What caused it.
     pub effect: Effect,
+    /// Whether it's the condition of the move `effect` names that causes it, as Syrup
+    /// Bomb's, rather than the move itself: Showdown's effect is then the condition, which
+    /// has no side effects.
+    pub by_condition: bool,
 }
 
 impl Attempt {
@@ -57,6 +61,9 @@ impl Attempt {
         let Effect::Move(id) = self.effect else {
             return false;
         };
+        if self.by_condition {
+            return false;
+        }
         let data = battle.patch.moves[id.as_str()];
         data.secondary.is_some() || data.secondaries.is_some()
     }
@@ -101,7 +108,7 @@ impl Battle<'_> {
         } else {
             Said::Plain
         };
-        self.boost_as(target, changes, source, effect, said)
+        self.boost_as(target, changes, source, effect, said, false)
     }
 
     /// Raises or lowers a Pokémon's stats through its own ability, which it causes
@@ -113,7 +120,7 @@ impl Battle<'_> {
         changes: &[(BoostStat, i8)],
         effect: Effect,
     ) -> Result<bool, StepError> {
-        self.boost_as(target, changes, Some(target), effect, Said::Own)
+        self.boost_as(target, changes, Some(target), effect, Said::Own, false)
     }
 
     /// Raises or lowers stats as a change `source` causes to `target` as part of what
@@ -127,7 +134,26 @@ impl Battle<'_> {
         source: PokemonId,
         effect: Effect,
     ) -> Result<bool, StepError> {
-        self.boost_as(target, changes, Some(source), effect, Said::Own)
+        self.boost_as(target, changes, Some(source), effect, Said::Own, false)
+    }
+
+    /// Raises or lowers stats as a move's condition does on its own, caused by `source`,
+    /// as Syrup Bomb's lowers its holder's Speed at the end of each turn: Showdown's
+    /// `boost` with the condition as the effect. A stat that can't go any further still
+    /// gets a line, and Clear Body says it kept a drop out.
+    ///
+    /// # Errors
+    ///
+    /// As [`Battle::boost`].
+    pub(crate) fn boost_by_move_condition(
+        &mut self,
+        target: PokemonId,
+        changes: &[(BoostStat, i8)],
+        source: PokemonId,
+        id: MoveId,
+    ) -> Result<bool, StepError> {
+        let effect = Effect::Move(id);
+        self.boost_as(target, changes, Some(source), effect, Said::Plain, true)
     }
 
     fn boost_as(
@@ -137,8 +163,12 @@ impl Battle<'_> {
         source: Option<PokemonId>,
         effect: Effect,
         said: Said,
+        by_condition: bool,
     ) -> Result<bool, StepError> {
-        if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
+        if self.state.pokemon(target).hp() == 0
+            || self.state.position(target).is_none()
+            || self.inactive_in_slot.contains(&target)
+        {
             return Ok(false);
         }
         // Showdown's `foePokemonLeft` counts a foe out of HP until it has fainted, so a
@@ -158,6 +188,7 @@ impl Battle<'_> {
             changes: changes.to_vec(),
             source,
             effect,
+            by_condition,
         };
         change_boost(self, target, &mut attempt)?;
         // Showdown's `getCappedBoost` leaves out a change of 0 as asked, and caps the rest
@@ -263,6 +294,10 @@ fn try_boost(
     target: PokemonId,
     attempt: &mut Attempt,
 ) -> Result<(), StepError> {
+    // Showdown's `boost` would do nothing (`!target.isActive`), but no Champions battle
+    // gets here: stats change only for Pokémon on the field (a move's user or targets,
+    // an ability's holder or the foes beside it, one coming in), and a Pokémon forced out
+    // in the middle of a move leaves only once the move is over.
     let Some(position) = battle.state.position(target) else {
         return Err(StepError::Unported(Cow::Borrowed(
             "stats changing on a Pokémon not on the field",
@@ -273,14 +308,18 @@ fn try_boost(
     let pick = |owner: PokemonId, which: fn(&Hooks) -> Option<TryBoost>| {
         move |hooks: &Hooks| which(hooks).map(|hook| (hook.priority, (hook, owner)))
     };
-    let mut found = event_runner::on_pokemon(
-        battle,
-        target,
-        Handler::TryBoost,
-        pick(target, |hooks| hooks.try_boost),
-    );
+    let holders = battle.event_holders(target, attempt.source);
+    let mut found = Vec::new();
+    if holders.own {
+        found = event_runner::on_pokemon(
+            battle,
+            target,
+            Handler::TryBoost,
+            pick(target, |hooks| hooks.try_boost),
+        );
+    }
     // Showdown's allies include the target itself.
-    for holder in battle.allies_and_self(target) {
+    for &holder in &holders.allies {
         found.extend(event_runner::on_pokemon(
             battle,
             holder,
@@ -290,7 +329,8 @@ fn try_boost(
     }
     // Showdown asks the target's side and the field too, but no side or field condition
     // in Champions has an `onTryBoost` (Mist isn't in Champions), and none has an
-    // `onFoeTryBoost`, `onAnyTryBoost` or `onSourceTryBoost`.
+    // `onFoeTryBoost`, `onAnyTryBoost` or `onSourceTryBoost`, so no battle reaches the
+    // error below.
     let elsewhere = |hooks: &Hooks| hooks.try_boost.map(|hook| (hook.priority, ()));
     let side = event_runner::on_side(&battle.state, target.side, Handler::TryBoost, elsewhere);
     if !side.is_empty()

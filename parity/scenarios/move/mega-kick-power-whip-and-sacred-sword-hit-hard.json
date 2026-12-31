@@ -1,0 +1,140 @@
+{
+  "about": "Mega Kick, with 75% accuracy, and Power Whip, with 85%, are strong but miss more often; Sacred Sword ignores its target's Defense boosts from Iron Defense, unlike Mega Kick. Over five turns each lands a critical hit one turn and not another, and each misses once, Sacred Sword against Bright Powder",
+  "subjects": [
+    "move:megakick",
+    "move:powerwhip",
+    "move:sacredsword"
+  ],
+  "expect": [
+    "|-miss|p2b: Blaziken|p1a: Slowbro",
+    "|-miss|p1b: Kecleon|p2b: Blaziken",
+    "|-miss|p2a: Gallade|p1a: Slowbro",
+    "|-crit|p2b: Blaziken",
+    "|move|p2a: Gallade|Sacred Sword|p1a: Slowbro\n|-resisted|p1a: Slowbro|1\n|-crit|p1a: Slowbro",
+    "|move|p2a: Gallade|Sacred Sword|p1a: Slowbro\n|-resisted|p1a: Slowbro|1\n|split|p1",
+    "|move|p2b: Blaziken|Mega Kick|p1a: Slowbro\n|-crit|p1a: Slowbro",
+    "|move|p2b: Blaziken|Mega Kick|p1a: Slowbro\n|split|p1\n|-damage|p1a: Slowbro|"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000082",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense",
+            "slackoff"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kecleon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "powerwhip"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gallade",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "sacredsword"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "blaziken",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "megakick"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1 2",
+      "p2": "move 1 1, move 1 1"
+    },
+    {
+      "p1": "move 1, move 1 2",
+      "p2": "move 1 1, move 1 1"
+    },
+    {
+      "p1": "move 2, move 1 2",
+      "p2": "move 1 1, move 1 1"
+    },
+    {
+      "p1": "move 2, move 1 2",
+      "p2": "move 1 1, move 1 1"
+    },
+    {
+      "p1": "move 2, move 1 2",
+      "p2": "move 1 1, move 1 1"
+    }
+  ]
+}

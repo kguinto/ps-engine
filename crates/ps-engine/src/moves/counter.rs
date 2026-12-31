@@ -199,6 +199,7 @@ fn redirect(battle: &Battle<'_>, holder: Bearer, user: PokemonId, id: MoveId) ->
 /// Counter's or Mirror Coat's state: what it noted of the last attack of its kind by a
 /// foe that hurt its holder this turn, as Showdown's `effectState.slot` and `damage`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Counter {
     /// Where the foe was, or `None` if nothing was noted yet.
     pub slot: Option<Position>,

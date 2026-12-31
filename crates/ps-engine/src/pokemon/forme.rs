@@ -52,6 +52,12 @@ impl Pokemon {
             .map_or(self.species, |base| base.species)
     }
 
+    /// The types its forme gives, before any effect changed them: Showdown's `types` as
+    /// `setSpecies` sets them, which [`type_change`](Self::type_change) may replace.
+    pub(crate) fn forme_types(&self) -> &[TypeName] {
+        &self.types
+    }
+
     /// Maximum HP and its other stats as they are in battle: Showdown's `storedStats`,
     /// which every reader of a stat reads. Speed Swap, Power Split and Guard Split change
     /// them while it's on the field; otherwise they're its forme's

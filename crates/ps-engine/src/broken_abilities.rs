@@ -6,7 +6,8 @@
 //! Its user's own ability still acts, and so does an ability that isn't breakable, such
 //! as Rough Skin. Showdown sets the move as active when it's used and clears it at the
 //! end of the move's action, after Pokémon it forced out have been dragged out, so a
-//! Pokémon dragged in by it comes in under it too. Only while its user is on the field.
+//! Pokémon dragged in by it comes in under it too. Only while its user is active
+//! (`Battle::is_active`): on the field, and not fainted.
 //! A Pokémon that comes in for U-turn's user doesn't: Showdown asks for that switch
 //! after clearing the move.
 //!
@@ -22,13 +23,17 @@
 use ps_data::{AbilityFlag, MoveCategory};
 
 use crate::battle::Battle;
-use crate::{MoveId, PokemonId};
+use crate::{AbilityId, MoveId, PokemonId};
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
 /// `activePokemon`. It also carries the marks effects leave on the move that last for
 /// its whole use and that effects other than the move's own read: Fairy Aura's and
 /// Infiltrator's.
 #[derive(Clone, Copy, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate mark Showdown keeps on the active move"
+)]
 pub(crate) struct ActiveMove {
     /// Who uses it.
     pub user: PokemonId,
@@ -53,6 +58,15 @@ pub(crate) struct ActiveMove {
     /// (`effects/abilities/berserk.rs`). Set once its hits are about to start
     /// (`attack.rs`).
     pub multihit: bool,
+    /// Whether Steel Beam's cost is still owed: Showdown's `mindBlownRecoil`, from its
+    /// data, which the Showdown each patch before 2026.6.17 is checked against clears
+    /// once the cost is taken, or once `TryMove` stops the move (`moves/steelbeam.rs`).
+    pub recoil_owed: bool,
+    /// Whether it has side effects its data doesn't list, as Fling has from the item it
+    /// throws, which Showdown pushes onto the move's `secondaries` (`moves/fling.rs`).
+    /// Status guards that speak up only for a move with none ask it
+    /// (`set_status::plain_move`).
+    pub secondaries_added: bool,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -60,10 +74,13 @@ const BREAKERS: [&str; 3] = ["moldbreaker", "teravolt", "turboblaze"];
 
 impl Battle<'_> {
     /// Starts `id` being used by `user`, which ignores others' breakable abilities if
-    /// its user has Mold Breaker, Teravolt or Turboblaze.
+    /// its user has Mold Breaker, Teravolt or Turboblaze, and it isn't suppressed, as by
+    /// Gastro Acid: Showdown marks the move in the ability's `onModifyMove`.
     pub(crate) fn start_active_move(&mut self, user: PokemonId, id: MoveId) {
+        self.hit_targets = None;
         let ability = self.state.pokemon(user).ability().as_str();
-        let ignores_abilities = BREAKERS.contains(&ability);
+        let ignores_abilities = BREAKERS.contains(&ability) && !self.ability_suppressed(user);
+        self.protect_bypassed.clear();
         self.active_move = Some(ActiveMove {
             user,
             id,
@@ -72,6 +89,8 @@ impl Battle<'_> {
             infiltrates: false,
             category: self.patch.moves[id.as_str()].category,
             multihit: false,
+            recoil_owed: self.patch.moves[id.as_str()].mind_blown_recoil == Some(true),
+            secondaries_added: false,
         });
     }
 
@@ -80,6 +99,7 @@ impl Battle<'_> {
     /// happens only as a move is used. Whether it `infiltrates` is decided by the move
     /// landing, as Future Sight's is by its user's Infiltrator.
     pub(crate) fn start_landing_move(&mut self, user: PokemonId, id: MoveId, infiltrates: bool) {
+        self.protect_bypassed.clear();
         self.active_move = Some(ActiveMove {
             user,
             id,
@@ -88,11 +108,14 @@ impl Battle<'_> {
             infiltrates,
             category: self.patch.moves[id.as_str()].category,
             multihit: false,
+            recoil_owed: false,
+            secondaries_added: false,
         });
     }
 
-    /// Whether the move being used, if there is one, gets past substitutes, screens and
-    /// Safeguard: Showdown's `move.infiltrates`.
+    /// Whether the move being used, if there is one, gets past substitutes and screens:
+    /// Showdown's `move.infiltrates`. Safeguard asks only what the move itself starts
+    /// (`moves/safeguard.rs`).
     pub(crate) fn move_infiltrates(&self) -> bool {
         self.active_move.is_some_and(|active| active.infiltrates)
     }
@@ -100,23 +123,36 @@ impl Battle<'_> {
     /// Ends the move being used, as Showdown's `clearActiveMove`.
     pub(crate) fn clear_active_move(&mut self) {
         self.active_move = None;
+        self.protect_bypassed.clear();
     }
 
     /// Whether a move being used now ignores this Pokémon's ability, whatever it is:
     /// Showdown's `suppressingAbility`, which Fairy Aura asks directly.
     pub(crate) fn suppressing_ability(&self, holder: PokemonId) -> bool {
         self.active_move.is_some_and(|active| {
-            active.ignores_abilities
-                && active.user != holder
-                && self.state.position(active.user).is_some()
+            active.ignores_abilities && active.user != holder && self.is_active(active.user)
         })
     }
 
-    /// Whether this Pokémon's ability does nothing now: it's suppressed, as by Gastro Acid
-    /// (`suppressed_abilities.rs`), or it's breakable and a move being used ignores it.
+    /// Whether this Pokémon's ability does nothing now: it isn't active
+    /// ([`Battle::is_active`]), as a Future Sight user that has switched out or fainted
+    /// isn't when the attack lands, or one revived in its slot (`revival.rs`), it's
+    /// suppressed, as by Gastro Acid (`suppressed_abilities.rs`), or it's breakable and
+    /// a move being used ignores it. Showdown's `ignoringAbility` is true for a Pokémon
+    /// that isn't active, as `ignoringItem` is ([`Battle::ignoring_item`]).
     pub(crate) fn ability_ignored(&self, holder: PokemonId) -> bool {
-        let ability = self.state.pokemon(holder).ability();
-        self.ability_suppressed(holder)
+        self.ability_handler_ignored(holder, self.state.pokemon(holder).ability())
+    }
+
+    /// Whether a handler of `ability` that this Pokémon held when its event's handlers
+    /// were found is passed over now, as Showdown's `runEvent` decides: as
+    /// [`Battle::ability_ignored`], but a move ignores it for the handler's ability being
+    /// breakable (`effect.flags['breakable']`), not for the ability the Pokémon has now.
+    /// What suppresses it otherwise is asked of the ability it has now, as Showdown's
+    /// `ignoringAbility` reads `getAbility()`.
+    pub(crate) fn ability_handler_ignored(&self, holder: PokemonId, ability: AbilityId) -> bool {
+        !self.is_active(holder)
+            || self.ability_suppressed(holder)
             || (self.suppressing_ability(holder)
                 && self.ability_has(ability, AbilityFlag::Breakable))
     }

@@ -9,6 +9,7 @@ use crate::{AbilityId, Arg, Effect};
 pub(super) const HOOKS: Hooks = Hooks {
     drag_out: Some(DragOut {
         priority: 1,
+        refuses: false,
         run: |battle, holder| {
             let suction_cups = AbilityId::new("suctioncups").expect("an ability");
             battle.add_activate(holder, Arg::Effect(Effect::Ability(suction_cups)));

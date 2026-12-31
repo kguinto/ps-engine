@@ -5,7 +5,10 @@
 //! The roll is an order of positions ([`Battle::speed_sort`]), or, for effects where a
 //! holder has more than one of them, an order of effects, each named with its holder's
 //! position ([`Battle::speed_sort_effects`]), as the harness names Showdown's shuffle
-//! (`names.ts`). Speed itself is worked out in `speed.rs`.
+//! (`names.ts`). For an event Showdown runs on everyone on the field, where only some
+//! of them act ([`Battle::speed_sort_field`]), every order is still listed, but the roll
+//! says it matters only if two that act are tied together. Speed itself is worked out in
+//! `speed.rs`.
 
 use std::cmp::Ordering;
 
@@ -24,7 +27,23 @@ impl Battle<'_> {
         items: Vec<Ranked>,
         name: RollId,
     ) -> Result<Vec<Position>, StepError> {
-        let (items, order) = self.sort_ranked(items, name, false)?;
+        let (items, order) = self.sort_ranked(items, name, Settle::Positions(None))?;
+        Ok(order.into_iter().map(|i| items[i].position).collect())
+    }
+
+    /// Puts everyone on the field in order as [`Battle::speed_sort`] does, for an event
+    /// Showdown runs on each of them (`eachEvent`), of whom only those at `reacting` act.
+    /// The roll lists every order of each tied group, as Showdown shuffles them all, but
+    /// says it matters only if a group holds two that act ([`Dice::field_order`]).
+    ///
+    /// [`Dice::field_order`]: crate::dice::Dice::field_order
+    pub(crate) fn speed_sort_field(
+        &mut self,
+        items: Vec<Ranked>,
+        reacting: &[Position],
+        name: RollId,
+    ) -> Result<Vec<Position>, StepError> {
+        let (items, order) = self.sort_ranked(items, name, Settle::Positions(Some(reacting)))?;
         Ok(order.into_iter().map(|i| items[i].position).collect())
     }
 
@@ -52,17 +71,22 @@ impl Battle<'_> {
         // Stable, so that something in the list twice keeps the order it came in.
         indexed.sort_by_key(|(_, item)| (item.precedence, item.position));
         let (from, items): (Vec<usize>, Vec<Ranked>) = indexed.into_iter().unzip();
-        let (_, order) = self.sort_ranked(items, name, shared)?;
+        let settle = if shared {
+            Settle::Effects
+        } else {
+            Settle::Positions(None)
+        };
+        let (_, order) = self.sort_ranked(items, name, settle)?;
         Ok(order.into_iter().map(|i| from[i]).collect())
     }
 
-    /// The core of both sorts: the items, sorted, and the order to take them in, with
-    /// each tied group settled by an order of positions, or of effects if `by_effect`.
+    /// The core of the sorts: the items, sorted, and the order to take them in, with
+    /// each tied group settled as `settle` says.
     fn sort_ranked(
         &mut self,
         mut items: Vec<Ranked>,
         name: RollId,
-        by_effect: bool,
+        settle: Settle<'_>,
     ) -> Result<(Vec<Ranked>, Vec<usize>), StepError> {
         // Stable, so that something in the list twice keeps the order it came in.
         items.sort_by_key(|item| (item.precedence, item.position));
@@ -85,7 +109,29 @@ impl Battle<'_> {
                 .map(|tied| tied.iter().map(|&i| items[i].position).collect())
                 .collect();
             self.trace_tie(name, &groups, true);
-            let settled: Vec<Vec<usize>> = if by_effect {
+            let settled: Vec<Vec<usize>> = if let Settle::Positions(reacting) = settle {
+                let settled = match reacting {
+                    Some(reacting) => self.dice.field_order(name, &groups, reacting)?,
+                    None => self.dice.order(name, &groups)?,
+                };
+                places
+                    .iter()
+                    .zip(settled)
+                    .map(|(tied, settled)| {
+                        let mut left = tied.clone();
+                        settled
+                            .into_iter()
+                            .map(|position| {
+                                let next = left
+                                    .iter()
+                                    .position(|&i| items[i].position == position)
+                                    .expect("a tie is settled in an order of the same positions");
+                                left.remove(next)
+                            })
+                            .collect()
+                    })
+                    .collect()
+            } else {
                 let named = |i: usize| {
                     let what = items[i].what.expect("an effect sorted by effect is named");
                     (items[i].position, what.name())
@@ -110,25 +156,6 @@ impl Battle<'_> {
                             .collect()
                     })
                     .collect()
-            } else {
-                let settled = self.dice.order(name, &groups)?;
-                places
-                    .iter()
-                    .zip(settled)
-                    .map(|(tied, settled)| {
-                        let mut left = tied.clone();
-                        settled
-                            .into_iter()
-                            .map(|position| {
-                                let next = left
-                                    .iter()
-                                    .position(|&i| items[i].position == position)
-                                    .expect("a tie is settled in an order of the same positions");
-                                left.remove(next)
-                            })
-                            .collect()
-                    })
-                    .collect()
             };
             for (tied, settled) in places.into_iter().zip(settled) {
                 for (place, i) in tied.into_iter().zip(settled) {
@@ -143,13 +170,14 @@ impl Battle<'_> {
     }
 }
 
-/// Whether any two things are tied, so that sorting them would roll.
-pub(crate) fn has_tie(items: &[Ranked]) -> bool {
-    items.iter().enumerate().any(|(i, item)| {
-        items[i + 1..]
-            .iter()
-            .any(|other| other.precedence == item.precedence)
-    })
+/// How a sort settles each tied group.
+#[derive(Clone, Copy)]
+enum Settle<'a> {
+    /// By an order of positions, with the positions of those that act, if only some do,
+    /// to tell whether the roll matters.
+    Positions(Option<&'a [Position]>),
+    /// By an order of effects, each named with its holder's position.
+    Effects,
 }
 
 /// Where something goes in an order, as Showdown compares actions and handlers

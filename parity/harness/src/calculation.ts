@@ -35,22 +35,6 @@ export interface Tracing {
   collect<T>(run: () => T): { result: T; effects: EffectTrace[] };
 }
 
-/** Replaces a method with one that calls `f`, which calls the original. */
-export function wrap(
-  owner: object,
-  method: string,
-  f: (original: (...args: unknown[]) => unknown, args: unknown[]) => unknown,
-) {
-  const methods = owner as Record<string, (...args: unknown[]) => unknown>;
-  const original = methods[method];
-
-  if (!original) {
-    throw new Error(`Showdown has no ${method}`);
-  }
-
-  methods[method] = (...args) => f((...a) => original.apply(owner, a), args);
-}
-
 /** A modifier as Showdown keeps it: in 4096ths. */
 export const in4096 = (modifier: number) => Math.trunc(modifier * 4096 + 0.5);
 

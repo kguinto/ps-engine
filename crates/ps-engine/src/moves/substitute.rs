@@ -1,12 +1,13 @@
 //! Substitute: its user gives a quarter of its maximum HP to make a substitute, which
 //! takes the hits meant for it.
 //!
-//! It fails if its user has a substitute already (`-fail|p2a: Snorlax|move: Substitute`)
-//! or has no more than a quarter of its HP left (`…|[weak]`), saying so with no
-//! `[still]`, as its `onTryHit` returns `NOT_FAIL`. Otherwise it starts a condition on
-//! its user, with a quarter of its maximum HP rounded down as the substitute's own HP,
-//! saying `-start|p2a: Snorlax|Substitute`, then takes that much from its user with no
-//! cause, as Showdown's `directDamage`, which nothing can change.
+//! Its own check (`onTryHit`) fails it if its user has a substitute already
+//! (`-fail|p2a: Snorlax|move: Substitute`) or has no more than a quarter of its HP left
+//! (`…|[weak]`), saying so with no `[still]`, as it returns `NOT_FAIL`. The move still
+//! counts as failed, for Stomping Tantrum next turn (`move_result.rs`). Otherwise it
+//! starts a condition on its user, with a quarter of its maximum HP rounded down as the
+//! substitute's own HP, saying `-start|p2a: Snorlax|Substitute`, then takes that much
+//! from its user with no cause, as Showdown's `directDamage`, which nothing can change.
 //!
 //! The condition answers Showdown's `TryPrimaryHit` event (`onTryPrimaryHit`, priority
 //! -1, run by the event runner: `try_primary_hit.rs`) for a move from someone else that
@@ -15,13 +16,13 @@
 //! `hits_substitute` says which. A status move fails at it, with `-fail` and `[still]`,
 //! as Showdown's damage calculation gives it no damage. An attack's damage is worked
 //! out as usual and taken from the substitute instead, at most what it has left
-//! (`take_hit`): the substitute says
-//! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
-//! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
-//! at once, and draining heals by it, rounded up. Then the target's effects that react
-//! to a hit on its substitute act (`AfterSubDamage`, through the event runner), as an
-//! Air Balloon pops. The target is then left out of the rest of the hit: no damage
-//! line, side effects or anything that reacts to damage.
+//! (`take_hit`): the substitute says `-activate|p2a: Snorlax|move: Substitute|[damage]`,
+//! or ends (`-end|…|Substitute`), after `-ohko` for a one-hit knockout move. The attack's
+//! recoil comes from that damage at once, except Steel Beam's and Struggle's before
+//! 2026.6.17 (`drain_and_recoil.rs`), and draining heals by it, rounded up. Then the
+//! target's effects that react to a hit on its substitute act (`AfterSubDamage`, through
+//! the event runner), as an Air Balloon pops. The target is then left out of the rest of
+//! the hit: no damage line, side effects or anything that reacts to damage.
 //! The condition lasts until it's broken or its holder leaves the field. As it starts, it
 //! ends any partial trapping on its holder, silently (`conditions/partiallytrapped.rs`).
 //!
@@ -38,7 +39,7 @@ use std::ops::ControlFlow;
 
 use ps_data::MoveCategory;
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile, partiallytrapped};
@@ -48,6 +49,7 @@ use crate::effects::Hooks;
 use crate::event_runner;
 use crate::hit_immunity;
 use crate::moves::{self, Usable};
+use crate::status_guards::Refusal;
 use crate::status_move;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{Struck, TryPrimaryHit};
@@ -68,8 +70,7 @@ fn effect() -> Effect {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: None,
-    hit: |battle, user, _| {
+    try_hit: Some(OwnTryHit::Act(|battle, user, _| {
         let pokemon = battle.state.pokemon(user);
         let max = pokemon.stats().hp;
         let has = pokemon.volatiles().get::<Substitute>().is_some();
@@ -80,8 +81,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 args.push(Arg::Tag(Tag::Weak, None));
             }
             battle.add(LineKind::Fail, args);
-            return Ok(true);
+            return Ok(Some(Refusal::Quiet));
         }
+        Ok(None)
+    })),
+    hit: |battle, user, _| {
+        let max = battle.state.pokemon(user).stats().hp;
         start(battle, user, false);
         direct_damage(battle, user, u32::from(max / 4));
         Ok(true)
@@ -219,14 +224,21 @@ fn take_hit(
     let data = usable.data;
     // Showdown's damage calculation checks type immunity first, which the first hit has
     // passed already; a later hit of a multi-hit move could find the target immune.
+    // No Champions battle reaches it: a hit on the substitute doesn't damage its holder,
+    // so nothing that reacts to damage runs between hits, and nothing else in Champions
+    // changes a target's types or grounding, or the move's type, in the middle of a move.
+    // Showdown's other way to fail here, `getDamage` giving no damage, needs a power of 0
+    // (`damage/base_power.rs`).
     if !hit_immunity::immunity(battle, usable, hit.target, true) {
         return Err(StepError::Unported(Cow::Borrowed(
             "a move whose target behind a substitute has become immune to it",
         )));
     }
-    let (damage, _) = damage::damage(battle, hit)?;
+    let damage = damage::damage(battle, hit)?.amount;
     let taken = take(battle, hit.target, damage, data.ohko.is_some());
-    drain_and_recoil::recoil(battle, hit.user, usable, taken, false)?;
+    if drain_and_recoil::taken_from_substitute(battle, usable) {
+        drain_and_recoil::recoil(battle, hit.user, usable, taken, false)?;
+    }
     if let Some((numerator, denominator)) = data.drain
         && taken > 0
     {
@@ -266,6 +278,7 @@ fn after_sub_damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepEr
 
 /// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Substitute {
     /// What it can still take.
     pub hp: u16,

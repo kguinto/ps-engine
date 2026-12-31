@@ -12,16 +12,29 @@
 //! nothing.
 //!
 //! A move that keeps its target, as Snipe Shot does, or that Stalwart makes keep it
-//! (`effects/abilities/stalwart.rs`), isn't drawn.
+//! (`effects/abilities/stalwart.rs`), isn't drawn. Nor, in the Showdown each patch
+//! before 2026.9.9 is checked against, is a move about to charge, as Electro Shot on its
+//! first turn (`charge_turn.rs`): it strikes where it was aimed, which `twoturnmove`
+//! keeps either way, and is drawn only as it strikes.
 
 use ps_data::MoveFlag;
 
 use crate::battle::Battle;
+use crate::charge_turn;
 use crate::effects;
 use crate::moves::{self, Usable, followme};
 use crate::smart_target;
 use crate::targets::{Aim, land};
-use crate::{AbilityId, GameType, MoveId, MoveTarget, PokemonId, Position, StepError, TypeName};
+use crate::{
+    AbilityId, GameType, MoveId, MoveTarget, PatchId, PokemonId, Position, StepError, TypeName,
+};
+
+/// The first patch whose Showdown draws a move on the turn it charges.
+const CHARGING_DRAWN_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 /// A move aimed at one Pokémon that an ability may still draw elsewhere.
 #[derive(Clone, Copy)]
@@ -102,7 +115,8 @@ pub(crate) fn draw(
 /// The Pokémon that draws a move aimed this way (`kind`) at one Pokémon to itself, as
 /// Showdown's `RedirectTarget` event in doubles, with the ability that draws it if it's
 /// an ability's: first Follow Me's or Rage Powder's holder ([`follower`]), then an
-/// ability's ([`ability_drawer`]). A move that keeps its target isn't drawn.
+/// ability's ([`ability_drawer`]). A move that keeps its target isn't drawn, nor one
+/// about to charge before [`CHARGING_DRAWN_FROM`].
 fn drawer(
     battle: &mut Battle<'_>,
     user: PokemonId,
@@ -110,6 +124,11 @@ fn drawer(
     kind: MoveTarget,
 ) -> Result<Option<(PokemonId, Option<AbilityId>)>, StepError> {
     if battle.state.game_type() != GameType::Doubles || usable.tracks_target {
+        return Ok(None);
+    }
+    if battle.state.patch() < CHARGING_DRAWN_FROM
+        && charge_turn::will_charge(battle, user, usable.id)
+    {
         return Ok(None);
     }
     if let Some(holder) = follower(battle, user, kind)? {

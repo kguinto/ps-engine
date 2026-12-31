@@ -7,23 +7,14 @@
 //! moves checked for being disabled, has its real types shown if its foes were shown
 //! others (`set_type.rs`), forgets attacks by Pokémon no longer on the field
 //! and marks the rest as from an earlier turn (`attacked_by.rs`), has who is trapped
-//! worked out, and, if it hasn't fainted, counts another turn there. What stops it
+//! worked out, with the warning that a foe might trap (`trap_warning.rs`), and, if it hasn't fainted, counts another turn there. What stops it
 //! using a move or switching out is kept in the state (`options.rs`).
-//!
-//! Showdown also warns a player that their Pokémon might be trapped, without saying
-//! by what, if a foe's species could have Shadow Tag, Arena Trap or Magnet Pull. That
-//! isn't supported yet, so the step stops there instead.
-
-use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::options;
 use crate::state::Progress;
 
 use crate::{Arg, LineKind, StepError, TurnHistory};
-
-/// Abilities that can trap, which a player is warned their foes might have.
-const TRAPPING: [&str; 3] = ["arenatrap", "magnetpull", "shadowtag"];
 
 /// Moves to the next turn and asks the players for their moves.
 pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
@@ -50,25 +41,6 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
         battle.show_real_types(id);
         battle.age_attacks(id);
         options::trap(battle, id)?;
-        for foe in battle.foes(id) {
-            let foe = battle.state.pokemon(foe);
-            let species = &battle.patch.pokedex[foe.species().data_id()].abilities;
-            let possible = [
-                Some(&species.first),
-                species.second.as_ref(),
-                species.hidden.as_ref(),
-                species.special.as_ref(),
-            ];
-            let traps = possible.into_iter().flatten().any(|name| {
-                let ability = ps_data::to_id(name);
-                ability != foe.ability().as_str() && TRAPPING.contains(&ability.as_str())
-            });
-            if traps {
-                return Err(StepError::Unported(Cow::Borrowed(
-                    "warning that a foe might trap",
-                )));
-            }
-        }
         if battle.state.pokemon(id).hp() > 0 {
             battle.write_end_of_turn(id);
         }

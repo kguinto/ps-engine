@@ -17,8 +17,10 @@
 //! A Cloud Nine holder suppresses the weather while it's on the field, hasn't fainted,
 //! and its ability isn't suppressed by Gastro Acid. Showdown also marks its ability as
 //! ending (`abilityState.ending`) as the ability's `End` runs, which only the weather
-//! change it then announces could see, and nothing ported reacts to that; so the engine
-//! keeps no mark. Air Lock does the same, and isn't in Champions.
+//! change it then runs can see, as Forecast does; the engine marks it only while that
+//! change runs (`Battle::weather_suppression_ending`), since the holder has left the
+//! field, fainted or lost the ability by the time anything else asks. Air Lock does the
+//! same, and isn't in Champions.
 //!
 //! Showdown's `effectiveWeather` for a Pokémon is sun, whatever the weather, while the
 //! Pokémon using a move (`activePokemon`) has Mega Sol, on the field and not suppressed,
@@ -48,11 +50,13 @@ impl Battle<'_> {
     }
 
     /// Whether a Pokémon on the field suppresses the weather: it has Cloud Nine, it
-    /// hasn't fainted, and Gastro Acid doesn't suppress its ability.
+    /// hasn't fainted, Gastro Acid doesn't suppress its ability, and the ability isn't
+    /// ending.
     fn suppresses_weather(&self, id: PokemonId) -> bool {
         self.state.pokemon(id).ability().as_str() == "cloudnine"
             && !self.fainted(id)
             && !self.ability_suppressed(id)
+            && self.weather_suppression_ending != Some(id)
     }
 
     /// The weather, unless it's suppressed: Showdown's `effectiveWeather`.

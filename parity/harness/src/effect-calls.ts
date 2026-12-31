@@ -19,8 +19,8 @@
 // side is a condition, though the code is part of the move.
 
 import type { Traced } from './calculation.ts';
-import { wrap } from './calculation.ts';
 import { callbackOwners } from './effects.ts';
+import { wrapMethod } from './method-wrap.ts';
 import type { Dex, Effect, Pokemon, Side } from './showdown.ts';
 
 type Callback = (...args: unknown[]) => unknown;
@@ -100,9 +100,9 @@ export function watchEffects(battle: Traced, watcher: Watcher) {
    */
   const watched = new WeakSet<Callback>();
 
-  wrap(battle, 'runEvent', (run, args) => watcher.deeper(() => run(...args)));
+  wrapMethod(battle, 'runEvent', (run, args) => watcher.deeper(() => run(...args)));
 
-  wrap(battle, 'findEventHandlers', (find, args) => {
+  wrapMethod(battle, 'findEventHandlers', (find, args) => {
     const handlers = find(...args) as {
       callback?: unknown;
       effect: Effect;
@@ -131,7 +131,7 @@ export function watchEffects(battle: Traced, watcher: Watcher) {
     return handlers;
   });
 
-  wrap(battle, 'singleEvent', (single, args) => {
+  wrapMethod(battle, 'singleEvent', (single, args) => {
     const [event, effect, state, holder, source, sourceEffect, relayed, custom] = args as [
       string,
       Effect & Record<string, unknown>,

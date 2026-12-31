@@ -1,0 +1,229 @@
+//! Reading each side's choices of who comes in, in a switch request that replaces
+//! Pokémon that fainted or were switched out partway through a turn, as Showdown's
+//! `choose` reads them. `replacements.rs` plays the switches read.
+//!
+//! A side is asked only for the slots it has to fill (`faint.rs` marks them), and only
+//! as many as it has Pokémon to bring in: the rest pass. Its choices are read slot by
+//! slot from the left, as Showdown reads them, so a slot that doesn't need replacing is
+//! passed over without being named, and `pass` is accepted only for a slot that can't
+//! be filled. Each switch is checked as in a turn (`chosen_switch.rs`). `default` fills
+//! each slot with the first Pokémon that can come in. A Pokémon that a switch still to
+//! come will bring in can't be chosen.
+//!
+//! A side asked whom to revive with Revival Blessing in the same request is read
+//! elsewhere (`revival_choice.rs`).
+
+use crate::battle::Battle;
+use crate::choice_check::Sides;
+use crate::send_out::SwitchAction;
+use crate::state::RestOfTurn;
+use crate::{
+    Choices, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError, chosen_switch,
+};
+
+/// The replacements of every side read, but for the side of the Pokémon at `reviving`, if
+/// any, which is asked whom to revive instead.
+pub(crate) fn read_switches(
+    battle: &Battle<'_>,
+    rest: Option<&RestOfTurn>,
+    slots: [[bool; 2]; 2],
+    choices: &Choices,
+    reviving: Option<Position>,
+    sides: Sides,
+) -> Result<Vec<SwitchAction>, StepError> {
+    let mut switches = Vec::new();
+    for side in sides.each() {
+        if reviving.is_some_and(|at| at.side == side) {
+            continue;
+        }
+        // Pokémon that switches still to come will bring in are taken.
+        let queued: Vec<u8> = rest
+            .iter()
+            .flat_map(|rest| &rest.queue.switches)
+            .filter(|switch| switch.target.side == side)
+            .map(|switch| place(battle, switch.target))
+            .collect();
+        switches.extend(read_side(
+            battle,
+            side,
+            slots[side.index()],
+            choices.side(side),
+            queued,
+        )?);
+    }
+    Ok(switches)
+}
+
+/// One side's replacements, read as Showdown's `choose` reads them in a switch request.
+/// `queued` are the places in the lineup of the Pokémon that switches still to come
+/// will bring in, which can't be chosen.
+fn read_side(
+    battle: &Battle<'_>,
+    side: SideId,
+    flags: [bool; 2],
+    choice: Option<&SideChoice>,
+    queued: Vec<u8>,
+) -> Result<Vec<SwitchAction>, StepError> {
+    let invalid = |why: String| StepError::InvalidChoice(format!("{side}: {why}"));
+    if !flags.contains(&true) {
+        return match choice {
+            None => Ok(Vec::new()),
+            Some(_) => Err(invalid(
+                "it has nothing to choose: the other side is choosing".to_owned(),
+            )),
+        };
+    }
+    let list = match choice {
+        Some(SideChoice::Slots(list)) => list,
+        Some(SideChoice::Team(_)) => {
+            return Err(invalid(
+                "it can only choose a team at team preview".to_owned(),
+            ));
+        }
+        None => return Err(invalid("it has to choose who comes in".to_owned())),
+    };
+    let active = battle.state.active_per_side();
+    if list.len() > active {
+        return Err(invalid(format!(
+            "it chose for {} Pokémon, but has {active} slots",
+            list.len()
+        )));
+    }
+    let flagged = flags.iter().filter(|&&f| f).count();
+    let bench = bench(battle, side).len();
+    let mut chooser = Chooser {
+        battle,
+        side,
+        flags,
+        index: 0,
+        switches_left: flagged.min(bench),
+        passes_left: flagged - flagged.min(bench),
+        chosen: queued,
+        actions: Vec::new(),
+    };
+    for &slot in list {
+        match slot {
+            SlotChoice::Pass => chooser.pass()?,
+            SlotChoice::Switch(place) => chooser.switch(Some(place))?,
+            // A side's automatic choice alone fills every slot that has to be; in a list,
+            // it fills the next.
+            SlotChoice::Default if list.len() == 1 => {
+                while chooser.switches_left > 0 {
+                    chooser.switch(None)?;
+                }
+            }
+            SlotChoice::Default => chooser.switch(None)?,
+            SlotChoice::Move { .. } => {
+                return Err(invalid(
+                    "it has to choose who comes in, not a move".to_owned(),
+                ));
+            }
+        }
+    }
+    if chooser.switches_left > 0 {
+        return Err(invalid(
+            "it has to choose who replaces each Pokémon it can".to_owned(),
+        ));
+    }
+    Ok(chooser.actions)
+}
+
+/// A side's choices so far, slot by slot from the left: Showdown's `choice`.
+struct Chooser<'b, 'a> {
+    battle: &'b Battle<'a>,
+    side: SideId,
+    flags: [bool; 2],
+    /// The slot the next choice is for.
+    index: usize,
+    switches_left: usize,
+    passes_left: usize,
+    /// The places in the lineup of the Pokémon chosen to come in.
+    chosen: Vec<u8>,
+    actions: Vec<SwitchAction>,
+}
+
+impl Chooser<'_, '_> {
+    fn position(&self) -> Position {
+        Position::new(self.side, self.battle.state.slots()[self.index])
+    }
+
+    fn invalid(&self, why: &str) -> StepError {
+        StepError::InvalidChoice(format!("{}: {why}", self.side))
+    }
+
+    /// A slot that doesn't have to be filled passes, or one that can't be.
+    fn pass(&mut self) -> Result<(), StepError> {
+        if self.index >= self.battle.state.active_per_side() {
+            return Err(self.invalid("it chose for more slots than it has"));
+        }
+        if self.flags[self.index] {
+            if self.passes_left == 0 {
+                return Err(self.invalid("it has to bring a Pokémon in to replace the one there"));
+            }
+            self.passes_left -= 1;
+        }
+        self.index += 1;
+        Ok(())
+    }
+
+    /// Fills the next slot that has to be filled, with the Pokémon at `place` in the
+    /// lineup, or with the first that can come in.
+    fn switch(&mut self, place: Option<u8>) -> Result<(), StepError> {
+        while self.index < self.battle.state.active_per_side() && !self.flags[self.index] {
+            self.index += 1;
+        }
+        if self.index >= self.battle.state.active_per_side() {
+            return Err(self.invalid("it chose more switches than it has slots to fill"));
+        }
+        let position = self.position();
+        let place = match place {
+            Some(place) => place,
+            None if self.switches_left == 0 => return self.pass(),
+            // Showdown looks past the end of the lineup when every Pokémon left is
+            // taken by a switch still to come.
+            None => *bench(self.battle, self.side)
+                .iter()
+                .find(|place| !self.chosen.contains(place))
+                .ok_or_else(|| self.invalid("it has nobody left to bring in"))?,
+        };
+        let target = chosen_switch::read_switch(self.battle, position, place, &self.chosen)?;
+        if self.switches_left == 0 {
+            return Err(self.invalid("it chose more switches than it has Pokémon to bring in"));
+        }
+        self.switches_left -= 1;
+        self.chosen.push(place);
+        let user = self
+            .battle
+            .state
+            .at(position)
+            .expect("a fainted Pokémon is there");
+        self.actions.push(SwitchAction { user, target });
+        self.index += 1;
+        Ok(())
+    }
+}
+
+/// The place of a Pokémon in its side's lineup.
+fn place(battle: &Battle<'_>, id: PokemonId) -> u8 {
+    let lineup = battle.state.side(id.side).lineup();
+    let place = lineup
+        .iter()
+        .position(|&index| index == id.index)
+        .expect("it's in its side's lineup");
+    u8::try_from(place).expect("a lineup has at most 6")
+}
+
+/// The places in a side's lineup of the Pokémon off the field that can come in.
+fn bench(battle: &Battle<'_>, side: SideId) -> Vec<u8> {
+    let lineup = battle.state.side(side).lineup();
+    (battle.state.active_per_side()..lineup.len())
+        .filter(|&place| {
+            let id = PokemonId {
+                side,
+                index: lineup[place],
+            };
+            !battle.fainted(id)
+        })
+        .map(|place| u8::try_from(place).expect("a lineup has at most 6"))
+        .collect()
+}

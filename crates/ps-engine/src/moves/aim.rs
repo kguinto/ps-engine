@@ -1,8 +1,26 @@
 //! Who a move can be aimed at when its user chooses it: the kind of target its data
 //! gives, Curse's that depends on its user's types, whether a target has to be chosen
-//! in doubles, and which positions a choice can name.
+//! in doubles, and which positions a choice can name. A request can show a move aimed
+//! differently from how it's used: Pollen Puff only at a foe while its user has Heal
+//! Block, which the choice is checked against, though the move is still aimed as its
+//! data says once used, as Showdown's `getMoves` changes only the request.
 
+use crate::conditions::HealBlock;
 use crate::{MoveId, MoveTarget, Pokemon, Position, TypeName};
+
+/// Who a move can be aimed at as its user's request shows it, which a choice is checked
+/// against: as [`target_type`], but Pollen Puff is aimed only at a foe while its user
+/// has Heal Block.
+pub(crate) fn offered_target_type(
+    battle_patch: &ps_data::Patch,
+    pokemon: &Pokemon,
+    id: MoveId,
+) -> MoveTarget {
+    if id.as_str() == "pollenpuff" && pokemon.volatiles().get::<HealBlock>().is_some() {
+        return MoveTarget::AdjacentFoe;
+    }
+    target_type(battle_patch, pokemon, id)
+}
 
 /// Who a move is aimed at when its user chooses it. Curse is a different move for
 /// Ghost types, aimed at a foe, and in Champions at the user for anyone else.

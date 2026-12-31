@@ -131,6 +131,7 @@ pub(crate) fn prepare_hit(
 /// The state kept for Ally Switch used in a row: the odds against the next one working,
 /// as Showdown's `effectState.counter`. It works 1 time in `counter`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct AllySwitch {
     /// 3 after one use, tripled with each use after, up to 729.
     pub counter: u16,

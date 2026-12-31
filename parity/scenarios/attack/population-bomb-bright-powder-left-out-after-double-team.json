@@ -1,0 +1,83 @@
+{
+  "about": "Population Bomb against Bright Powder and one Double Team: Showdown divides a later hit's accuracy of 90 by 4/3 in floating point, and its event runner applies Bright Powder's multiplier only to a whole number, so the later hits check 67.5 while the first checks 81 lowered by the stage to 60",
+  "subjects": [
+    "item:brightpowder"
+  ],
+  "expect": [
+    "|-boost|p2a: Snorlax|evasion|1",
+    "|-hitcount|p2a: Snorlax|7"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000000d",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "maushold",
+          "gender": "M",
+          "shiny": false,
+          "ability": "friendguard",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "populationbomb",
+            "calmmind",
+            "confuseray"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    }
+  ]
+}

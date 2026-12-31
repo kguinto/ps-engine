@@ -2,8 +2,8 @@
 //! and the conditions on it that can be passed on.
 //!
 //! It fails, `-fail|p1a: Espeon` with `[still]` on the move line, if its user's side has
-//! no one to bring in. Showdown also fails it for a Pokémon in Commander's mouth, which
-//! isn't ported, so none can be on the field.
+//! no one to bring in, or if its user is a Dondozo with a Tatsugiri inside its mouth
+//! through Commander (`conditions/commanding.rs`).
 //!
 //! Otherwise it marks its user to switch out (`self_switch.rs`). Its `self` effect sets
 //! Showdown's `skipPursuit`, so unlike U-turn's there's no chance for Pursuit, and no
@@ -13,12 +13,13 @@
 
 use super::MoveHooks;
 use crate::MoveId;
+use crate::conditions::commanding;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
-        if !battle.can_bring_in(user.side) {
+        if !battle.can_bring_in(user.side) || commanding::commander_of(battle, user).is_some() {
             return Ok(false);
         }
         battle.switch_out(

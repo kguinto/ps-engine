@@ -23,11 +23,14 @@
 //! takes the effect whose handler is running. So a call that names none, as Stance
 //! Change's, says no `[from]`: callers pass exactly what Showdown's call passes.
 //!
-//! Not handled, because nothing in Champions reaches it yet: Illusion, which shows the
-//! species it copies; Transform, which changes the species but not the base species
-//! (Showdown's `setSpecies` with `isTransform`); weight, which a forme changes but no
-//! ported effect reads; and a forme with no source that lasts the rest of the battle, as
-//! Terastal formes, which keeps a `cantsuppress` ability.
+//! Transform changes the species but not the base species, nor the stats its player's
+//! request shows (Showdown's `setSpecies` with `isTransform`), and is in `transform.rs`.
+//! A forme's weight is its species', which is read where it's needed (`weight.rs`).
+//!
+//! Not handled, because nothing in Champions reaches it yet: a change of forme while
+//! Illusion disguises the Pokémon, which shows the species it looks like (no Pokémon
+//! with Illusion changes forme); and a forme with no source that lasts the rest of the
+//! battle, as Terastal formes, which keeps a `cantsuppress` ability.
 
 use std::borrow::Cow;
 
@@ -87,6 +90,10 @@ pub(crate) fn supported(
 ) -> Result<(), StepError> {
     let data = battle.patch.pokedex[species.data_id()];
     let now = battle.patch.pokedex[battle.state.pokemon(pokemon).species().data_id()];
+    // Unreachable in Champions: in ps-data, the only formes of one species with a
+    // different base HP are regional or set before battle (Hisuian formes, Gourgeist's
+    // sizes, Lycanroc's, Indeedee's, Floette-Eternal's), none of which a battle changes
+    // into; every forme a battle changes into, Mega Evolutions included, keeps its base HP.
     if lasts == FormeLasts::RestOfBattle && data.base_stats.hp != now.base_stats.hp {
         return Err(StepError::Unported(Cow::Owned(format!(
             "change of forme into {}, whose base HP differs",
@@ -115,6 +122,31 @@ pub(crate) fn change_forme(
     source: Option<Effect>,
     lasts: FormeLasts,
 ) -> Result<(), StepError> {
+    change_forme_saying(
+        battle,
+        pokemon,
+        species,
+        source,
+        lasts,
+        Arg::Text(Cow::Borrowed("")),
+    )
+}
+
+/// As [`change_forme`], with Showdown's `message` for a forme that lasts while the
+/// Pokémon is on the field, which its `-formechange` line has after the forme: `[msg]`
+/// for Forecast's, which the client words as a message.
+///
+/// # Errors
+///
+/// As [`change_forme`].
+pub(crate) fn change_forme_saying(
+    battle: &mut Battle<'_>,
+    pokemon: PokemonId,
+    species: SpeciesId,
+    source: Option<Effect>,
+    lasts: FormeLasts,
+    message: Arg,
+) -> Result<(), StepError> {
     supported(battle, pokemon, species, source, lasts)?;
     let patch = battle.patch;
     let taken = ability_taken(battle, pokemon, species, source, lasts);
@@ -142,7 +174,7 @@ pub(crate) fn change_forme(
             }
         }
         FormeLasts::WhileOnField => {
-            let mut args = vec![shown, Arg::Species(species), Arg::Text(Cow::Borrowed(""))];
+            let mut args = vec![shown, Arg::Species(species), message];
             if let Some(effect @ Effect::Ability(_)) = source {
                 args.push(Arg::from_effect(effect));
             }
@@ -154,7 +186,7 @@ pub(crate) fn change_forme(
     };
     // Showdown's `setAbility` ends the old ability, makes the new one's state anew and
     // starts it.
-    battle.end_ability(pokemon);
+    battle.end_ability(pokemon)?;
     battle.write_ability(pokemon, ability);
     battle.number_ability(pokemon);
     battle.start_ability(pokemon)

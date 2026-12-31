@@ -1,0 +1,140 @@
+{
+  "about": "Armor Cannon and Headlong Rush lower their user's Defense and Special Defense by one stage after each hit; each rolls for a critical hit both ways, with Super Luck and a Scope Lens for Armor Cannon and Focus Energy for Headlong Rush",
+  "subjects": [
+    "move:armorcannon",
+    "move:headlongrush"
+  ],
+  "expect": [
+    "|-unboost|p1a: Armarouge|def|1",
+    "|-unboost|p1a: Golurk|spd|1",
+    "|move|p1a: Armarouge|Armor Cannon|p2a: Goodra\n|-resisted|p2a: Goodra|1\n|-crit|p2a: Goodra",
+    "|move|p1a: Armarouge|Armor Cannon|p2a: Goodra\n|-resisted|p2a: Goodra|1\n|split|p2",
+    "|move|p1a: Golurk|Headlong Rush|p2a: Goodra\n|-crit|p2a: Goodra",
+    "|move|p1a: Golurk|Headlong Rush|p2a: Goodra\n|split|p2"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "armarouge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "armorcannon"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golurk",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "headlongrush",
+            "focusenergy"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "goodra",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "switch 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "about": "Against Bright Powder and Double Team, Megahorn, Lunge, Rock Blast and Night Slash each miss at least once, and Megahorn, Lunge and Rock Blast each land a critical hit, from Super Luck and a Scope Lens. Rock Blast hits two, three, four and five times, Lunge always lowers the target's Attack, and Night Slash, with its high critical hit ratio, always lands one",
+  "subjects": [
+    "move:megahorn",
+    "move:lunge",
+    "move:rockblast",
+    "move:nightslash"
+  ],
+  "expect": [
+    "|move|p1a: Heracross|Megahorn|p2a: Scizor|[miss]",
+    "|move|p1a: Heracross|Megahorn|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|-crit|p2a: Scizor",
+    "|move|p1a: Heracross|Lunge|p2a: Scizor|[miss]",
+    "|move|p1a: Heracross|Lunge|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|-crit|p2a: Scizor",
+    "|move|p1a: Heracross|Rock Blast|p2a: Scizor|[miss]",
+    "|move|p1a: Heracross|Rock Blast|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Heracross|Night Slash|p2a: Scizor|[miss]",
+    "|-hitcount|p2a: Scizor|2",
+    "|-hitcount|p2a: Scizor|3",
+    "|-hitcount|p2a: Scizor|4",
+    "|-hitcount|p2a: Scizor|5"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000035",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "heracross",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "megahorn",
+            "lunge",
+            "rockblast",
+            "nightslash"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "roost",
+            "irondefense",
+            "swordsdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    }
+  ]
+}

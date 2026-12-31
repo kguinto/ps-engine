@@ -28,6 +28,9 @@ use crate::{PokemonId, StepError};
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     power: Some(|battle, hit| {
         let place = usize::from(hit.moment.hit.unwrap_or(1)) - 1;
+        // Unreachable: Showdown's `onModifyMove` sets the hit count to the length of the
+        // list, a fixed number that Skill Link and Loaded Dice don't change, and Parental
+        // Bond doesn't add a hit to a multi-hit move, so no hit outruns the list.
         let Some(&ally) = hit.usable.allies.get(place) else {
             return Err(StepError::Unported(Cow::Borrowed(
                 "a hit of Beat Up with no Pokémon left on its list",

@@ -3,9 +3,9 @@
 //! any Pikachu forme gets it, and nothing else does.
 //!
 //! The engine's base species of a Pokémon is Showdown's (`Pokemon::base_species`), a
-//! forme that lasts the rest of the battle. Transform, which changes Showdown's
-//! species but not its base species, isn't ported; when it is, this has to keep reading
-//! the species the Pokémon had before it transformed.
+//! forme that lasts the rest of the battle. Transform changes Showdown's species but not
+//! its base species (`transform.rs`), so a Pokémon that transformed into a Pikachu
+//! doesn't get it.
 
 use crate::PokemonId;
 use crate::arithmetic::Modifier;

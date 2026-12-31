@@ -445,14 +445,30 @@ fn keen_eye_ignores_evasion_for_later_hits_too() {
 }
 
 #[test]
-fn an_effect_changing_a_later_hits_accuracy_stops_the_battle() {
-    let mut weavile = set("weavile", &["tripleaxel"]);
-    weavile.item = Some(ItemId::new("widelens").unwrap());
-    let state = started(vec![weavile, snorlax()], vec![snorlax(), snorlax()]);
-    let stopped = play(&state, AT_P2A, &[]);
-    assert!(
-        matches!(&stopped, Err(StepError::Unported(what)) if what == "an effect changing the accuracy of a later hit"),
-        "{:?}",
-        stopped.map(|_| ())
+fn an_effect_changes_a_later_hits_accuracy_only_when_the_stages_leave_it_whole() {
+    // Snorlax holds Bright Powder, and raises its evasion with Double Team on the second
+    // turn. Showdown's event runner applies Bright Powder's multiplier only to a whole
+    // number: 90 becomes 81, but 90 divided by 4/3 stays 67.5, rounded up to 68.
+    let mut powdered = set("snorlax", &["doubleteam"]);
+    powdered.item = Some(ItemId::new("brightpowder").unwrap());
+    let state = started(
+        vec![set("weavile", &["tripleaxel"]), snorlax()],
+        vec![powdered, snorlax()],
+    );
+    let odds = |turn: &StepOutput, name: &str| {
+        turn.rolls
+            .iter()
+            .find(|roll| roll.id.to_string() == name)
+            .map(|roll| roll.options[0].odds.numerator)
+    };
+    let first = play(&state, AT_P2A, &[]).unwrap();
+    assert_eq!(
+        odds(&first, "t1:p1a:tripleaxel:p2a:hit2:accuracy"),
+        Some(81)
+    );
+    let second = play(&first.state, AT_P2A, &[]).unwrap();
+    assert_eq!(
+        odds(&second, "t2:p1a:tripleaxel:p2a:hit2:accuracy"),
+        Some(68)
     );
 }

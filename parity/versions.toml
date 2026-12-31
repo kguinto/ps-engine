@@ -8,7 +8,10 @@
 # the patch, which is what random battles use.
 #
 # To check a new patch, add its commit and regulation here, then run
-# `cargo xtask showdown fetch`.
+# `cargo xtask showdown fetch`. Then read the new build's `config/formats.ts` for
+# any regulation Showdown has moved onto a mod of its own (`mod:` other than
+# `'champions'`), update `OWN_MODS` in `crates/ps-engine/src/regulation_mod.rs` to
+# match, and set its `CHECKED_THROUGH` to the new patch; a test fails until then.
 
 ["2026.4.11"]
 commit = "9e03ca09633b5348007b3f82ac44fc7fb303efb1"

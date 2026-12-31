@@ -1,0 +1,168 @@
+{
+  "about": "Against Bright Powder and Double Team, Low Sweep, Iron Head, Rock Tomb and Thunder Punch each miss at least once, and each lands a critical hit, from Super Luck and a Scope Lens. Low Sweep and Rock Tomb always lower the target's Speed, Iron Head has a 30% chance to make it flinch, and Thunder Punch's 10% chance to paralyze happens, the only paralysis in the battle",
+  "subjects": [
+    "move:lowsweep",
+    "move:ironhead",
+    "move:rocktomb",
+    "move:thunderpunch"
+  ],
+  "expect": [
+    "|move|p1a: Pangoro|Low Sweep|p2a: Musharna|[miss]",
+    "|move|p1a: Pangoro|Low Sweep|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Pangoro|Iron Head|p2a: Musharna|[miss]",
+    "|move|p1a: Pangoro|Iron Head|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Pangoro|Rock Tomb|p2a: Musharna|[miss]",
+    "|move|p1a: Pangoro|Rock Tomb|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Pangoro|Thunder Punch|p2a: Musharna|[miss]",
+    "|move|p1a: Pangoro|Thunder Punch|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|-status|p2a: Musharna|par"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000010",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pangoro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "lowsweep",
+            "ironhead",
+            "rocktomb",
+            "thunderpunch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "calmmind",
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    }
+  ]
+}

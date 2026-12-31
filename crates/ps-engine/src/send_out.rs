@@ -48,7 +48,7 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
     switch_out::run(battle, user)?;
-    battle.end_ability_called_back(user);
+    battle.end_ability_called_back(user)?;
     battle.leave_field(user);
     battle.write_switch(target, position);
     come_in(battle, target, Entry::Switch)
@@ -76,7 +76,7 @@ pub(crate) fn replace(
         .expect("a Pokémon to replace is on the field");
     if battle.state.pokemon(user).hp() > 0 {
         switch_out::run(battle, user)?;
-        battle.end_ability_called_back(user);
+        battle.end_ability_called_back(user)?;
         if let Some(passed) = source.and_then(|source| self_switch::passes(battle, source)) {
             battle.copy_volatiles(user, target, passed);
         }
@@ -102,7 +102,7 @@ pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) -> Result<(), 
         .position(user)
         .expect("a Pokémon forced out is on the field");
     switch_out::run(battle, user)?;
-    battle.end_ability_called_back(user);
+    battle.end_ability_called_back(user)?;
     battle.leave_field(user);
     battle.write_switch(target, position);
     come_in(battle, target, Entry::Drag)
@@ -123,7 +123,8 @@ pub(crate) enum Entry {
 /// Writes the line for a Pokémon that has just come onto the field, and records its
 /// Speed, as Showdown does when it queues what happens next, unless it was dragged in.
 /// Its ability's and item's states are made anew, and numbered (`numbering.rs`), and
-/// toxic poison counts from the start again.
+/// toxic poison counts from the start again. Illusion disguises it before the line
+/// (`illusion.rs`).
 ///
 /// # Errors
 ///
@@ -134,9 +135,11 @@ pub(crate) fn come_in(
     entry: Entry,
 ) -> Result<(), StepError> {
     battle.write_came_in(id);
+    battle.awaiting_switch_in = true;
     battle.number_coming_in(id);
     // Showdown does this as it runs `SwitchIn`, saying nothing, so when can't matter.
     battle.restart_toxic(id);
+    battle.disguise_coming_in(id);
     let pokemon = battle.state.pokemon(id);
     let hp = HpInfo {
         hp: pokemon.hp(),

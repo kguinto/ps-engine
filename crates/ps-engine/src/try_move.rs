@@ -7,11 +7,11 @@
 //! ([`Hooks::try_move`]: its status's, its conditions', its ability's and item's), the
 //! effects of the user's foes that check their foes' moves ([`Hooks::foe_try_move`],
 //! Showdown's `onFoeTryMove`), the effects of everyone on the field that check anyone's
-//! move ([`Hooks::any_try_move`], Showdown's `onAnyTryMove`), the user's side's
-//! conditions' and the field's, each from its effect's own file with Showdown's
-//! priority. So far Damp's holders stop a move that blows its user up
-//! (`effects/abilities/damp.rs`, priority 0), the holders of an ability such as Armor
-//! Tail stop a foe's move with raised priority aimed at their side
+//! move, of those with HP left (`event_holders.rs`) ([`Hooks::any_try_move`], Showdown's
+//! `onAnyTryMove`), the user's side's conditions' and the field's, each from its
+//! effect's own file with Showdown's priority. So far Damp's holders stop a move that
+//! blows its user up (`effects/abilities/damp.rs`, priority 0), the holders of an
+//! ability such as Armor Tail stop a foe's move with raised priority aimed at their side
 //! (`effects/abilities/priority_guard.rs`, priority 0), and then, if nothing stopped it,
 //! Metronome's condition counts the move (`conditions/metronome.rs`, priority -2). The
 //! first handler that stops the move ends the event, as Showdown's `runEvent` stops at
@@ -65,11 +65,12 @@ pub(crate) fn run(
     name: RollId,
 ) -> Result<bool, StepError> {
     let own = |hooks: &Hooks| hooks.try_move.map(|hook| (hook.priority, hook.run));
-    let mut found = event_runner::on_pokemon(battle, user, Handler::TryMove, own);
-    for (_, holder) in battle.state.active() {
-        if battle.fainted(holder) {
-            continue;
-        }
+    let holders = battle.event_holders(user, target);
+    let mut found = Vec::new();
+    if holders.own {
+        found = event_runner::on_pokemon(battle, user, Handler::TryMove, own);
+    }
+    for holder in holders.anyone() {
         if holder.side != user.side {
             let foe = |hooks: &Hooks| hooks.foe_try_move.map(|hook| (hook.priority, hook.run));
             found.extend(event_runner::on_pokemon(
@@ -87,12 +88,14 @@ pub(crate) fn run(
             any,
         ));
     }
-    found.extend(event_runner::on_side(
-        &battle.state,
-        user.side,
-        Handler::TryMove,
-        own,
-    ));
+    if holders.own {
+        found.extend(event_runner::on_side(
+            &battle.state,
+            user.side,
+            Handler::TryMove,
+            own,
+        ));
+    }
     found.extend(event_runner::on_field(&battle.state, Handler::TryMove, own));
     let mut goes_on = true;
     battle.run_event(name, found, |battle, handler| {

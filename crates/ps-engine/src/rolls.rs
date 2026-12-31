@@ -76,6 +76,7 @@ impl<'a> Rolls<'a> {
 /// The result of a roll.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum RollValue {
     /// Whether something happens.
     Happens(bool),
@@ -95,6 +96,7 @@ pub enum RollValue {
 /// One of several things a roll can pick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Pick {
     /// None of them.
     Nothing,
@@ -104,6 +106,13 @@ pub enum Pick {
     TeamMember(u8),
     /// A move.
     Move(MoveId),
+    /// A move of whoever is in a position, such as the foe's move that Forewarn names.
+    MoveOf {
+        /// Whose move it is.
+        position: Position,
+        /// The move.
+        id: MoveId,
+    },
     /// A type.
     Type(TypeName),
     /// A stat.
@@ -114,6 +123,7 @@ pub enum Pick {
 
 /// A roll that was made.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct RollRecord {
     /// Its name.
     pub id: RollId,
@@ -126,7 +136,9 @@ pub struct RollRecord {
     /// Whether the caller set it by name.
     pub chosen: bool,
     /// Whether it could change anything. Showdown makes some rolls that can't, such
-    /// as the accuracy of a move that always hits.
+    /// as the accuracy of a move that always hits, or the order of everyone on the field
+    /// for an event that only some of them react to, where no two that react are tied
+    /// together. Such a roll still lists every result.
     pub matters: bool,
     /// Numbers that give this result when supplied through [`Rest::List`].
     pub numbers: Vec<u32>,
@@ -134,6 +146,7 @@ pub struct RollRecord {
 
 /// A possible result of a roll.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct RollOption {
     /// The result.
     pub value: RollValue,

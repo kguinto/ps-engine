@@ -116,10 +116,12 @@ fn affected_by_powder(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<boo
 
 /// Follow Me's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct FollowMe {}
 
 /// Rage Powder's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct RagePowder {}
 
 #[cfg(test)]

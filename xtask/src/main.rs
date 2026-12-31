@@ -1,10 +1,16 @@
 //! Development commands, run as `cargo xtask <command>`.
 
+mod change_report;
 mod checker;
+mod code_hashes;
 mod coverage;
+mod explore;
 mod harness;
+mod make_legal;
+mod older_patches;
 mod parity;
 mod showdown;
+mod showdown_changes;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -21,12 +27,43 @@ usage: cargo xtask <command>
                                       built, and check that they play back the same
 
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
-                                      the random battles, and what scenarios test
+                                      the random battles, and what scenarios test, then
+                                      check Showdown's code as showdown-changes does
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity coverage                     update exercised.json: which effects' code the
                                       scenarios run on Showdown; verified.json, the same
                                       from the scenarios that match, in .cache/parity/status/;
                                       and the engine's list of effects that have code
+  parity explore <count> [--from <number>] [--minutes <n>]
+                                      play new random battles, numbered from 1001 or
+                                      <number>, on Showdown and the engine, stopping
+                                      early if the minutes run out, and group those
+                                      that differ by their first difference, in
+                                      .cache/parity/explore/report.md and report.json
+  parity keep <number> <scenario>     save a battle `explore` played as a scenario, to
+                                      cut down by hand
+  parity make-legal [--dry-run] [--seed <n>] [--hints <folder>] [<scenario>...]
+                                      rewrite scenarios, or all of them, so that both
+                                      teams are legal, where one plays the same way,
+                                      still runs the same code and matches the engine;
+                                      list the rest and why, in
+                                      .cache/parity/legal-teams/report.md; --dry-run only
+                                      writes the report; --hints takes rewrites written
+                                      by hand from <folder>, one per scenario
+  parity showdown-changes [<folder>]  check that the code of Showdown's that a battle can
+                                      reach is as parity/showdown-code.txt says it was
+                                      checked, in the newest patch's build or the one in
+                                      <folder> (with the newest patch's regulation),
+                                      and show what changed
+  parity showdown-changes --write [<effect>...]
+                                      write that file from the newest patch's build, for
+                                      every function or only those of the effects or
+                                      classes named, such as engine:battle
+  parity showdown-changes --older     list how that code differs between each older
+                                      patch's build and the newest's, for telling a
+                                      change to the game from a fix to Showdown, into
+                                      .cache/parity/older-patch-changes/; never fails
+                                      on a difference
   parity pairs                        count which effects are asked about one event
                                       together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write
@@ -75,7 +112,14 @@ fn main() -> ExitCode {
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "coverage"] => coverage::write(),
+        ["parity", "explore", args @ ..] => explore::explore(args),
+        ["parity", "keep", number, name] => explore::keep(number, name),
+        ["parity", "make-legal", args @ ..] => make_legal::run(args),
         ["parity", "pairs"] => parity::pairs(),
+        ["parity", "showdown-changes", "--write", effects @ ..] => showdown_changes::write(effects),
+        ["parity", "showdown-changes", "--older"] => older_patches::compare(),
+        ["parity", "showdown-changes"] => showdown_changes::check(None),
+        ["parity", "showdown-changes", folder] => showdown_changes::check(Some(folder)),
         ["parity", "check", args @ ..] => parity::check(args),
         ["parity", "fingerprint", args @ ..] => parity::fingerprint(args),
         ["parity", "view", args @ ..] => parity::view(args),

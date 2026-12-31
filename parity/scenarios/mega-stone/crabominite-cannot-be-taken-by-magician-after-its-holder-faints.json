@@ -1,0 +1,315 @@
+{
+  "about": "Magician can't take Crabominite from a Crabominable it has just knocked out, as a Mega Stone's TakeItem handler still runs for a fainted holder",
+  "subjects": [
+    "item:crabominite",
+    "ability:magician"
+  ],
+  "expect": [
+    "|faint|p1a: Crabominable"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "crabominable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hypercutter",
+          "item": "crabominite",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swagger",
+            "endure",
+            "thunderpunch",
+            "gigaimpact"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "delphox",
+          "gender": "M",
+          "shiny": false,
+          "ability": "blaze",
+          "item": "shedshell",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "flareblitz",
+            "psychup",
+            "thunderpunch",
+            "overheat"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "indeedee",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": "focussash",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 2,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "hypervoice",
+            "powerswap",
+            "protect",
+            "gravity"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "porygonz",
+          "gender": "N",
+          "shiny": false,
+          "ability": "analytic",
+          "item": "payapaberry",
+          "nature": "docile",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "chargebeam",
+            "electroweb",
+            "gravity",
+            "wonderroom"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "armarouge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "weakarmor",
+          "item": "kasibberry",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "psychup",
+            "acidspray",
+            "wideguard",
+            "reflect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "lycanrocdusk",
+          "gender": "F",
+          "shiny": false,
+          "ability": "toughclaws",
+          "item": "leppaberry",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 32,
+            "spa": 2,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "thunderfang",
+            "stompingtantrum",
+            "dig",
+            "quickguard"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "florges",
+          "gender": "F",
+          "shiny": false,
+          "ability": "symbiosis",
+          "item": "choiceband",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "trailblaze",
+            "trick",
+            "chillingwater",
+            "synthesis"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "appletun",
+          "gender": "F",
+          "shiny": false,
+          "ability": "ripen",
+          "item": "choicespecs",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 2,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "substitute",
+            "recycle",
+            "bulldoze",
+            "ironhead"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": "lifeorb",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "chillingwater",
+            "fireblast",
+            "steelwing",
+            "thunderpunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gardevoir",
+          "gender": "F",
+          "shiny": true,
+          "ability": "synchronize",
+          "item": "babiriberry",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "doubleteam",
+            "hypnosis",
+            "firepunch",
+            "shadowsneak"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "delphox",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magician",
+          "item": null,
+          "nature": "lax",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "sleeptalk",
+            "flamethrower",
+            "confuseray",
+            "substitute"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "venusaur",
+          "gender": "F",
+          "shiny": true,
+          "ability": "chlorophyll",
+          "item": "venusaurite",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 2,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "scaryface",
+            "trailblaze",
+            "lightscreen",
+            "swordsdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1234",
+      "p2": "team 5423"
+    },
+    {
+      "p1": "move 2, move 2 2",
+      "p2": "move 2 1, move 1"
+    },
+    {
+      "p1": "move 3 1, move 2 2",
+      "p2": "move 2 1, move 1"
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "about": "A side with no one on its bench passes on Revival Blessing, and the foe's Gardevoir and its own Whimsicott faint from Memento in their slots. The foe's slower Pawmot uses its own, so one request asks both sides whom to revive. The side passes again while the foe revives Gardevoir where it fainted, so Gardevoir waits in its slot, not active, while the side is asked again. This time it revives Whimsicott where it fainted. With no move left, both switch back in after the end of the turn, in the order of the revivals, so the foe's Gardevoir first",
+  "subjects": [
+    "move:revivalblessing"
+  ],
+  "expect": [
+    "|-heal|p1: Whimsicott|49/100|[from] move: Revival Blessing\n|\n|upkeep\n|split|p2\n|switch|p2b: Gardevoir|Gardevoir, L50, M|71/143\n|switch|p2b: Gardevoir|Gardevoir, L50, M|49/100\n|split|p1\n|switch|p1b: Whimsicott|Whimsicott, L50, M|67/135"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "revivalblessing",
+            "protect",
+            "helpinghand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "whimsicott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "revivalblessing",
+            "protect",
+            "helpinghand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gardevoir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "telepathy",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 3 -2, move 1 1",
+      "p2": "move 3 -2, move 1 1"
+    },
+    {
+      "p1": "switch 3",
+      "p2": "switch 3"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1 1"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "pass",
+      "p2": "switch 2"
+    },
+    {
+      "p1": "switch 2"
+    }
+  ]
+}

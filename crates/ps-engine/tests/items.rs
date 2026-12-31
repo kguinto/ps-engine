@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, CalculationStep, Choices, Effect, GameType, Gender,
-    ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Odds, PlayerSpec, PokemonId, PokemonSet,
-    Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice,
-    SpeciesId, StatsTable, StepOutput, Tag, TraceEvent, step,
+    ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Odds, PatchId, PlayerSpec, PokemonId,
+    PokemonSet, Position, Question, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice,
+    SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, Tag, TraceEvent, step,
 };
 
 fn set(species: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -625,4 +625,374 @@ fn metronome_starts_counting_again_after_protect_blocks_the_move() {
     );
     // Quick Attack didn't work last turn, as Showdown's `null`, so the count is back to 0.
     assert!(!boosted(&outputs[3]));
+}
+
+#[test]
+fn white_herb_checks_tied_as_queued_before_2026_6_17_take_a_named_place() {
+    // Before 2026.6.17, Champions' White Herb queues its check after every move as an
+    // action of the turn, placed among those already queued by its holder's Speed. Two
+    // Snorlax holding it tie, and Showdown picks a place for the second at random: after
+    // each move, the second check queued is named `event-place`, with two places.
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-A").unwrap(),
+        patch: Some(PatchId {
+            year: 2026,
+            month: 4,
+            day: 11,
+        }),
+        game_type: GameType::Doubles,
+        players: [
+            player(
+                "Red",
+                vec![
+                    set("snorlax", Some("whiteherb"), &["amnesia"]),
+                    set("umbreon", None, &["calmmind"]),
+                ],
+            ),
+            player(
+                "Blue",
+                vec![
+                    set("snorlax", Some("whiteherb"), &["amnesia"]),
+                    set("pelipper", None, &["roost"]),
+                ],
+            ),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let team = || Some(SideChoice::Team(vec![0, 1]));
+    let teams = Choices {
+        p1: team(),
+        p2: team(),
+    };
+    let state = step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state;
+    let slot = || SlotChoice::Move {
+        index: 0,
+        target: None,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![slot(), slot()])),
+        p2: Some(SideChoice::Slots(vec![slot(), slot()])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let places: Vec<_> = output
+        .rolls
+        .iter()
+        .filter(|record| record.id.question == Question::EventPlace)
+        .collect();
+    // One for each of the four moves.
+    assert_eq!(places.len(), 4);
+    for record in places {
+        assert_eq!(record.id.occurrence, 2);
+        assert_eq!(record.options.len(), 2);
+        assert_eq!(record.default, RollValue::Number(0));
+    }
+}
+
+#[test]
+fn white_herb_checks_waiting_through_revival_blessings_request_are_unported() {
+    // Red's Snorlax uses Memento and faints, and is replaced by the third. Next turn,
+    // Pawmot, the fastest, uses Revival Blessing, and Blue's Snorlax holding White Herb
+    // queues its check after it. The request for whom to revive goes on with the moves
+    // alone (`revival.rs`), so the engine stops rather than lose the check.
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-A").unwrap(),
+        patch: Some(PatchId {
+            year: 2026,
+            month: 4,
+            day: 11,
+        }),
+        game_type: GameType::Doubles,
+        players: [
+            player(
+                "Red",
+                vec![
+                    set("snorlax", None, &["memento"]),
+                    set("pawmot", None, &["nastyplot", "revivalblessing"]),
+                    set("snorlax", None, &["nastyplot"]),
+                ],
+            ),
+            player(
+                "Blue",
+                vec![
+                    set("snorlax", None, &["nastyplot"]),
+                    set("snorlax", Some("whiteherb"), &["nastyplot"]),
+                ],
+            ),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let teams = Choices {
+        p1: Some(SideChoice::Team(vec![0, 1, 2])),
+        p2: Some(SideChoice::Team(vec![0, 1])),
+    };
+    let state = step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state;
+    let slot = |index: u8, target: Option<Position>| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let blue = || Some(SideChoice::Slots(vec![slot(0, None), slot(0, None)]));
+    let turn = step(
+        &state,
+        &Choices {
+            p1: Some(SideChoice::Slots(vec![
+                slot(0, Some(Position::P2A)),
+                slot(0, None),
+            ])),
+            p2: blue(),
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    let replaced = step(
+        &turn.state,
+        &Choices {
+            p1: Some(SideChoice::Slots(vec![SlotChoice::Switch(2)])),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    let error = step(
+        &replaced.state,
+        &Choices {
+            p1: Some(SideChoice::Slots(vec![slot(0, None), slot(1, None)])),
+            p2: blue(),
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap_err()
+    .error;
+    assert_eq!(
+        error,
+        StepError::Unported(
+            "White Herb's queued check waiting through Revival Blessing's request, before 2026.6.17"
+                .into()
+        )
+    );
+}
+
+/// Starts a doubles battle on 2026.4.11, when White Herb queues its checks as actions,
+/// with each team's Pokémon brought in the order given and the first two leading.
+fn started_on_2026_4_11(red: Vec<PokemonSet>, blue: Vec<PokemonSet>) -> BattleState {
+    let order = |team: &[PokemonSet]| (0..team.len()).map(|i| u8::try_from(i).unwrap()).collect();
+    let teams = Choices {
+        p1: Some(SideChoice::Team(order(&red))),
+        p2: Some(SideChoice::Team(order(&blue))),
+    };
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-A").unwrap(),
+        patch: Some(PatchId {
+            year: 2026,
+            month: 4,
+            day: 11,
+        }),
+        game_type: GameType::Doubles,
+        players: [player("Red", red), player("Blue", blue)],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+fn aimed(target: Option<Position>) -> SlotChoice {
+    SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    }
+}
+
+/// The `event-order` rolls a step made, in order.
+fn event_orders(output: &StepOutput) -> Vec<&ps_engine::RollRecord> {
+    output
+        .rolls
+        .iter()
+        .filter(|record| record.id.question == Question::EventOrder)
+        .collect()
+}
+
+#[test]
+fn white_herb_checks_of_holders_tied_as_the_queue_is_sorted_take_a_named_order() {
+    // Lopunny's After You moves Red's Snorlax up, and both Snorlax hold White Herb, so
+    // both queue a check after it. Showdown sorts its whole queue before the move moved
+    // up, the checks with it, and shuffles the two tied in Speed: `event-order`, named
+    // after After You's action.
+    let state = started_on_2026_4_11(
+        vec![
+            set("lopunny", None, &["afteryou"]),
+            set("snorlax", Some("whiteherb"), &["amnesia"]),
+        ],
+        vec![
+            set("snorlax", Some("whiteherb"), &["amnesia"]),
+            set("pelipper", None, &["roost"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P1B)),
+            aimed(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let orders = event_orders(&output);
+    assert_eq!(orders.len(), 1);
+    let record = orders[0];
+    let name: RollId = format!("t{}:after-p1a:event-order", state.turn())
+        .parse()
+        .unwrap();
+    assert_eq!(record.id, name);
+    assert_eq!(record.options.len(), 2);
+    assert_eq!(
+        record.options[0].odds,
+        Odds {
+            numerator: 1,
+            denominator: 2
+        }
+    );
+    // By default in the order of their positions.
+    assert_eq!(
+        record.default,
+        RollValue::Order(vec![Position::P1B, Position::P2A])
+    );
+
+    let chosen = BTreeMap::from([(name, RollValue::Order(vec![Position::P2A, Position::P1B]))]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let output = step(&state, &choices, rolls).unwrap();
+    let record = event_orders(&output)[0];
+    assert!(record.chosen);
+    assert_eq!(
+        record.value,
+        RollValue::Order(vec![Position::P2A, Position::P1B])
+    );
+}
+
+#[test]
+fn white_herb_checks_sorted_again_after_a_chained_move_up_name_each_holder_twice() {
+    // Lopunny's After You moves Pelipper's Round up, and that Round moves Blue's Snorlax's
+    // up in turn. Both Snorlax hold White Herb, so each queues a check after After You and
+    // another after Pelipper's Round, and none run until both Rounds have gone. The queue
+    // is sorted before each Round, each time counting its own `event-order`: the second
+    // time, the order names each holder twice, and each of the six sequences of
+    // Showdown's shuffle of the four checks is as likely.
+    let state = started_on_2026_4_11(
+        vec![
+            set("lopunny", None, &["afteryou"]),
+            set("snorlax", Some("whiteherb"), &["amnesia"]),
+        ],
+        vec![
+            set("pelipper", None, &["round"]),
+            set("snorlax", Some("whiteherb"), &["round"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P2A)),
+            aimed(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P1A)),
+            aimed(Some(Position::P1A)),
+        ])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let orders = event_orders(&output);
+    let turn = state.turn();
+    let names: Vec<String> = orders.iter().map(|record| record.id.to_string()).collect();
+    assert_eq!(
+        names,
+        [
+            format!("t{turn}:after-p1a:event-order"),
+            format!("t{turn}:after-p2a:event-order"),
+        ]
+    );
+    let second = orders[1];
+    assert_eq!(
+        second.default,
+        RollValue::Order(vec![
+            Position::P1B,
+            Position::P1B,
+            Position::P2B,
+            Position::P2B
+        ])
+    );
+    assert_eq!(second.options.len(), 6);
+    assert!(second.options.iter().all(|option| option.odds
+        == Odds {
+            numerator: 1,
+            denominator: 6
+        }));
+
+    // A chosen sequence is followed place by place.
+    let sequence = vec![Position::P2B, Position::P1B, Position::P2B, Position::P1B];
+    let chosen = BTreeMap::from([(second.id, RollValue::Order(sequence.clone()))]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let output = step(&state, &choices, rolls).unwrap();
+    assert_eq!(event_orders(&output)[1].value, RollValue::Order(sequence));
+}
+
+#[test]
+fn white_herb_checks_waiting_through_a_switch_request_behind_a_move_moved_up_are_unported() {
+    // Lopunny's Round moves Snorlax's up, and hits Blue's Snorlax, whose Eject Button
+    // asks Blue for a switch, while Pelipper's White Herb has queued a check. Showdown
+    // would run the Round moved up before the check and the newcomer's effects. No
+    // Champions battle can reach this: regulation M-A, the one played on 2026.4.11, has
+    // no Eject Button, nor any other way to ask for a switch in the action of a move
+    // that moves another up.
+    let state = started_on_2026_4_11(
+        vec![
+            set("lopunny", None, &["round"]),
+            set("snorlax", None, &["round"]),
+        ],
+        vec![
+            set("snorlax", Some("ejectbutton"), &["amnesia"]),
+            set("pelipper", Some("whiteherb"), &["roost"]),
+            set("umbreon", None, &["amnesia"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P2A)),
+            aimed(Some(Position::P2A)),
+        ])),
+        p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
+    };
+    let error = step(&state, &choices, Rolls::likeliest())
+        .unwrap_err()
+        .error;
+    assert_eq!(
+        error,
+        StepError::Unported(
+            "White Herb's queued check waiting through a switch request behind a move moved up, before 2026.6.17"
+                .into()
+        )
+    );
 }

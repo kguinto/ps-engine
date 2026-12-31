@@ -1,0 +1,186 @@
+{
+  "about": "Apple Acid, Drum Beating and Bitter Malice always lower the target's Special Defense, Speed and Attack, so their side effects roll only one way; each rolls for a critical hit both ways, with Super Luck and a Scope Lens for Apple Acid and Focus Energy for the others",
+  "subjects": [
+    "move:appleacid",
+    "move:drumbeating",
+    "move:bittermalice"
+  ],
+  "expect": [
+    "|move|p1a: Appletun|Apple Acid|p2a: Hydreigon\n|-resisted|p2a: Hydreigon|1\n|-crit|p2a: Hydreigon",
+    "|move|p1a: Appletun|Apple Acid|p2a: Hydreigon\n|-resisted|p2a: Hydreigon|1\n|split|p2",
+    "|move|p1a: Rillaboom|Drum Beating|p2a: Hydreigon\n|-resisted|p2a: Hydreigon|1\n|-crit|p2a: Hydreigon",
+    "|move|p1a: Rillaboom|Drum Beating|p2a: Hydreigon\n|-resisted|p2a: Hydreigon|1\n|split|p2",
+    "|move|p1a: Zoroark|Bitter Malice|p2a: Hydreigon\n|-resisted|p2a: Hydreigon|1\n|-crit|p2a: Hydreigon",
+    "|move|p1a: Zoroark|Bitter Malice|p2a: Hydreigon\n|-resisted|p2a: Hydreigon|1\n|split|p2"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "appletun",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "appleacid"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "rillaboom",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "drumbeating",
+            "focusenergy"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "zoroarkhisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bittermalice",
+            "focusenergy"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "hydreigon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "switch 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "switch 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    }
+  ]
+}

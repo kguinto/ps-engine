@@ -1,0 +1,209 @@
+{
+  "about": "Against Bright Powder, Chilling Water, Iron Tail, Ice Fang and Light of Ruin each miss at least once. Chilling Water always lowers Attack; Iron Tail's 30% chance to lower Defense and Ice Fang's 10% chances to freeze and to flinch each go both ways; Light of Ruin hurts its user by half the damage it deals. Each rolls for a critical hit both ways, with Super Luck and a Scope Lens for Feraligatr and Focus Energy for Floette",
+  "subjects": [
+    "move:chillingwater",
+    "move:irontail",
+    "move:icefang",
+    "move:lightofruin"
+  ],
+  "expect": [
+    "|move|p1a: Feraligatr|Chilling Water|p2a: Toxapex|[miss]",
+    "|move|p1a: Feraligatr|Iron Tail|p2a: Toxapex|[miss]",
+    "|move|p1a: Feraligatr|Ice Fang|p2a: Toxapex|[miss]",
+    "|move|p1a: Floette|Light of Ruin|p2a: Toxapex|[miss]",
+    "|-status|p2a: Toxapex|frz",
+    "|cant|p2a: Toxapex|flinch",
+    "|-unboost|p2a: Toxapex|def|1",
+    "|move|p1a: Feraligatr|Chilling Water|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|-crit|p2a: Toxapex",
+    "|move|p1a: Feraligatr|Chilling Water|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|split|p2",
+    "|move|p1a: Feraligatr|Iron Tail|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|-crit|p2a: Toxapex",
+    "|move|p1a: Feraligatr|Iron Tail|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|split|p2",
+    "|move|p1a: Floette|Light of Ruin|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|-crit|p2a: Toxapex",
+    "|move|p1a: Floette|Light of Ruin|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|split|p2",
+    "|move|p1a: Feraligatr|Ice Fang|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|-crit|p2a: Toxapex",
+    "|move|p1a: Feraligatr|Ice Fang|p2a: Toxapex\n|-resisted|p2a: Toxapex|1\n|split|p2"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000000ab",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "feraligatr",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "chillingwater",
+            "irontail",
+            "icefang"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "floetteeternal",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "lightofruin",
+            "focusenergy"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "toxapex",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 1"
+    },
+    {
+      "p1": "switch 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    }
+  ]
+}

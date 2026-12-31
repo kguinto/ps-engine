@@ -16,18 +16,32 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::choice_check::Sides;
 use crate::state::Progress;
 use crate::{
-    Arg, Choices, GameType, LineKind, PokemonId, SideId, StepError, next_turn, send_out, switch_in,
-    team_choice,
+    Arg, Choices, GameType, LineKind, PatchId, PokemonId, SideId, StepError, next_turn, send_out,
+    switch_in, team_choice,
 };
 
-/// The rules every Champions format has had, and the lines they write.
+/// The rules every Champions format has had.
 const RULESET: [&str; 3] = ["Flat Rules", "VGC Timer", "Open Team Sheets"];
-const RULE_LINES: [&str; 2] = [
-    "Species Clause: Limit one of each Pokemon",
-    "Item Clause: Limit 1 of each item",
-];
+/// The first patch whose Showdown writes Species Clause's line without the accent on
+/// "Pokémon".
+const PLAIN_SPECIES_CLAUSE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
+
+/// The lines the rules write, as the Showdown `patch` is checked against writes them.
+fn rule_lines(patch: PatchId) -> [&'static str; 2] {
+    let species_clause = if patch < PLAIN_SPECIES_CLAUSE_FROM {
+        "Species Clause: Limit one of each Pokémon"
+    } else {
+        "Species Clause: Limit one of each Pokemon"
+    };
+    [species_clause, "Item Clause: Limit 1 of each item"]
+}
 
 /// Writes the header and team preview, and asks each side for its team.
 pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
@@ -37,6 +51,7 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
         .regulation(regulation.as_str())
         .expect("the battle's regulation is played in its patch")
         .format();
+    // Unreachable for now: every regulation in ps-data (M-A to M-D) has this ruleset.
     if format.ruleset != RULESET {
         return Err(StepError::Unported(Cow::Owned(format!(
             "the rules of {}",
@@ -67,7 +82,7 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
     }
     battle.add(LineKind::Gen, vec![Arg::Number(9)]);
     battle.add(LineKind::Tier, vec![Arg::Text(name.into_owned().into())]);
-    for rule in RULE_LINES {
+    for rule in rule_lines(battle.state.patch()) {
         battle.add(LineKind::Rule, vec![Arg::Text(rule.into())]);
     }
     battle.add(LineKind::ClearPoke, Vec::new());
@@ -84,15 +99,29 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
     Ok(())
 }
 
+/// The lineups the sides chose at team preview, as [`team_choice::read`] reads them, for
+/// the sides read.
+pub(crate) fn read_teams(
+    battle: &Battle<'_>,
+    choices: &Choices,
+    sides: Sides,
+) -> Result<Vec<(SideId, Vec<u8>)>, StepError> {
+    let size = |side| battle.state.side(side).pokemon().len();
+    let bring = battle.state.game_type().bring();
+    sides
+        .each()
+        .map(|side| {
+            Ok((
+                side,
+                team_choice::read(side, choices.side(side), size(side), bring)?,
+            ))
+        })
+        .collect()
+}
+
 /// Takes both teams, sends out the leads, and asks for the first turn's moves.
 pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
-    let mut lineups = Vec::new();
-    for side in SideId::ALL {
-        let size = battle.state.side(side).pokemon().len();
-        let bring = battle.state.game_type().bring();
-        lineups.push(team_choice::read(side, choices.side(side), size, bring)?);
-    }
-    for (side, lineup) in SideId::ALL.into_iter().zip(lineups) {
+    for (side, lineup) in read_teams(battle, choices, Sides::Both)? {
         battle.write_lineup(side, lineup);
     }
     battle.add(LineKind::Spacer, Vec::new());
@@ -119,6 +148,9 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
             send_out::come_in(battle, id, send_out::Entry::Switch)?;
         }
     }
+    // Showdown's queue is empty once the leads' `runSwitch` actions are taken from it.
+    battle.nothing_queued = true;
     switch_in::run(battle, &leads)?;
+    battle.nothing_queued = false;
     next_turn::begin(battle)
 }

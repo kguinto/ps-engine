@@ -1,0 +1,159 @@
+{
+  "about": "Against Bright Powder and Double Team, Drill Peck, Flash Cannon, Air Slash and Feather Dance each miss at least once. Flash Cannon's 10% chance to lower Special Defense and Air Slash's 30% chance to flinch each go both ways, and the three attacks roll for a critical hit both ways, with Super Luck and a Scope Lens. Feather Dance lowers the target's Attack by two stages",
+  "subjects": [
+    "move:drillpeck",
+    "move:flashcannon",
+    "move:airslash",
+    "move:featherdance"
+  ],
+  "expect": [
+    "|move|p1a: Corviknight|Drill Peck|p2a: Rotom|[miss]",
+    "|move|p1a: Corviknight|Flash Cannon|p2a: Rotom|[miss]",
+    "|move|p1a: Corviknight|Air Slash|p2a: Rotom|[miss]",
+    "|move|p1a: Corviknight|Feather Dance|p2a: Rotom|[miss]",
+    "|-unboost|p2a: Rotom|spd|1",
+    "|cant|p2a: Rotom|flinch",
+    "|move|p1a: Corviknight|Drill Peck|p2a: Rotom\n|-resisted|p2a: Rotom|1\n|-crit|p2a: Rotom",
+    "|move|p1a: Corviknight|Drill Peck|p2a: Rotom\n|-resisted|p2a: Rotom|1\n|split|p2"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000001d",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "corviknight",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "drillpeck",
+            "flashcannon",
+            "airslash",
+            "featherdance"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "rotomwash",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    }
+  ]
+}

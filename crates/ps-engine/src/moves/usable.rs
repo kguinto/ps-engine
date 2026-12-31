@@ -75,6 +75,12 @@ pub(crate) struct Usable {
     /// Whether Magic Bounce sent it back, and with what priority: Showdown's
     /// `hasBounced`, so it isn't sent back again (`bounced_move.rs`).
     pub bounced: Option<Bounced>,
+    /// Whether Prankster boosted it, when that's decided by another move rather than by
+    /// its own category: Showdown's `pranksterBoosted`, which a move used from inside
+    /// another takes from it (`called_move.rs`) and a move Magic Bounce sent back never
+    /// has (`bounced_move.rs`). `None` for a move used as chosen, which Prankster boosts
+    /// if it's a status move (`hit_immunity::prankster_affects`).
+    pub prankster_boosted: Option<bool>,
     /// Side effects its own `onPrepareHit` added to its data's, as Fling's adds a burn
     /// for a Flame Orb (`moves/fling.rs`). They're rolled after every other
     /// (`side_effects.rs`).
@@ -90,6 +96,11 @@ pub(crate) struct Usable {
     /// Whether it gets past a substitute: its `bypasssub` flag, as sound moves have, which
     /// Champions' Stalwart's `onModifyMove` sets (`moves/substitute.rs`).
     pub bypasses_sub: bool,
+    /// Whether it lands without being used, as Future Sight's hit does
+    /// (`moves/futuresight.rs`): Showdown makes it from saved data, so no `ModifyMove`
+    /// handler acts on it, and its user's King's Rock adds no chance to flinch
+    /// (`side_effects.rs`).
+    pub landing: bool,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -132,29 +143,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     if hooks.is_none() && attack_hooks.is_none() && Effect::Move(id).has_code() {
         return Err(unported());
     }
-    let aimed = matches!(
-        data.target,
-        MoveTarget::Self_
-            | MoveTarget::Normal
-            | MoveTarget::AdjacentFoe
-            | MoveTarget::Any
-            | MoveTarget::AdjacentAlly
-            | MoveTarget::AdjacentAllyOrSelf
-    ) || (hooks.is_some()
-        && matches!(
-            data.target,
-            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
-        ));
-    // An attack aimed at a foe at random, as Struggle is.
-    let aimed = aimed || (attack && data.target == MoveTarget::RandomNormal);
-    // A spread move: any attack, and a status move that forces nobody out and doesn't
-    // make its user faint, such as Sweet Scent, with no code or with ported code, as
-    // Corrosive Gas has (`status_move.rs`).
-    let spread = crate::targets::spread(data.target);
-    let aimed = aimed
-        || (spread && (attack || (data.force_switch.is_none() && data.selfdestruct.is_none())));
-    // A ported attack aimed its own way (`scripted`), as Counter is.
-    let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
+    let aimed = aimed(data, hooks.is_some(), attack_hooks.is_some());
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks, and
     // a ported attack's hooks what its `volatileStatus` asks, as Smack Down's do.
@@ -244,6 +233,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         allies: Vec::new(),
         source: None,
         bounced: None,
+        prankster_boosted: None,
         added_secondaries: Vec::new(),
         // Clangorous Soul makes its own changes, in its code.
         boosts: if super::clangoroussoul::is(id) {
@@ -253,7 +243,38 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         },
         tracks_target: data.tracks_target == Some(true),
         bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
+        landing: false,
     })
+}
+
+/// Whether the engine can aim a move the way its data says, given whether it has hooks,
+/// as a move, and as an attack.
+fn aimed(data: &Move, hooked: bool, attack_hooked: bool) -> bool {
+    let attack = data.category != MoveCategory::Status;
+    let aimed = matches!(
+        data.target,
+        MoveTarget::Self_
+            | MoveTarget::Normal
+            | MoveTarget::AdjacentFoe
+            | MoveTarget::Any
+            | MoveTarget::AdjacentAlly
+            | MoveTarget::AdjacentAllyOrSelf
+            | MoveTarget::Allies
+    ) || (hooked
+        && matches!(
+            data.target,
+            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
+        ));
+    // An attack aimed at a foe at random, as Struggle is.
+    let aimed = aimed || (attack && data.target == MoveTarget::RandomNormal);
+    // A spread move: any attack, and a status move that forces nobody out and doesn't
+    // make its user faint, such as Sweet Scent, with no code or with ported code, as
+    // Corrosive Gas has (`status_move.rs`).
+    let spread = crate::targets::spread(data.target);
+    let aimed = aimed
+        || (spread && (attack || (data.force_switch.is_none() && data.selfdestruct.is_none())));
+    // A ported attack aimed its own way (`scripted`), as Counter is.
+    aimed || (attack_hooked && data.target == MoveTarget::Scripted)
 }
 
 /// Whether an attack partially traps its targets, as Whirlpool does
@@ -326,7 +347,13 @@ fn side_effects_ported(data: &Move, self_coded: bool) -> bool {
             && effect.terrain.is_none()
             && effect.weather.is_none()
             && effect.volatile_status.as_deref().is_none_or(|volatile| {
-                may_flinch && (volatile == "flinch" || volatile == "confusion")
+                may_flinch
+                    && (volatile == "flinch"
+                        || volatile == "confusion"
+                        || volatile == crate::conditions::healblock::ID
+                        || volatile == super::saltcure::ID
+                        || volatile == super::sparklingaria::ID
+                        || volatile == super::syrupbomb::ID)
             })
             && effect.self_.as_ref().is_none_or(|own| {
                 own.handlers.is_none()

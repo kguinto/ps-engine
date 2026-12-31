@@ -21,7 +21,14 @@ use crate::effects::Hooks;
 use crate::moves::Usable;
 use crate::prepare_hit::PrepareHit;
 use crate::trace::Bearer;
-use crate::{PokemonId, StepError};
+use crate::{PatchId, PokemonId, StepError};
+
+/// The first patch whose Showdown leaves one-hit knockout moves out.
+const OHKO_LEFT_OUT_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 12,
+    day: 2,
+};
 
 pub(super) const HOOKS: Hooks = Hooks {
     prepare_hit: Some(PrepareHit {
@@ -29,6 +36,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: hit_twice,
     }),
     source_modify_secondaries: Some(|_, _, hit, _| {
+        // Unreachable in Champions: Secret Power isn't among ps-data's moves for any patch.
         if hit.usable.id.as_str() == "secretpower" {
             return Err(StepError::Unported(
                 "ability: Parental Bond's change to Secret Power's side effects".into(),
@@ -42,7 +50,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 /// Makes the move hit twice, if it can.
 #[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
 fn hit_twice(
-    _: &mut Battle<'_>,
+    battle: &mut Battle<'_>,
     _: Bearer,
     _: PokemonId,
     usable: &mut Usable,
@@ -58,7 +66,7 @@ fn hit_twice(
         && usable.multihit.is_none()
         && !flags.iter().any(|flag| data.flags.contains(flag))
         && !spread
-        && data.ohko.is_none()
+        && (data.ohko.is_none() || battle.state.patch() < OHKO_LEFT_OUT_FROM)
     {
         usable.parental_bond = true;
     }

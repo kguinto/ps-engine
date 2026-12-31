@@ -1,14 +1,16 @@
 //! A move's own handlers outside its hit: its hook table for the moments the event runner
 //! runs ([`events`]), what it does before any move is used in the turn ([`charge`]), and
-//! its own check as it gets ready to hit ([`prepare_hit`]). Each maps a move to what its
+//! its own check as its user goes to use it ([`stopped_by_own_check`]), and its own check as it
+//! gets ready to hit ([`prepare_hit`]). Each maps a move to what its
 //! file under `moves/` gives, if it has one.
 
 use super::{
-    Usable, allyswitch, aurawheel, beatup, chillyreception, comeuppance, counter, destinybond,
-    endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam, fling, flyingpress,
-    freezedry, grassyglide, gravapple, growth, icespinner, knockoff, lashout, lastresort,
-    leechseed, meanlook, mistyexplosion, ragingbull, shellsidearm, solarbeam, spitup, steelroller,
-    struggle, terrainpulse, trick, venoshock, weatherball, worryseed,
+    Usable, allyswitch, aurawheel, beakblast, beatup, ceaselessedge, chillyreception, comeuppance,
+    counter, destinybond, endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam,
+    fling, flyingpress, focuspunch, freezedry, grassyglide, gravapple, growth, icespinner,
+    knockoff, lashout, lastresort, leechseed, meanlook, mistyexplosion, orderup, ragingbull,
+    rapidspin, shellsidearm, solarbeam, sparklingaria, spitup, steelbeam, steelroller, struggle,
+    terrainpulse, trick, venoshock, weatherball, worryseed,
 };
 use crate::battle::Battle;
 use crate::effects::Hooks;
@@ -21,8 +23,20 @@ pub(crate) type Charge = fn(&mut Battle<'_>, PokemonId);
 /// `priorityChargeCallback` (`priority_charge.rs`), called with its user.
 pub(crate) fn charge(id: MoveId) -> Option<Charge> {
     match id.as_str() {
+        "beakblast" => Some(beakblast::charge),
         "chillyreception" => Some(chillyreception::charge),
+        "focuspunch" => Some(focuspunch::charge),
         _ => None,
+    }
+}
+
+/// Whether a ported move's own check as its user goes to use it, once nothing else has
+/// stopped it, stops it, having said why: Showdown's `beforeMoveCallback`, which only
+/// Focus Punch has in Champions.
+pub(crate) fn stopped_by_own_check(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    match id.as_str() {
+        "focuspunch" => focuspunch::lost_focus(battle, user),
+        _ => false,
     }
 }
 
@@ -39,12 +53,15 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
     }
     match id.as_str() {
         "block" | "meanlook" => &meanlook::EVENTS,
+        "octolock" => &super::octolock::EVENTS,
         "attract" => &super::attract::MOVE_EVENTS,
         "aurawheel" => &aurawheel::EVENTS,
         "barbbarrage" | "venoshock" => &venoshock::EVENTS,
+        "beakblast" => &beakblast::MOVE_EVENTS,
         "beatup" => &beatup::EVENTS,
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,
+        "curse" => &super::curse::EVENTS,
         "destinybond" => &destinybond::EVENTS,
         "endeavor" => &endeavor::EVENTS,
         "expandingforce" => &expandingforce::EVENTS,
@@ -58,16 +75,21 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "grassyglide" => &grassyglide::EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "growth" => &growth::EVENTS,
+        "ceaselessedge" | "stoneaxe" => &ceaselessedge::EVENTS,
         "icespinner" => &icespinner::EVENTS,
         "knockoff" => &knockoff::EVENTS,
+        "mortalspin" | "rapidspin" => &rapidspin::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "leechseed" => &leechseed::EVENTS,
         "mistyexplosion" => &mistyexplosion::EVENTS,
+        "orderup" => &orderup::EVENTS,
         "ragingbull" => &ragingbull::EVENTS,
         "shellsidearm" => &shellsidearm::EVENTS,
         "solarbeam" | "solarblade" => &solarbeam::EVENTS,
+        "sparklingaria" => &sparklingaria::EVENTS,
         "spitup" => &spitup::EVENTS,
+        "steelbeam" => &steelbeam::EVENTS,
         "steelroller" => &steelroller::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         "terrainpulse" => &terrainpulse::EVENTS,

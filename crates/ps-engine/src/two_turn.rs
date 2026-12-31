@@ -39,6 +39,7 @@
 //! It also holds the state structs [`Charging`] and [`TwoTurnMove`], which the matching
 //! variants of [`Volatile`](crate::conditions::Volatile) wrap.
 
+use crate::MoveResult;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::charge_turn;
@@ -147,16 +148,21 @@ fn own(id: MoveId) -> (Volatile, Option<u8>) {
     (own, Some(TURNS))
 }
 
-/// The move's `onTryMove`: charges, or strikes if it charged last turn. Says whether the
-/// move goes on. `target` is the position it was aimed at, if one was chosen, and
-/// `defender` whom it's aimed at now.
+/// The move's `onTryMove`: charges, or strikes if it charged last turn. Gives how the
+/// move went if it stops, or `None` if it goes on. `defender` is whom it's aimed at now.
+///
+/// It strikes where it was aimed as it charged: the position its user's last move was
+/// aimed at, Showdown's `lastMoveTargetLoc` (`last_move.rs`), which is the one chosen, or
+/// for a move chosen with none, as by the automatic choice or Encore, the foe picked for
+/// it as the choice was made, even if that one fainted and it charged at another
+/// (`first_pick.rs`). A move called by another keeps no such position, so it's
+/// worked out apart ([`called_target`]).
 pub(crate) fn try_move(
     battle: &mut Battle<'_>,
     user: PokemonId,
     usable: &mut Usable,
-    target: Option<Position>,
     defender: Option<PokemonId>,
-) -> Result<bool, StepError> {
+) -> Result<Option<MoveResult>, StepError> {
     let id = usable.id;
     let (own, turns) = own(id);
     if battle
@@ -167,7 +173,7 @@ pub(crate) fn try_move(
         .is_some()
     {
         battle.remove_condition(At::Volatile(user, own.id()));
-        return Ok(true);
+        return Ok(None);
     }
     let user_arg = battle.pokemon_arg(user);
     battle.add(
@@ -180,12 +186,14 @@ pub(crate) fn try_move(
         let mut args = vec![user_arg, Arg::Effect(Effect::Move(id))];
         args.extend(defender.map(|defender| battle.pokemon_arg(defender)));
         battle.add_anim_line(args);
-        return Ok(true);
+        return Ok(None);
     }
     let target = if usable.source.is_some() {
         called_target(battle, user, id, defender)?
     } else {
-        target
+        // Already this move's: it's written as the move takes its PP (`use_move.rs`),
+        // before the move is used, as Showdown's `moveUsed` comes before `useMove`.
+        battle.state.pokemon(user).last_move_target()
     };
     let charging = TwoTurnMove {
         move_id: id,
@@ -197,7 +205,8 @@ pub(crate) fn try_move(
     // As `twoturnmove` starts, it runs what acts as a move gets ready to hit, such as
     // Protean, which changes its user's type on the charging turn too.
     prepare_hit::run_others(battle, usable, user, false)?;
-    Ok(false)
+    // Showdown's `onTryMove` gives `null` as it charges.
+    Ok(Some(MoveResult::Skipped))
 }
 
 /// Where a move called by another, as by Copycat, strikes next turn: where `defender`
@@ -275,7 +284,8 @@ pub(crate) fn aimed_at(pokemon: &Pokemon) -> Option<Position> {
 
 /// Brings a Pokémon down from Fly or Bounce, as Gravity does as it starts and Smack
 /// Down does as it hits (`moves/smackdown.rs`): both conditions go, and its move this
-/// turn is canceled if it hasn't moved yet. Says whether it was up.
+/// turn is canceled if it hasn't moved yet, only the first if it has two to come, as
+/// Showdown's `cancelMove` does. Says whether it was up.
 pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
     let volatiles = battle.state.pokemon(pokemon).volatiles();
     let up = if volatiles.get::<Bounce>().is_some() {
@@ -286,8 +296,11 @@ pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
         return false;
     };
     battle.remove_condition(At::Volatile(pokemon, up));
-    // Showdown's `queue.cancelMove`: `turn.rs` drops the move of whoever isn't pending.
-    battle.pending.retain(|id| *id != pokemon);
+    // Showdown's `queue.cancelMove`, which cancels only the first of its moves still to
+    // come: `turn.rs` drops it once it's no longer pending.
+    if let Some(place) = battle.pending.iter().position(|id| *id == pokemon) {
+        battle.pending.remove(place);
+    }
     battle.remove_condition(At::Volatile(pokemon, ID));
     true
 }
@@ -295,6 +308,7 @@ pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
 /// The state of the condition named after a two-turn move that has none in its data,
 /// such as Solar Beam, which only marks that it charged: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Charging {}
 
 /// The state of charging a move that strikes next turn: the move, which Showdown keeps
@@ -302,10 +316,12 @@ pub struct Charging {}
 /// condition as `targetLoc`. Both conditions start and end together, so keeping it here
 /// comes to the same thing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TwoTurnMove {
     /// The move.
     #[serde(rename = "move")]
     pub move_id: MoveId,
-    /// The position it was aimed at, if one was chosen.
+    /// The position it was aimed at, if it was aimed at one: the one chosen, or picked
+    /// for it when none was.
     pub target: Option<Position>,
 }

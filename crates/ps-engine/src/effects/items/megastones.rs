@@ -13,8 +13,9 @@
 //! data: the test below checks why, so a new stone that breaks it fails there. A third
 //! wording, Zygardite's, isn't in Champions.
 //!
-//! The Pokémon's forme stands for Showdown's `baseSpecies`, which only Transform would
-//! tell apart, and the engine hasn't ported Transform.
+//! Both read Showdown's `baseSpecies`: the forme the Pokémon has for the rest of the
+//! battle, not one it took on the field, so a Pokémon that has transformed is asked about
+//! as itself (`transform.rs`).
 
 use crate::effects::{Battle, Hooks};
 use crate::{ItemId, PokemonId};
@@ -36,7 +37,8 @@ const HOOKS: Hooks = Hooks {
 /// Whether a Mega Stone is one a Pokémon could Mega Evolve with, or has, so that
 /// Showdown won't let it be taken from or given to the Pokémon.
 fn stone_of(battle: &Battle<'_>, item: ItemId, pokemon: PokemonId) -> bool {
-    let species = &battle.patch.pokedex[battle.state.pokemon(pokemon).species().data_id()];
+    let species = battle.state.pokemon(pokemon).base_species();
+    let species = &battle.patch.pokedex[species.data_id()];
     let base = species.base_species.as_deref().unwrap_or(&species.name);
     battle.patch.items[item.as_str()]
         .mega_stone

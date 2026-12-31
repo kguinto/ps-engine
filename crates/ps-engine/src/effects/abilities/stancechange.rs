@@ -6,9 +6,8 @@
 //! (`forme_change.rs`). Champions' `formeChange` is called with no source, so the
 //! `-formechange` line has no `[from]`. Other status moves leave the forme as it is. Only a
 //! Pokémon whose species is an Aegislash changes, so one that has the ability another way
-//! doesn't. Showdown also skips a Pokémon that has transformed, but Transform isn't
-//! ported. The ability can't be suppressed, copied or swapped, which matters only once
-//! the moves that do those check Showdown's flags.
+//! doesn't, nor one that has transformed into an Aegislash (`transform.rs`), which copies
+//! the ability. It can't be suppressed, copied or swapped otherwise.
 
 use crate::effects::Hooks;
 use crate::modify_move::ModifyMove;
@@ -19,8 +18,11 @@ pub(super) const HOOKS: Hooks = Hooks {
     modify_move: Some(ModifyMove {
         priority: 1,
         run: |battle, _, user, _, usable| {
-            let species = battle.patch.pokedex[battle.state.pokemon(user).species().data_id()];
-            if species.base_species.as_deref().unwrap_or(&species.name) != "Aegislash" {
+            let pokemon = battle.state.pokemon(user);
+            let species = battle.patch.pokedex[pokemon.species().data_id()];
+            if species.base_species.as_deref().unwrap_or(&species.name) != "Aegislash"
+                || pokemon.transformed()
+            {
                 return Ok(true);
             }
             let shield = usable.id.as_str() == "kingsshield";

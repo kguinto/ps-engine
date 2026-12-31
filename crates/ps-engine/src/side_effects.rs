@@ -11,12 +11,15 @@
 //! anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
-//! target flinch or confuse it (`conditions/confusion.rs`), or do what its own code does,
-//! as Tri Attack's (`moves/triattack.rs`). A status is tried as Showdown's
-//! `trySetStatus` tries it (`set_status.rs`): a target that has a status already, a type
-//! immune to it, the sun for freeze and Immunity for poison stop it, and nothing is said.
-//! A flinch or confusion can be stopped by the target's effects, as Inner Focus does
-//! (`status_guards.rs`).
+//! target flinch or confuse it (`conditions/confusion.rs`), start Heal Block
+//! (`conditions/healblock.rs`) or a move's own condition, as Salt Cure's
+//! (`moves/saltcure.rs`) or the one Sparkling Aria's code reads once it's done
+//! (`moves/sparklingaria.rs`), or do what its own code does, as Tri Attack's
+//! (`moves/triattack.rs`), which only the move's own side effect has. A status is tried
+//! as Showdown's `trySetStatus` tries it (`set_status.rs`): a target that has a status
+//! already, a type immune to it, the sun for freeze and Immunity for poison stop it, and
+//! nothing is said. A flinch or confusion can be stopped by the target's effects, as
+//! Inner Focus does (`status_guards.rs`).
 //!
 //! Before they're rolled, Showdown's `ModifySecondaries` event runs through the event
 //! runner, in which Shield Dust keeps only the side effects on the user. Sheer Force
@@ -24,20 +27,22 @@
 //! move has no side effects (`effects/abilities/sheerforce.rs`). The user's effects can
 //! add one after what's left of the move's own, as King's Rock and Stench add a chance to
 //! flinch, even after Sheer Force: Showdown runs their `onModifyMove` after Sheer
-//! Force's. Those the move's own `onPrepareHit` added come last, as Fling's
-//! (`moves/fling.rs`).
+//! Force's, so they add nothing to a move that lands without being used, as Future
+//! Sight's hit (`moves/futuresight.rs`). Those the move's own `onPrepareHit` added come
+//! last, as Fling's (`moves/fling.rs`).
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
 
-use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
+use ps_data::{BoostsTable, HitEffect, Move, SecondaryEffect, StatusId};
 
 use crate::battle::Battle;
-use crate::conditions::{Flinch, Volatile, confusion};
+use crate::conditions::{Flinch, Volatile, confusion, healblock};
 use crate::damage::Hit;
 use crate::effects;
 use crate::event_runner;
 use crate::moves;
+use crate::moves::sparklingaria;
 use crate::recharge;
 use crate::trace::Bearer;
 use crate::{
@@ -109,9 +114,15 @@ pub(crate) fn secondaries(
     };
     // The user's effects can add one, as King's Rock and Stench do (Showdown's
     // `ModifyMove`), each seeing what the one before added: with both, only the first
-    // adds a flinch.
+    // adds a flinch. A move that lands without being used, as Future Sight's hit, never
+    // had a `ModifyMove`, so they add nothing to it.
     let mut added: Vec<SecondaryEffect> = Vec::new();
-    for (_, hooks) in effects::of(battle, hit.user) {
+    let adders = if hit.usable.landing {
+        Vec::new()
+    } else {
+        effects::of(battle, hit.user)
+    };
+    for (_, hooks) in adders {
         let Some(add) = hooks.added_secondary else {
             continue;
         };
@@ -132,6 +143,7 @@ pub(crate) fn secondaries(
         modify_secondaries(battle, hit, behind_substitute, &mut effects)?;
     }
     for effect in effects {
+        let own_code = is_own(data, effect);
         let name = if let Some(own) = &effect.self_ {
             let question = question(own.boosts.as_ref(), None, None);
             roll(battle, hit, RollTarget::User, question)
@@ -152,7 +164,7 @@ pub(crate) fn secondaries(
             if behind_substitute {
                 own_boosts(battle, hit, effect)?;
             } else {
-                apply(battle, hit, effect)?;
+                apply(battle, hit, effect, own_code)?;
             }
         }
     }
@@ -199,12 +211,26 @@ fn modify_secondaries(
     })
 }
 
+/// Whether `effect` is one of the move's own side effects, from its data, rather than
+/// one an effect added, as King's Rock's flinch. In Showdown a side effect's code, as Tri
+/// Attack's `onHit`, belongs to that side effect alone, and the move's hooks hold the
+/// code of the one side effect its data has.
+fn is_own(data: &Move, effect: &SecondaryEffect) -> bool {
+    data.secondaries
+        .iter()
+        .flatten()
+        .chain(data.secondary.as_ref())
+        .any(|own| std::ptr::eq(own, effect))
+}
+
 /// What a side effect does once it happens, in Showdown's order: stats, status, a
-/// condition, then the user's stats.
+/// condition, the code of the move's own side effect (`own_code`), then the user's
+/// stats.
 fn apply(
     battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     effect: &SecondaryEffect,
+    own_code: bool,
 ) -> Result<(), StepError> {
     if let Some(boosts) = &effect.boosts {
         boost(battle, hit, false, boosts)?;
@@ -230,6 +256,12 @@ fn apply(
         Some("confusion") => {
             confusion::try_start(battle, hit.target, hit.user, Effect::Move(hit.usable.id))?;
         }
+        Some(healblock::ID) => healblock::start(battle, hit.target, hit.user, hit.usable.id)?,
+        Some(sparklingaria::ID) => sparklingaria::start(battle, hit.target, hit.user)?,
+        Some(moves::saltcure::ID) => moves::saltcure::start(battle, hit.target, hit.user)?,
+        Some(moves::syrupbomb::ID) => moves::syrupbomb::start(battle, hit.target, hit.user)?,
+        // Unreachable in Champions: the arms above cover every `volatileStatus` in the
+        // side effects of ps-data's moves, for every patch.
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(
                 "a side effect's {other}"
@@ -239,8 +271,14 @@ fn apply(
     }
     // Code of the side effect's own, as Tri Attack's, comes after what its data does.
     // ps-data leaves the code out, so the move's hooks say it's there. Behind a
-    // substitute it doesn't run, so Tri Attack picks no status.
-    if let Some(code) = hit.usable.attack.and_then(|hooks| hooks.side_effect) {
+    // substitute it doesn't run, so Tri Attack picks no status, nor for a side effect
+    // the move didn't have, as King's Rock's flinch.
+    if let Some(code) = hit
+        .usable
+        .attack
+        .and_then(|hooks| hooks.side_effect)
+        .filter(|_| own_code)
+    {
         let effect = Effect::Move(hit.usable.id);
         battle.trace_handler(effect, Bearer::Pokemon(hit.user), Handler::Hit);
         code(battle, hit)?;
@@ -293,14 +331,29 @@ pub(crate) fn give_random_status(
     hit: &Hit<'_>,
     statuses: [StatusId; 3],
 ) -> Result<(), StepError> {
+    let status = random_status(battle, hit, statuses)?;
+    let effect = Effect::Move(hit.usable.id);
+    battle.try_set_status_by_code(hit.target, status, hit.user, effect)?;
+    Ok(())
+}
+
+/// Picks one of `statuses` at random for the hit's side effect, named after the hit
+/// (`t1:p1a:triattack:p2a:status`), as Showdown's `sample`.
+///
+/// # Errors
+///
+/// If the pick can't be made.
+pub(crate) fn random_status(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    statuses: [StatusId; 3],
+) -> Result<StatusId, StepError> {
     let list = statuses.map(|status| RollValue::Pick(Pick::Status(status)));
     let name = hit.roll(battle, Question::Status);
     let RollValue::Pick(Pick::Status(status)) = battle.dice.sample(name, &list)? else {
         unreachable!("only statuses are listed");
     };
-    let effect = Effect::Move(hit.usable.id);
-    battle.try_set_status_by_code(hit.target, status, hit.user, effect)?;
-    Ok(())
+    Ok(status)
 }
 
 /// Changes the user's stats, or the target's, as a side effect: nothing is said of a

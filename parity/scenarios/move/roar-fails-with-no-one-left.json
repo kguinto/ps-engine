@@ -1,5 +1,6 @@
 {
   "about": "Roar fails when its target's side has no one off the field to bring in",
+  "subjects": ["move:roar"],
   "expect": [
     "|move|p1a: Arcanine|Roar||[still]\n|-fail|p1a: Arcanine"
   ],

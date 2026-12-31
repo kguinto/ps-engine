@@ -5,6 +5,8 @@
 //! other way does (`lifecycle.rs`). Then, for a Pokémon's condition, comes what it does
 //! as it runs out that can fail ([`Volatile::ran_out`]): end handlers can't, but
 //! Showdown's `onEnd` for a rampage (`lockedmove.rs`) rolls for the confusion it starts.
+//! A weather that runs out is followed by everyone's reaction to the change
+//! (`weather_change.rs`), which can fail too.
 
 #[cfg(doc)]
 use super::Volatile;
@@ -48,6 +50,11 @@ impl Battle<'_> {
         self.end_condition(at);
         if let Some((pokemon, condition)) = volatile {
             condition.ran_out(self, pokemon)?;
+        }
+        // Showdown's `clearWeather` runs `WeatherChange` once the weather's end has
+        // said so.
+        if at == At::Weather {
+            self.weather_changed()?;
         }
         Ok(false)
     }

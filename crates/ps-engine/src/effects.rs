@@ -36,9 +36,11 @@ pub(crate) use abilities::drops_side_effects;
 pub(crate) use abilities::{FLASH_FIRE_CONDITION, FLASH_FIRE_EVENTS, flash_fire_took};
 pub(crate) use abilities::{UNBURDEN_CONDITION, UNBURDEN_EVENTS};
 pub(crate) use hooks::Hooks;
-pub(crate) use items::{halves_a_hit, mental_herb_flung_at, white_herb_flung_at};
+pub(crate) use items::{
+    halves_a_hit, mental_herb_flung_at, white_herb_flung_at, white_herb_queued_check,
+};
 pub(crate) use signatures::{
-    AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, BasePower,
+    AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, AnyHook, BasePower,
     ChangeBoost, Damage, DamagingHit, DisableMove, Eat, EatItem, Eating, End, HitReaction, Hook,
     LockMove, ModifierResult, ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat,
     PowerSoFar, Residual, TakeItem, Trap, TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
@@ -56,7 +58,12 @@ use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, StepError};
 /// (`broken_abilities.rs`), and its item while it ignores it, as with Klutz
 /// (`ignored_items.rs`).
 pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)> {
-    held(battle, holder, battle.ignoring_item(holder))
+    held(
+        battle,
+        holder,
+        battle.ability_ignored(holder),
+        battle.ignoring_item(holder),
+    )
 }
 
 /// A Pokémon's ported effects for one event, as [`of`], but with an item it ignores
@@ -69,13 +76,28 @@ pub(crate) fn of_for(
     handler: Handler,
 ) -> Vec<(Effect, Hooks)> {
     let exempt = matches!(handler, Handler::Start | Handler::TakeItem);
-    held(battle, holder, !exempt && battle.ignoring_item(holder))
+    let item_ignored = !exempt && battle.ignoring_item(holder);
+    held(battle, holder, battle.ability_ignored(holder), item_ignored)
 }
 
-fn held(battle: &Battle<'_>, holder: PokemonId, item_ignored: bool) -> Vec<(Effect, Hooks)> {
+/// A Pokémon's ported ability and item, with each one's hooks, even while it ignores
+/// them: Showdown's `fieldEvent` finds the handlers of the end of the turn this way, and
+/// only asks whether each acts as its turn comes, so one ignored as they're found, as
+/// in Magic Room's last turn, still acts once the room has ended, and still takes its
+/// place in the order ([`still_acts`]).
+pub(crate) fn of_even_ignored(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)> {
+    held(battle, holder, false, false)
+}
+
+fn held(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    ability_ignored: bool,
+    item_ignored: bool,
+) -> Vec<(Effect, Hooks)> {
     let pokemon = battle.state.pokemon(holder);
     let ability = ability(pokemon.ability())
-        .filter(|_| !battle.ability_ignored(holder))
+        .filter(|_| !ability_ignored)
         .map(|hooks| (Effect::Ability(pokemon.ability()), hooks));
     let item = pokemon
         .item()
@@ -98,6 +120,39 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
                 .is_some_and(|status| crate::conditions::ConditionKind::id(status) == id.as_str()),
             Effect::Move(_) => false,
         }
+}
+
+/// Whether a handler of a Pokémon's ability, item or status, found for an event, still
+/// runs when its turn in the event comes. Showdown's `runEvent` finds every handler
+/// first, then passes one over only if its holder's status has changed since
+/// (`effect.effectType === 'Status' && effectHolder.status !== effect.id`), or if the
+/// holder ignores an ability or item now (`ignoringAbility`, a move's Mold Breaker on a
+/// breakable ability, and `ignoringItem` for every event but `Start`, `SwitchIn` and
+/// `TakeItem`), which a Pokémon that isn't active does (`Battle::is_active`), as one off
+/// the field or fainted. So an ability's or item's handler still runs after its holder
+/// lost it earlier in the same event, as Poison Touch still rolls after Mummy or
+/// Wandering Spirit took it away in `DamagingHit`: its own code asks again whatever it
+/// needs. And a fainted holder's item still answers `TakeItem`, as a Mega Stone still
+/// can't be taken by Magician from the Pokémon it has just knocked out. Showdown has no
+/// other check for a fainted holder there, and the engine gathers no `Start` or
+/// `SwitchIn` handler through the event runner (`switch_in.rs` skips fainted Pokémon
+/// itself, as Showdown's `fieldEvent` does).
+pub(crate) fn still_acts(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    effect: Effect,
+    handler: Handler,
+) -> bool {
+    match effect {
+        Effect::Ability(id) => !battle.ability_handler_ignored(holder, id),
+        Effect::Item(_) => {
+            matches!(
+                handler,
+                Handler::Start | Handler::SwitchIn | Handler::TakeItem
+            ) || !battle.ignoring_item(holder)
+        }
+        Effect::Condition(_) | Effect::Move(_) => still_has(battle, holder, effect),
+    }
 }
 
 /// Showdown's sub-order for an ability's or an item's handler, which puts abilities
@@ -182,6 +237,119 @@ fn item_unported(battle: &Battle<'_>, item: ItemId) -> Option<StepError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::conditions::{Burn, Paralysis, Status};
+    use crate::{ConditionId, MoveId, Position, Rolls, SideId, Slot, sample_battle};
+
+    #[test]
+    fn a_found_handler_still_acts_as_showdown_s_run_event_decides() {
+        // Side 1's Snorlax holds Leftovers; side 2's has Mold Breaker.
+        let mut state = sample_battle::holding("leftovers");
+        let at = |side| {
+            state
+                .active()
+                .into_iter()
+                .find(|(position, _)| *position == Position::new(side, Slot::A))
+                .unwrap()
+                .1
+        };
+        let (holder, foe) = (at(SideId::P1), at(SideId::P2));
+        let ability = |id| AbilityId::new(id).unwrap();
+        state
+            .pokemon_for_test(foe)
+            .set_ability(ability("moldbreaker"));
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+
+        // A status's handler runs only while its holder still has that status.
+        let burn = Effect::Condition(ConditionId::new("brn").unwrap());
+        battle.start_status(holder, Status::Burn(Burn::default()));
+        assert!(still_acts(&battle, holder, burn, Handler::Residual));
+        battle.start_status(holder, Status::Paralysis(Paralysis::default()));
+        assert!(!still_acts(&battle, holder, burn, Handler::Residual));
+
+        // A Mold Breaker move passes over a handler for its breakable ability, whatever
+        // ability its holder has now, and runs one for an ability that isn't breakable,
+        // even once its holder has a breakable one.
+        battle.start_active_move(foe, MoveId::new("bodyslam").unwrap());
+        let (sturdy, rough_skin) = (Effect::Ability(ability("sturdy")), ability("roughskin"));
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("roughskin"));
+        assert!(!still_acts(&battle, holder, sturdy, Handler::DamagingHit));
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("sturdy"));
+        let rough_skin = Effect::Ability(rough_skin);
+        assert!(still_acts(
+            &battle,
+            holder,
+            rough_skin,
+            Handler::DamagingHit
+        ));
+        // Nor on its own user's.
+        assert!(still_acts(&battle, foe, sturdy, Handler::DamagingHit));
+        battle.clear_active_move();
+        assert!(still_acts(&battle, holder, sturdy, Handler::DamagingHit));
+
+        // A holder that ignores its item, as Klutz's does, still runs the item's handlers
+        // for Start, SwitchIn and TakeItem, and no other.
+        let leftovers = Effect::Item(ItemId::new("leftovers").unwrap());
+        assert!(still_acts(&battle, holder, leftovers, Handler::Residual));
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("klutz"));
+        for handler in [Handler::Start, Handler::SwitchIn, Handler::TakeItem] {
+            assert!(
+                still_acts(&battle, holder, leftovers, handler),
+                "{handler:?}"
+            );
+        }
+        assert!(!still_acts(&battle, holder, leftovers, Handler::Residual));
+
+        // A fainted holder ignores its ability and its item, but its item still answers
+        // TakeItem. One still waiting to faint doesn't yet.
+        battle
+            .state
+            .pokemon_for_test(holder)
+            .set_ability(ability("roughskin"));
+        battle.set_hp(holder, 0);
+        battle.queue_faint(holder, None, false);
+        assert!(still_acts(
+            &battle,
+            holder,
+            rough_skin,
+            Handler::DamagingHit
+        ));
+        assert!(still_acts(&battle, holder, leftovers, Handler::Residual));
+        battle.faint_queue.clear();
+        assert!(!still_acts(
+            &battle,
+            holder,
+            rough_skin,
+            Handler::DamagingHit
+        ));
+        assert!(!still_acts(&battle, holder, leftovers, Handler::Residual));
+        assert!(still_acts(&battle, holder, leftovers, Handler::TakeItem));
+    }
+
+    #[test]
+    fn effects_even_ignored_keep_an_item_its_holder_ignores() {
+        // Side 1's Snorlax holds Leftovers, and has Klutz: of leaves the item out, and
+        // of_even_ignored keeps it, as Showdown's fieldEvent finds it.
+        let mut state = sample_battle::holding("leftovers");
+        let (_, holder) = state.active()[0];
+        let klutz = AbilityId::new("klutz").unwrap();
+        state.pokemon_for_test(holder).set_ability(klutz);
+        let battle = Battle::new(&state, Rolls::likeliest(), false);
+        let leftovers = Effect::Item(ItemId::new("leftovers").unwrap());
+        let effects = |found: Vec<(Effect, Hooks)>| -> Vec<Effect> {
+            found.into_iter().map(|(effect, _)| effect).collect()
+        };
+        assert!(!effects(of(&battle, holder)).contains(&leftovers));
+        assert!(effects(of_even_ignored(&battle, holder)).contains(&leftovers));
+    }
 
     #[test]
     fn quiet_effects_exist_and_arent_ported_too() {

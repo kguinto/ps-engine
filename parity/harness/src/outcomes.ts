@@ -16,6 +16,13 @@
 //   `damage`, and so on. They count once for the whole engine, not for each move, because the code
 //   that reacts to them is the engine's and is the same for every move. A move's own reaction,
 //   such as High Jump Kick's crash, is its own code, which code coverage already counts.
+// - **A move's data rolls**: the engine's rolls that a move's data makes count for that move
+//   too: its accuracy, crits, number of hits, each of its own side effects' chances, and who Roar
+//   drags in. For a move with no function of its own, such as Thunderbolt, they're all there is
+//   to test; a move with functions, such as Knock Off, has them as well as its code. Not the
+//   damage roll, which is the same for every move, nor a side effect that something else adds,
+//   such as King's Rock's flinch, nor a switch that something else forces, such as Red Card's.
+//   A move is tested in full only once each has gone every way it can.
 // - **An effect's rolls** are drawn while its handler runs, which `effect-calls.ts` watches,
 //   naming the effect as coverage does. The question comes from `HANDLER_ROLLS` in
 //   `handler-rolls.ts`, a table of effect to question built from reading Showdown's Champions
@@ -36,10 +43,10 @@
 // Nothing in Showdown is changed: only one battle's methods are wrapped.
 
 import type { Traced } from './calculation.ts';
-import { wrap } from './calculation.ts';
 import { watchEffects } from './effect-calls.ts';
 import { HANDLER_ROLLS } from './handler-rolls.ts';
 import type { At } from './handler-rolls.ts';
+import { wrapMethod } from './method-wrap.ts';
 import type { Names } from './names.ts';
 import type { Battle, Pokemon } from './showdown.ts';
 
@@ -72,6 +79,8 @@ export interface Call {
 export interface Asked {
   question: string;
   answer?: (result: unknown) => Answer;
+  /** For the battle engine's rolls, whether the active move's data makes it. Yes if left out. */
+  ofMove?: boolean;
 }
 
 /** Who is drawing a number now, and what they're asking. */
@@ -228,9 +237,19 @@ const describeCall = ({ kind, args }: Call) => {
   return `${kind === 'chance' ? 'randomChance' : kind}(${shown.join(', ')})`;
 };
 
-/** Watches a battle's rolls, calling `seen` with each one's outcome. Throws for a roll it can't
- * attribute. `names` is the battle's namer, which says which numbers are ties and targets. */
-export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outcome) => void) {
+/**
+ * Watches a battle's rolls, calling `seen` with each one's outcome. Throws for a roll it can't
+ * attribute.
+ *
+ * @param names - the battle's namer, which says which numbers are ties and targets
+ * @param dataRolls - the moves whose data rolls count for them too: every move in ps-data
+ */
+export function watchOutcomes(
+  battle: Battle,
+  names: Names,
+  dataRolls: ReadonlySet<string>,
+  seen: (outcome: Outcome) => void,
+) {
   const askers: Asker[] = [];
   const calls: Call[] = [];
 
@@ -254,17 +273,27 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
       throw new Error(`a roll with no question: ${describeCall(call)} in ${who}`);
     }
 
-    const { question, answer = asAnswer } = typeof asked === 'string' ? { question: asked } : asked;
-    seen({
+    const {
+      question,
+      answer = asAnswer,
+      ofMove = true,
+    } = typeof asked === 'string' ? { question: asked } : asked;
+    const outcome = {
       effect: asker.effect,
       question,
       answer: answer(result),
       possible: possibleAnswers(call, answer),
-    });
+    };
+    seen(outcome);
+    const move = battle.activeMove && `move:${battle.activeMove.id}`;
+
+    if (asker.effect === ENGINE && ofMove && move && dataRolls.has(move)) {
+      seen({ ...outcome, effect: move });
+    }
   };
 
   const { prng } = battle;
-  wrap(prng, 'random', (random, args) => {
+  wrapMethod(prng, 'random', (random, args) => {
     const call = calls.at(-1);
     const result = random(...args);
 
@@ -281,7 +310,7 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
   const KINDS = { randomChance: 'chance', random: 'random', sample: 'sample' } as const;
 
   for (const [method, kind] of Object.entries(KINDS)) {
-    wrap(battle, method, (run, args) => {
+    wrapMethod(battle, method, (run, args) => {
       const call: Call = { kind, args, drawn: null };
       calls.push(call);
       let result;
@@ -305,7 +334,7 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
     asking({ effect: ENGINE, ask, where }, run);
 
   const engineMethod = (owner: object, method: string, ask: Asker['ask']) => {
-    wrap(owner, method, (run, args) => engine(method, ask)(() => run(...args)));
+    wrapMethod(owner, method, (run, args) => engine(method, ask)(() => run(...args)));
   };
 
   const { actions } = battle;
@@ -321,30 +350,47 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
   // Confusion's damage to its own Pokémon too: it's the same roll.
   engineMethod(battle, 'randomizer', call =>
     call.kind === 'random' && call.args[0] === 16
-      ? { question: 'damage', answer: r => 100 - (r as number) }
+      ? { question: 'damage', answer: r => 100 - (r as number), ofMove: false }
       : undefined,
   );
 
   // Roar, Whirlwind, Dragon Tail and Circle Throw.
   engineMethod(battle, 'getRandomSwitchable', call =>
-    call.kind === 'sample' ? 'dragged-in' : undefined,
+    call.kind === 'sample'
+      ? { question: 'dragged-in', ofMove: Boolean(battle.activeMove?.forceSwitch) }
+      : undefined,
   );
 
   type Secondary = Parameters<typeof sideEffectQuestion>[0] & { chance?: number };
 
   // A move's side effects: one `random(100)` for each, in the list that `ModifySecondaries`
-  // gives, which can take some away.
-  let secondaries: Secondary[] | null = null;
-  wrap(battle, 'runEvent', (run, args) => {
+  // gives, which can take some away. Something else can add one, as King's Rock does, after the
+  // move's own, and the move's own data tells them apart. Not by their chance, which Serene Grace
+  // doubles.
+  const withoutChance = ({ chance: _chance, ...rest }: Secondary) => JSON.stringify(rest);
+  /** A target's side effects, each with whether it's one of the move's own. */
+  let secondaries: { secondary: Secondary; ofMove: boolean }[] | null = null;
+  wrapMethod(battle, 'runEvent', (run, args) => {
     const result = run(...args);
 
     if (args[0] === 'ModifySecondaries' && askers.at(-1)?.where === 'secondaries') {
-      secondaries = [...(result as Secondary[])];
+      const { id } = args[3] as { id: string };
+      const data = battle.dex.moves.get(id) as unknown as { secondaries?: Secondary[] | null };
+      const own = (data.secondaries ?? []).map(withoutChance);
+      secondaries = (result as Secondary[]).map(secondary => {
+        const at = own.indexOf(withoutChance(secondary));
+
+        if (at >= 0) {
+          own.splice(at, 1);
+        }
+
+        return { secondary, ofMove: at >= 0 };
+      });
     }
 
     return result;
   });
-  wrap(actions, 'secondaries', (run, args) => {
+  wrapMethod(actions, 'secondaries', (run, args) => {
     const before = secondaries;
     secondaries = null;
 
@@ -355,13 +401,14 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
           return undefined;
         }
 
-        const secondary = secondaries?.shift();
+        const next = secondaries?.shift();
 
-        if (!secondary) {
+        if (!next) {
           return undefined;
         }
 
-        return { question: sideEffectQuestion(secondary), answer: below(secondary.chance) };
+        const { secondary, ofMove } = next;
+        return { question: sideEffectQuestion(secondary), answer: below(secondary.chance), ofMove };
       })(() => run(...args));
     } finally {
       secondaries = before;
@@ -369,7 +416,7 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
   });
 
   // Stat changes to the user, such as Close Combat's, which roll even when they always happen.
-  wrap(actions, 'selfDrops', (run, args) => {
+  wrapMethod(actions, 'selfDrops', (run, args) => {
     const { self = {} } = args[3] as {
       self?: { chance?: number; boosts?: Record<string, number> };
     };

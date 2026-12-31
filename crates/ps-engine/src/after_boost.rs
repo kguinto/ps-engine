@@ -39,13 +39,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, attempt: &Attempt) -> Result<(), Step
     let pick = |which: fn(&Hooks) -> Option<AfterBoost>| {
         move |hooks: &Hooks| which(hooks).map(|hook| (0, hook))
     };
-    let mut found = event_runner::on_pokemon(
-        battle,
-        target,
-        Handler::AfterBoost,
-        pick(|hooks| hooks.after_boost),
-    );
-    for foe in battle.foes(target) {
+    let holders = battle.event_holders(target, attempt.source);
+    let mut found = Vec::new();
+    if holders.own {
+        found = event_runner::on_pokemon(
+            battle,
+            target,
+            Handler::AfterBoost,
+            pick(|hooks| hooks.after_boost),
+        );
+    }
+    for &foe in &holders.foes {
         found.extend(event_runner::on_pokemon(
             battle,
             foe,

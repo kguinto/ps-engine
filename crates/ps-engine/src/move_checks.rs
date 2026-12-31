@@ -59,8 +59,14 @@ pub(crate) fn stopped_before(
     id: MoveId,
 ) -> Result<bool, StepError> {
     let hook = |hooks: &Hooks| hooks.before_move.map(|hook| (hook.priority, hook.run));
-    let mut found = event_runner::on_pokemon(battle, user, Handler::BeforeMove, hook);
-    for foe in battle.foes(user) {
+    // Showdown passes the move's target as the event's source, but the user is on the
+    // field whenever it's about to move, so it isn't needed.
+    let holders = battle.event_holders(user, None);
+    let mut found = Vec::new();
+    if holders.own {
+        found = event_runner::on_pokemon(battle, user, Handler::BeforeMove, hook);
+    }
+    for &foe in &holders.foes {
         found.extend(event_runner::on_pokemon(
             battle,
             foe,
@@ -68,12 +74,14 @@ pub(crate) fn stopped_before(
             |hooks| hooks.foe_before_move.map(|hook| (hook.priority, hook.run)),
         ));
     }
-    found.extend(event_runner::on_side(
-        &battle.state,
-        user.side,
-        Handler::BeforeMove,
-        hook,
-    ));
+    if holders.own {
+        found.extend(event_runner::on_side(
+            &battle.state,
+            user.side,
+            Handler::BeforeMove,
+            hook,
+        ));
+    }
     found.extend(event_runner::on_field(
         &battle.state,
         Handler::BeforeMove,
