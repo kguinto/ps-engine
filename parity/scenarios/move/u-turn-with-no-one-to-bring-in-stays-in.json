@@ -6,7 +6,7 @@
   "expect": [
     "|move|p1a: Flygon|U-turn|p2a: Snorlax",
     "|move|p2b: Machamp|Bulk Up|p2b: Machamp",
-    "|turn|2"
+    "|turn|3"
   ],
   "regulation": "M-D",
   "patch": null,
