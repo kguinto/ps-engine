@@ -1,10 +1,10 @@
 {
-  "about": "Two Golisopods, left just above half by Super Fang, both fall to half in the sandstorm at the end of the turn, with one Pokémon to bring in: one request asks for both, the first passes, and once Snorlax has replaced the second, Showdown asks again for the first, which the second Golisopod, now off the field, replaces",
+  "about": "Two Emergency Exit holders, left just above half by Super Fang, both fall to half in the sandstorm at the end of the turn, with one Pokémon to bring in: one request asks for both, the first passes, and once Snorlax has replaced the second, Showdown asks again for the first, which the second Golisopod, now off the field, replaces",
   "subjects": [
     "ability:emergencyexit"
   ],
   "expect": [
-    "|-activate|p1a: Golisopod|ability: Emergency Exit",
+    "|-activate|p1a: Wyrdeer|ability: Emergency Exit",
     "|-activate|p1b: Golisopod|ability: Emergency Exit",
     "|switch|p1b: Snorlax",
     "|switch|p1a: Golisopod"
@@ -18,52 +18,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "golisopod",
+          "species": "zangoose",
           "gender": "M",
           "shiny": false,
-          "ability": "emergencyexit",
+          "ability": "immunity",
           "item": null,
-          "nature": "serious",
-          "stat_points": {
-            "hp": 1,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "nastyplot"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "golisopod",
-          "gender": "M",
-          "shiny": false,
-          "ability": "emergencyexit",
-          "item": null,
-          "nature": "serious",
-          "stat_points": {
-            "hp": 1,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "nastyplot"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "snorlax",
-          "gender": "M",
-          "shiny": false,
-          "ability": "honeygather",
-          "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -73,7 +33,108 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "finalgambit"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golisopod",
+          "gender": "M",
+          "shiny": false,
+          "ability": "emergencyexit",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 25
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "wyrdeer",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sapsipper",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roleplay",
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -83,12 +144,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "garchomp",
+          "species": "diggersby",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "pickup",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -98,7 +159,28 @@
             "spe": 0
           },
           "moves": [
-            "superfang"
+            "superfang",
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "toxapex",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover"
           ]
         },
         {
@@ -108,7 +190,27 @@
           "shiny": false,
           "ability": "sandstream",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 18
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -118,7 +220,47 @@
             "spe": 0
           },
           "moves": [
-            "superfang"
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -126,18 +268,26 @@
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1, move 1",
-      "p2": "move 1 1, move 1 2"
+      "p1": "move 1 2, move 1",
+      "p2": "move 1 2, move 1"
     },
     {
-      "p1": "pass, switch 3"
+      "p1": "switch 3",
+      "p2": "switch 3"
     },
     {
-      "p1": "switch 3, pass"
+      "p1": "move 1 -2, move 1",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "pass, switch 4"
+    },
+    {
+      "p1": "switch 4, pass"
     }
   ]
 }
