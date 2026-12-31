@@ -16,7 +16,7 @@
     "|-boost|p1b: Scrafty|spd|2",
     "|-boost|p1a: Alcremie|spa|1\n|-boost|p1a: Alcremie|spd|1",
     "|-boost|p1b: Scrafty|atk|1\n|-boost|p1b: Scrafty|def|1",
-    "|-boost|p2a: Lopunny|atk|1\n|-boost|p2a: Lopunny|def|1\n|-boost|p2a: Lopunny|accuracy|1",
+    "|-boost|p2a: Arbok|atk|1\n|-boost|p2a: Arbok|def|1\n|-boost|p2a: Arbok|accuracy|1",
     "|-boost|p2a: Lopunny|def|1\n|-boost|p2a: Lopunny|spd|1",
     "|-boost|p2b: Slurpuff|def|3",
     "|-boost|p1b: Scrafty|atk|2\n|-boost|p1b: Scrafty|spa|2",
@@ -34,9 +34,9 @@
           "species": "alcremie",
           "gender": "F",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "sweetveil",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -56,9 +56,9 @@
           "species": "scrafty",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "shedskin",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -72,20 +72,15 @@
             "bulkup",
             "dragondance"
           ]
-        }
-      ]
-    },
-    {
-      "name": "Blue",
-      "team": [
+        },
         {
           "nickname": null,
-          "species": "lopunny",
+          "species": "slowbro",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "regenerator",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -95,8 +90,92 @@
             "spe": 0
           },
           "moves": [
-            "coil",
-            "cosmicpower"
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "arbok",
+          "gender": "M",
+          "shiny": false,
+          "ability": "shedskin",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "coil"
           ]
         },
         {
@@ -104,9 +183,9 @@
           "species": "slurpuff",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "sweetveil",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -120,14 +199,94 @@
             "amnesia",
             "calmmind"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "lopunny",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cosmicpower"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
@@ -135,7 +294,7 @@
     },
     {
       "p1": "move 2, move 2",
-      "p2": "move 2, move 2"
+      "p2": "switch 3, move 2"
     },
     {
       "p1": "move 3 -2, move 3",

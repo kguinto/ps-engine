@@ -1,58 +1,58 @@
 {
-  "about": "Attract, Disable, Encore, Endeavor, Leech Seed, Quash, Soak and Spite each miss a foe that holds Bright Powder and has Minimized three times, while their users wait on the bench",
+  "about": "Attract, Disable, Encore, Endeavor, Leech Seed, Quash, Soak and Spite each miss a foe that holds Bright Powder and has Minimized three times",
   "subjects": [
     "move:attract",
     "move:endeavor",
     "move:leechseed"
   ],
   "expect": [
-    "|move|p1a: Audino|Attract|p2a: Snorlax|[miss]",
-    "|move|p1a: Audino|Disable|p2a: Snorlax|[miss]",
-    "|move|p1a: Audino|Encore|p2a: Snorlax|[miss]",
-    "|move|p1a: Audino|Endeavor|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Leech Seed|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Quash|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Soak|p2a: Snorlax|[miss]",
-    "|move|p1b: Audino|Spite|p2a: Snorlax|[miss]"
+    "|move|p1a: Whimsicott|Attract|p2a: Sandaconda|[miss]",
+    "|move|p1b: Sableye|Disable|p2a: Sandaconda|[miss]",
+    "|move|p1a: Whimsicott|Encore|p2a: Sandaconda|[miss]",
+    "|move|p1a: Whimsicott|Endeavor|p2a: Sandaconda|[miss]",
+    "|move|p1a: Whimsicott|Leech Seed|p2a: Sandaconda|[miss]",
+    "|move|p1b: Sableye|Quash|p2a: Sandaconda|[miss]",
+    "|move|p1b: Samurott|Soak|p2a: Sandaconda|[miss]",
+    "|move|p1b: Sableye|Spite|p2a: Sandaconda|[miss]"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000026",
+  "seed": "sodium,00000000000000000000000000000004",
   "players": [
     {
       "name": "Red",
       "team": [
         {
           "nickname": null,
-          "species": "audino",
+          "species": "whimsicott",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
-          "item": null,
-          "nature": "serious",
+          "ability": "infiltrator",
+          "item": "ironball",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 0
+            "spe": 4
           },
           "moves": [
             "attract",
-            "disable",
             "encore",
+            "leechseed",
             "endeavor"
           ]
         },
         {
           "nickname": null,
-          "species": "audino",
+          "species": "sableye",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "stall",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -62,20 +62,19 @@
             "spe": 0
           },
           "moves": [
-            "leechseed",
+            "disable",
             "quash",
-            "soak",
             "spite"
           ]
         },
         {
           "nickname": null,
-          "species": "medicham",
+          "species": "flapple",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "gluttony",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -90,12 +89,12 @@
         },
         {
           "nickname": null,
-          "species": "medicham",
+          "species": "samurott",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "torrent",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -105,7 +104,48 @@
             "spe": 0
           },
           "moves": [
-            "focusenergy"
+            "focusenergy",
+            "soak"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -115,12 +155,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "sandaconda",
           "gender": "F",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "shedskin",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -131,19 +171,17 @@
           },
           "moves": [
             "minimize",
-            "recover",
-            "slackoff",
-            "roost"
+            "irondefense"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
-          "gender": "F",
+          "species": "gogoat",
+          "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "grasspelt",
           "item": "leftovers",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -153,10 +191,87 @@
             "spe": 0
           },
           "moves": [
-            "recover",
-            "slackoff",
-            "roost",
             "milkdrink"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -165,35 +280,35 @@
   "choices": [
     {
       "p1": "team 1234",
-      "p2": "team 12"
+      "p2": "team 1234"
     },
     {
       "p1": "switch 3, switch 4",
-      "p2": "move 1, move 2"
+      "p2": "move 1, move 1 -2"
     },
     {
       "p1": "move 1, move 1",
-      "p2": "move 1, move 3"
+      "p2": "move 1, move 1 -2"
     },
     {
-      "p1": "switch 3, switch 4",
-      "p2": "move 1, move 4 -2"
+      "p1": "switch 3, move 2 1",
+      "p2": "move 1, move 1 -2"
     },
     {
-      "p1": "move 1 1, move 1 1",
-      "p2": "move 3, move 1"
+      "p1": "move 1 1, switch 4",
+      "p2": "move 2, switch 3"
     },
     {
-      "p1": "move 2 1, move 2 1",
-      "p2": "move 4, move 2"
+      "p1": "move 2 1, move 1 1",
+      "p2": "move 2, move 1"
     },
     {
-      "p1": "move 3 1, move 3 1",
-      "p2": "move 2, move 3"
+      "p1": "move 3 1, move 2 1",
+      "p2": "move 2, move 1"
     },
     {
-      "p1": "move 4 1, move 4 1",
-      "p2": "move 3, move 4 -2"
+      "p1": "move 4 1, move 3 1",
+      "p2": "move 2, move 1"
     }
   ]
 }
