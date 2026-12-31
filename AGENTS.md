@@ -2,9 +2,9 @@
 
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
-with every random result decided by the caller. It is at an early stage:
-a battle can be played with status moves, attacks and switches, to the end,
-but much else isn't supported yet.
+with every random result decided by the caller. Battles can be played from team
+preview to the end, and nearly every move, ability and item in Champions is
+ported. A battle that reaches something that isn't stops with an error naming it.
 
 ## Layout
 
