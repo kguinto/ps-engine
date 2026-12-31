@@ -1,9 +1,9 @@
 {
-  "about": "Icy Wind makes Charizard slower than Kangaskhan, whose Clear Body stops the drop, but Charizard still eats its berry first. Kangaskhan then moves first",
+  "about": "Bulldoze makes Kangaskhan slower than Metagross, whose Clear Body stops the drop, but Kangaskhan still eats its berry first. Metagross then moves first",
   "expect": [
-    "|-unboost|p2a: Charizard|spe|1",
-    "|-enditem|p2a: Charizard|Sitrus Berry|[eat]",
-    "|-enditem|p2b: Kangaskhan|Sitrus Berry|[eat]",
+    "|-unboost|p2a: Kangaskhan|spe|1",
+    "|-enditem|p2a: Kangaskhan|Sitrus Berry|[eat]",
+    "|-enditem|p1b: Metagross|Sitrus Berry|[eat]",
     "|turn|3"
   ],
   "regulation": "M-D",
@@ -15,33 +15,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "glaceon",
+          "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "snowcloak",
+          "ability": "sandveil",
           "item": null,
-          "nature": "modest",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 32,
-            "spd": 0,
-            "spe": 32
-          },
-          "moves": [
-            "hypervoice",
-            "icywind"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "metagross",
-          "gender": "N",
-          "shiny": false,
-          "ability": "lightmetal",
-          "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,7 +30,109 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "earthquake",
+            "bulldoze"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "metagross",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": "sitrusberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "facade",
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "competitive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "coil"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "goodra",
+          "gender": "M",
+          "shiny": false,
+          "ability": "gooey",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "acidarmor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "camerupt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
           ]
         }
       ]
@@ -61,12 +142,74 @@
       "team": [
         {
           "nickname": null,
-          "species": "charizard",
+          "species": "kangaskhan",
+          "gender": "F",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": "sitrusberry",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "facade"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hydreigon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "levitate",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot",
+            "dragonpulse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "typhlosion",
           "gender": "M",
           "shiny": false,
           "ability": "blaze",
-          "item": "sitrusberry",
-          "nature": "serious",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "infernape",
+          "gender": "M",
+          "shiny": false,
+          "ability": "ironfist",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -81,12 +224,12 @@
         },
         {
           "nickname": null,
-          "species": "kangaskhan",
+          "species": "salazzle",
           "gender": "F",
           "shiny": false,
-          "ability": "clearbody",
-          "item": "sitrusberry",
-          "nature": "serious",
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -98,22 +241,42 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "quaquaval",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1, move 1",
+      "p1": "move 1, move 1 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
+      "p1": "move 2, move 2",
+      "p2": "move 2 1, move 2 2"
     }
   ]
 }

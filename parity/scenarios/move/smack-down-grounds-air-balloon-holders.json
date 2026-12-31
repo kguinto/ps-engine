@@ -1,11 +1,13 @@
 {
   "about": "Smack Down brings down a Flying type holding an Air Balloon, but doesn't mark a holder that isn't a Flying type, though both balloons pop and Ground moves hit both",
-  "subjects": ["move:smackdown"],
+  "subjects": [
+    "move:smackdown"
+  ],
   "expect": [
     "|-start|p2a: Corviknight|Smack Down\n|-enditem|p2a: Corviknight|Air Balloon",
-    "|-enditem|p2b: Metagross|Air Balloon",
-    "|move|p1b: Steelix|High Horsepower|p2a: Corviknight\n|-supereffective|p2a: Corviknight",
-    "|move|p1a: Rhyperior|High Horsepower|p2b: Metagross\n|-supereffective|p2b: Metagross"
+    "|-enditem|p1b: Metagross|Air Balloon",
+    "|move|p1a: Steelix|High Horsepower|p2a: Corviknight\n|-supereffective|p2a: Corviknight",
+    "|move|p2b: Rhyperior|High Horsepower|p1b: Metagross\n|-supereffective|p1b: Metagross"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -16,12 +18,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "rhyperior",
+          "species": "steelix",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "rockhead",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -37,12 +39,32 @@
         },
         {
           "nickname": null,
-          "species": "steelix",
+          "species": "metagross",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": "airballoon",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 10,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "umbreon",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "synchronize",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -52,8 +74,67 @@
             "spe": 0
           },
           "moves": [
-            "smackdown",
-            "highhorsepower"
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "goodra",
+          "gender": "M",
+          "shiny": false,
+          "ability": "gooey",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "acidarmor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "camerupt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
           ]
         }
       ]
@@ -66,9 +147,9 @@
           "species": "corviknight",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "mirrorarmor",
           "item": "airballoon",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -83,12 +164,53 @@
         },
         {
           "nickname": null,
-          "species": "metagross",
-          "gender": "N",
+          "species": "rhyperior",
+          "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
-          "item": "airballoon",
-          "nature": "serious",
+          "ability": "solidrock",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "smackdown",
+            "highhorsepower"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "typhlosion",
+          "gender": "M",
+          "shiny": false,
+          "ability": "blaze",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "infernape",
+          "gender": "M",
+          "shiny": false,
+          "ability": "ironfist",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -100,22 +222,62 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "salazzle",
+          "gender": "F",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "quaquaval",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1 1, move 1 2",
-      "p2": "move 1, move 1"
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1 2"
     },
     {
-      "p1": "move 2 2, move 2 1",
-      "p2": "move 1, move 1"
+      "p1": "move 2 1, move 1",
+      "p2": "move 1, move 2 2"
     }
   ]
 }
