@@ -1,9 +1,11 @@
 {
   "about": "Scrappy lets Sirfetch'd hit a Ghost type with Facade and Brick Break",
-  "subjects": ["ability:scrappy"],
+  "subjects": [
+    "ability:scrappy"
+  ],
   "expect": [
     "|move|p1a: Sirfetch’d|Facade|p2a",
-    "|-damage|p2a: Gengar",
+    "|-damage|p2a: Polteageist",
     "|-damage|p2b: Gengar"
   ],
   "regulation": "M-D",
@@ -20,7 +22,7 @@
           "shiny": false,
           "ability": "scrappy",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -39,9 +41,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,7 +53,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gardevoir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regice",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tyrantrum",
+          "gender": "M",
+          "shiny": false,
+          "ability": "rockhead",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "aggron",
+          "gender": "M",
+          "shiny": false,
+          "ability": "heavymetal",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
           ]
         }
       ]
@@ -61,10 +143,30 @@
       "team": [
         {
           "nickname": null,
+          "species": "polteageist",
+          "gender": "N",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "timid",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 29
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
           "species": "gengar",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "cursedbody",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -81,14 +183,14 @@
         },
         {
           "nickname": null,
-          "species": "gengar",
+          "species": "thievul",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "runaway",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
-            "hp": 32,
+            "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
@@ -98,14 +200,74 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetalesalola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "snowcloak",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "falinks",
+          "gender": "N",
+          "shiny": false,
+          "ability": "defiant",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabillywhite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hustle",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",
