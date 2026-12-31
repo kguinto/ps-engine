@@ -4,7 +4,9 @@
     "ability:icebody",
     "condition:sunnyday"
   ],
-  "expect": ["|-weather|SunnyDay|[from] ability: Drought|[of] p1b: Torkoal"],
+  "expect": [
+    "|-weather|SunnyDay|[from] ability: Drought|[of] p1b: Torkoal"
+  ],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",
@@ -19,9 +21,18 @@
           "shiny": false,
           "ability": "icebody",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         },
         {
           "nickname": null,
@@ -30,9 +41,98 @@
           "shiny": false,
           "ability": "drought",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sharpedo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "roughskin",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueyehisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcaninehisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "chandelure",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flamebody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         }
       ]
     },
@@ -44,30 +144,128 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "dondozo",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "unaware",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 1
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glalie",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "houndoom",
+          "gender": "M",
+          "shiny": false,
+          "ability": "earlybird",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "taurospaldeablaze",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "weavile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "pickpocket",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",

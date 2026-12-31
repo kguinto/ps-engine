@@ -47,6 +47,7 @@ mod afteryou;
 mod aim;
 mod alluringvoice;
 pub(crate) mod allyswitch;
+pub(crate) mod aquaring;
 mod assurance;
 mod attack_hooks;
 pub(crate) mod attract;
@@ -55,6 +56,7 @@ pub(crate) mod auroraveil;
 mod avalanche;
 pub(crate) mod banefulbunker;
 mod batonpass;
+pub(crate) mod beakblast;
 mod beatup;
 mod belch;
 pub(crate) mod bellydrum;
@@ -62,6 +64,7 @@ mod blizzard;
 pub(crate) mod brickbreak;
 mod bugbite;
 mod burnup;
+mod ceaselessedge;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod clangoroussoul;
@@ -72,14 +75,18 @@ mod conversion2;
 mod copycat;
 mod corrosivegas;
 pub(crate) mod counter;
+mod courtchange;
 mod crushgrip;
 pub(crate) mod curse;
+mod defog;
 pub(crate) mod destinybond;
 mod direclaw;
 pub(crate) mod disable;
 mod doodle;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
+mod eeriespell;
+pub(crate) mod electrify;
 mod electroball;
 pub(crate) mod encore;
 mod endeavor;
@@ -87,6 +94,7 @@ pub(crate) mod endure;
 mod entrainment;
 mod expandingforce;
 pub(crate) mod facade;
+pub(crate) mod fairylock;
 mod fakeout;
 mod fellstinger;
 mod ficklebeam;
@@ -95,15 +103,18 @@ mod flail;
 pub(crate) mod fling;
 mod flyingpress;
 pub(crate) mod focusenergy;
+pub(crate) mod focuspunch;
 pub(crate) mod followme;
 mod freezedry;
 pub(crate) mod futuresight;
 pub(crate) mod gastroacid;
+pub(crate) mod glaiverush;
 mod grassyglide;
 mod gravapple;
 pub(crate) mod gravity;
 mod growth;
 mod gyroball;
+mod hazard_clearing;
 mod haze;
 mod healbell;
 pub(crate) mod healingwish;
@@ -117,6 +128,7 @@ mod icespinner;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 mod instruct;
+mod jawlock;
 pub(crate) mod kingsshield;
 pub(crate) mod knockoff;
 mod lashout;
@@ -131,8 +143,12 @@ pub(crate) mod magicroom;
 mod magneticflux;
 pub(crate) mod magnetrise;
 mod meanlook;
+pub(crate) mod minimize;
 mod mistyexplosion;
 mod moonlight;
+pub(crate) mod noretreat;
+pub(crate) mod octolock;
+mod orderup;
 mod own_events;
 mod painsplit;
 mod partingshot;
@@ -140,6 +156,7 @@ mod payback;
 pub(crate) mod perishsong;
 mod pollenpuff;
 mod poltergeist;
+pub(crate) mod powertrick;
 pub(crate) mod protect;
 mod psychup;
 mod quash;
@@ -147,6 +164,7 @@ pub(crate) mod quickguard;
 mod ragefist;
 mod ragingbull;
 mod rampage;
+mod rapidspin;
 mod recycle;
 pub(crate) mod reflect;
 mod reflecttype;
@@ -157,6 +175,7 @@ mod roleplay;
 pub(crate) mod roost;
 mod round;
 pub(crate) mod safeguard;
+pub(crate) mod saltcure;
 mod shedtail;
 mod shellsidearm;
 mod side_condition;
@@ -168,14 +187,18 @@ pub(crate) mod smackdown;
 mod snore;
 mod soak;
 mod solarbeam;
+pub(crate) mod sparklingaria;
+pub(crate) mod spikes;
 pub(crate) mod spikyshield;
+mod spiritshackle;
 mod spite;
 mod spitup;
 mod stageswap;
 mod statsplit;
 pub(crate) mod stealthrock;
-mod steelbeam;
+pub(crate) mod steelbeam;
 mod steelroller;
+pub(crate) mod stickyweb;
 pub(crate) mod stockpile;
 mod stompingtantrum;
 mod storedpower;
@@ -186,6 +209,7 @@ pub(crate) mod substitute;
 mod suckerpunch;
 mod superfang;
 mod swallow;
+pub(crate) mod syrupbomb;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
 mod teatime;
@@ -194,9 +218,11 @@ mod terrainpulse;
 pub(crate) mod thief;
 pub(crate) mod throatchop;
 mod thunder;
+mod tidyup;
 mod topsyturvy;
 pub(crate) mod torment;
 pub(crate) mod toxicspikes;
+mod transform;
 mod triattack;
 mod trick;
 mod trickortreat;
@@ -214,11 +240,12 @@ pub(crate) mod wonderroom;
 mod worryseed;
 pub(crate) mod yawn;
 
-pub(crate) use aim::{needs_target, target_type, valid_target};
+pub(crate) use aim::{needs_target, offered_target_type, target_type, valid_target};
 use attack_hooks::attack_hooks;
 pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
-pub(crate) use own_events::{Charge, charge, events, prepare_hit};
+pub(crate) use own_events::{Charge, charge, events, prepare_hit, stopped_by_own_check};
+pub(crate) use protect::HitProtect;
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
 
 use crate::battle::Battle;
@@ -233,10 +260,27 @@ pub(crate) struct MoveHooks {
     /// Failing loudly writes `-fail` and marks the move `[still]`.
     pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
     /// Whether it can hit, as Showdown's `onTryHit`. If not, the move fails.
-    pub try_hit: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
+    pub try_hit: Option<OwnTryHit>,
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
     /// says whether it did anything.
     pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>,
+}
+
+/// A ported status move's own check that it can hit, Showdown's `onTryHit`, called with
+/// its user and first target. Whichever way it says no, the move failed, as Showdown's
+/// `spreadMoveHit` gives `false` for any falsy answer (`move_result.rs`).
+#[derive(Clone, Copy)]
+pub(crate) enum OwnTryHit {
+    /// A check that only looks, and fails the move loudly if it says no: Showdown's
+    /// `false`, so `-fail` and `[still]`.
+    Check(fn(&Battle<'_>, PokemonId, PokemonId) -> bool),
+    /// A check that can change things or say why the move fails itself: `None` if the
+    /// move hits, or how it failed. Failing quietly is Showdown's `null` or `NOT_FAIL`,
+    /// as a second Substitute's, which add nothing more. Failing loudly is Showdown's
+    /// `false`, and [`status_move::run`](crate::status_move::run) then writes `-fail` and
+    /// `[still]`, as for a [`Check`](Self::Check) that says no. That's allowed, but no
+    /// move uses it yet: each that has this check writes its own line and fails quietly.
+    Act(fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<Option<Refusal>, StepError>),
 }
 
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
@@ -249,6 +293,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "acupressure" => acupressure::HOOKS,
         "afteryou" => afteryou::HOOKS,
         "allyswitch" => allyswitch::HOOKS,
+        "aquaring" => aquaring::HOOKS,
         "attract" => attract::HOOKS,
         "auroraveil" => auroraveil::HOOKS,
         "banefulbunker" => banefulbunker::HOOKS,
@@ -256,8 +301,10 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "defog" => defog::HOOKS,
         "destinybond" => destinybond::HOOKS,
         "disable" => disable::HOOKS,
+        "electrify" => electrify::HOOKS,
         "encore" => encore::HOOKS,
         "doodle" => doodle::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
@@ -266,6 +313,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "followme" => followme::FOLLOW_ME,
         "entrainment" => entrainment::HOOKS,
         "gastroacid" => gastroacid::HOOKS,
+        "fairylock" => fairylock::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "conversion" => conversion::HOOKS,
@@ -274,6 +322,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "corrosivegas" => corrosivegas::HOOKS,
         "growth" => growth::HOOKS,
         "haze" => haze::HOOKS,
+        "courtchange" => courtchange::HOOKS,
         "healbell" => healbell::HOOKS,
         "healingwish" => healingwish::HOOKS,
         "healpulse" => healpulse::HOOKS,
@@ -286,15 +335,19 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "lightscreen" => lightscreen::HOOKS,
         "magicpowder" => soak::MAGIC_POWDER,
         "lockon" => lockon::HOOKS,
+        "minimize" => minimize::HOOKS,
         "magicroom" => magicroom::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,
+        "noretreat" => noretreat::HOOKS,
+        "octolock" => octolock::HOOKS,
         "clangoroussoul" => clangoroussoul::HOOKS,
         "moonlight" => moonlight::MOONLIGHT,
         "morningsun" => moonlight::MORNING_SUN,
         "painsplit" => painsplit::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "perishsong" => perishsong::HOOKS,
+        "powertrick" => powertrick::HOOKS,
         "detect" | "protect" => protect::HOOKS,
         "recycle" => recycle::HOOKS,
         "reflect" => reflect::HOOKS,
@@ -311,15 +364,19 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "soak" => soak::SOAK,
         "spikyshield" => spikyshield::HOOKS,
         "spite" => spite::HOOKS,
+        "spikes" => spikes::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
+        "stickyweb" => stickyweb::HOOKS,
         "stuffcheeks" => stuffcheeks::HOOKS,
         "substitute" => substitute::HOOKS,
         "synthesis" => moonlight::SYNTHESIS,
         "tailwind" => tailwind::HOOKS,
         "taunt" => taunt::HOOKS,
         "teatime" => teatime::HOOKS,
+        "tidyup" => tidyup::HOOKS,
         "torment" => torment::HOOKS,
         "toxicspikes" => toxicspikes::HOOKS,
+        "transform" => transform::HOOKS,
         "trick" => trick::TRICK,
         "switcheroo" => trick::SWITCHEROO,
         "trickroom" => trickroom::HOOKS,

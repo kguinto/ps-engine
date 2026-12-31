@@ -1,6 +1,8 @@
 {
   "about": "Reflect Type can copy the types of the user’s partner",
-  "subjects": ["move:reflecttype"],
+  "subjects": [
+    "move:reflecttype"
+  ],
   "expect": [
     "|-start|p1a: Latias|typechange|[from] move: Reflect Type|[of] p1b: Mamoswine"
   ],
@@ -16,9 +18,9 @@
           "species": "latias",
           "gender": "F",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "levitate",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -36,9 +38,9 @@
           "species": "mamoswine",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "snowcloak",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -48,22 +50,17 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
-        }
-      ]
-    },
-    {
-      "name": "Blue",
-      "team": [
+        },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "persian",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "technician",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -78,12 +75,157 @@
         },
         {
           "nickname": null,
+          "species": "skarmory",
+          "gender": "M",
+          "shiny": false,
+          "ability": "weakarmor",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "emboar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "reckless",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonocean",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unaware",
+          "item": null,
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 1
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragapult",
+          "gender": "M",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "bellibolt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "electromorphosis",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mrrime",
+          "gender": "M",
+          "shiny": false,
+          "ability": "tangledfeet",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -95,14 +237,34 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonriver",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 -2, move 1",

@@ -5,10 +5,11 @@
 //! the moves were chosen, as Showdown's queue resolves each action (`resolveAction`),
 //! and the fraction it gives is kept for the turn. It starts from 0, not the move's
 //! priority, and each handler that answers replaces it: Stall's lowers it, then Quick
-//! Draw's, with a lower priority, can raise it on a roll for an attack
+//! Draw's, with a lower priority, can raise it on a roll for a move that isn't a status move
 //! (`effects/abilities/quickdraw.rs`), and Quick Claw's, lower still, on a roll of its own
 //! if nothing raised it yet (`effects/items/quickclaw.rs`). It's asked for a recharge
-//! too, which Showdown asks with its Recharge move, a status move.
+//! too, which Showdown asks with its Recharge move. That move has no data, so it has no
+//! category: it isn't a status move, and Quick Draw rolls for it.
 //!
 //! `ModifyPriority` is asked each time the moves still to come are sorted, as Showdown's
 //! `getActionSpeed` asks it, from the move's own priority, as Prankster raises a status

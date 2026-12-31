@@ -1,0 +1,285 @@
+{
+  "about": "Locked into Outrage, a Stalwart user picks a foe at random after its target leaves by U-turn, since the foe that came in isn't the one it aimed at",
+  "subjects": [
+    "ability:stalwart",
+    "condition:lockedmove"
+  ],
+  "expect": [
+    "|move|p1a: Archaludon|Outrage|p2a: Talonflame",
+    "|move|p2a: Talonflame|U-turn|p1b: Snorlax",
+    "|move|p1a: Archaludon|Outrage|p2b: Slowbro|[from] lockedmove"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000007",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "archaludon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stalwart",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "outrage"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "curse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "meowsticf",
+          "gender": "F",
+          "shiny": false,
+          "ability": "competitive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "alakazam",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magicguard",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "toxtricity",
+          "gender": "M",
+          "shiny": false,
+          "ability": "plus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "meganium",
+          "gender": "M",
+          "shiny": false,
+          "ability": "leafguard",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "talonflame",
+          "gender": "M",
+          "shiny": false,
+          "ability": "galewings",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost",
+            "uturn"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "owntempo",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "curse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowking",
+          "gender": "M",
+          "shiny": false,
+          "ability": "owntempo",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "curse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kleavor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sharpness",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "toxtricitylowkey",
+          "gender": "M",
+          "shiny": false,
+          "ability": "minus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1234",
+      "p2": "team 1234"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 2 2, move 1"
+    },
+    {
+      "p2": "switch 3"
+    }
+  ]
+}

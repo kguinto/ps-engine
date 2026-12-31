@@ -1,6 +1,9 @@
 {
   "about": "Guard Dog raises its Attack when a foe tries to Intimidate it, but other drops still work",
-  "subjects": ["ability:guarddog", "ability:intimidate"],
+  "subjects": [
+    "ability:guarddog",
+    "ability:intimidate"
+  ],
   "expect": [
     "|-boost|p1a: Mabosstiff|atk|1",
     "|-unboost|p1b: Snorlax|atk|1",
@@ -20,7 +23,87 @@
           "shiny": false,
           "ability": "guarddog",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonmonsoon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "emboar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "reckless",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "perrserker",
+          "gender": "M",
+          "shiny": false,
+          "ability": "toughclaws",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -35,12 +118,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "torterra",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "overgrow",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -50,7 +133,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "swordsdance"
           ]
         }
       ]
@@ -65,7 +148,67 @@
           "shiny": false,
           "ability": "intimidate",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mawile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hypercutter",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "charm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "crabominable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "polteageist",
+          "gender": "N",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -80,12 +223,12 @@
         },
         {
           "nickname": null,
-          "species": "mawile",
+          "species": "glimmora",
           "gender": "M",
           "shiny": false,
-          "ability": "hypercutter",
+          "ability": "corrosion",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -95,7 +238,27 @@
             "spe": 0
           },
           "moves": [
-            "charm"
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "torterra",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -103,8 +266,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",

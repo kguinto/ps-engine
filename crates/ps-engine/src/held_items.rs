@@ -40,8 +40,16 @@ use crate::effects::{self, Eating, Hooks};
 use crate::event_runner;
 use crate::trace::Bearer;
 use crate::{
-    Arg, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question, Stage,
-    StepError, Tag,
+    Arg, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PatchId, PokemonId, Question,
+    Stage, StepError, Tag,
+};
+
+/// The first patch whose Showdown names the move a gem strengthens in its `-enditem`
+/// line: `[move] Body Slam`. Normal Gem, Champions' only gem, isn't legal before M-C.
+const GEM_NAMES_MOVE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
 };
 
 /// How an item is used up, for its `-enditem` line.
@@ -193,8 +201,12 @@ impl Battle<'_> {
         });
         let name = self.count_at(moment, Question::EffectOrder);
         let hook = |hooks: &Hooks| hooks.try_eat_item.map(|hook| (hook.priority, hook.run));
-        let mut found = event_runner::on_pokemon(self, eater, Handler::TryEatItem, hook);
-        for foe in self.foes(eater) {
+        let holders = self.event_holders(eater, None);
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, eater, Handler::TryEatItem, hook);
+        }
+        for &foe in &holders.foes {
             found.extend(event_runner::on_pokemon(
                 self,
                 foe,
@@ -202,12 +214,14 @@ impl Battle<'_> {
                 |hooks| hooks.foe_try_eat_item.map(|hook| (hook.priority, hook.run)),
             ));
         }
-        found.extend(event_runner::on_side(
-            &self.state,
-            eater.side,
-            Handler::TryEatItem,
-            hook,
-        ));
+        if holders.own {
+            found.extend(event_runner::on_side(
+                &self.state,
+                eater.side,
+                Handler::TryEatItem,
+                hook,
+            ));
+        }
         found.extend(event_runner::on_field(
             &self.state,
             Handler::TryEatItem,
@@ -260,9 +274,14 @@ impl Battle<'_> {
             Ending::Against(source) => args.push(Arg::of(self.pokemon_arg(source))),
             Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
             Ending::Gem(by) => {
-                let name = self.patch.moves[by.as_str()].name.clone();
                 args.push(Arg::from_arg(Arg::Text("gem".into())));
-                args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
+                // No legal 2026.4.11 battle leaves the move out, since Normal Gem isn't in
+                // M-A's items. It's kept for teams the engine doesn't validate, and no
+                // scenario checks it.
+                if self.state.patch() >= GEM_NAMES_MOVE_FROM {
+                    let name = self.patch.moves[by.as_str()].name.clone();
+                    args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
+                }
             }
         }
         self.add(LineKind::EndItem, args);
@@ -333,11 +352,12 @@ impl Battle<'_> {
         });
         let name = self.count_at(moment, Question::EffectOrder);
         let own = |hooks: &Hooks| hooks.after_use_item.map(|hook| (hook.priority, hook.run));
-        let mut found = event_runner::on_pokemon(self, user, Handler::AfterUseItem, own);
-        for (_, holder) in self.state.active() {
-            if holder.side != user.side || self.state.pokemon(holder).hp() == 0 {
-                continue;
-            }
+        let holders = self.event_holders(user, None);
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, user, Handler::AfterUseItem, own);
+        }
+        for &holder in &holders.allies {
             let hook = |hooks: &Hooks| {
                 hooks
                     .ally_after_use_item

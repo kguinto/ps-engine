@@ -1,6 +1,8 @@
 {
   "about": "Hard Press still has a power of 1 against a target that Focus Sash left with 1 HP",
-  "subjects": ["move:hardpress"],
+  "subjects": [
+    "move:hardpress"
+  ],
   "expect": [
     "|-enditem|p2a: Alakazam|Focus Sash",
     "|faint|p2a: Alakazam"
@@ -17,9 +19,9 @@
           "species": "registeel",
           "gender": "N",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "clearbody",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -37,7 +39,7 @@
           "species": "scizor",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "lightmetal",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -51,6 +53,86 @@
           "moves": [
             "xscissor"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonriver",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gyarados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "reuniclus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magicguard",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "meowstic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
         }
       ]
     },
@@ -62,9 +144,9 @@
           "species": "alakazam",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "magicguard",
           "item": "focussash",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -82,9 +164,89 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "polteageistantique",
+          "gender": "N",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "overqwil",
+          "gender": "M",
+          "shiny": false,
+          "ability": "poisonpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "runerigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "wanderingspirit",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -102,12 +264,15 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1 1",
       "p2": "move 1, move 1"
+    },
+    {
+      "p2": "switch 3, pass"
     }
   ]
 }

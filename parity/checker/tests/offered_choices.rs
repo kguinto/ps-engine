@@ -76,9 +76,11 @@ impl Decision {
         &[Slot::A, Slot::B][..self.game_type.active_per_side()]
     }
 
-    /// Whether the Pokémon in a slot can act: it hasn't fainted.
+    /// Whether the Pokémon in a slot can act: it hasn't fainted, and isn't inside its
+    /// partner's mouth through Commander.
     fn can_act(&self, side: SideId, index: usize) -> bool {
-        self.sides[side.index()].1.pokemon[index].hp > 0
+        let pokemon = &self.sides[side.index()].1.pokemon[index];
+        pokemon.hp > 0 && !pokemon.commanding
     }
 
     /// The first move a slot is offered, or a pass if it can't act.

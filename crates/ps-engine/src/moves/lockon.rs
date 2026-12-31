@@ -25,7 +25,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::accuracy::AccuracyCheck;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
@@ -43,14 +43,14 @@ fn effect() -> Effect {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, _| {
+    try_hit: Some(OwnTryHit::Check(|battle, user, _| {
         battle
             .state
             .pokemon(user)
             .volatiles()
             .get::<LockOn>()
             .is_none()
-    }),
+    })),
     hit: |battle, user, target| {
         let condition = Volatile::LockOn(LockOn { source: target });
         battle.start_volatile(user, condition, Some(TURNS));
@@ -87,7 +87,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     source_accuracy: Some(AccuracyCheck {
         priority: 0,
-        run: |battle, holder, user, target| Ok(locked_on(battle, holder, user, target)),
+        run: |battle, holder, user, target, _| Ok(locked_on(battle, holder, user, target)),
     }),
     ..Hooks::NONE
 };
@@ -109,6 +109,7 @@ fn locked_on(battle: &Battle<'_>, holder: Bearer, user: PokemonId, target: Pokem
 /// Lock-On's state: the Pokémon its holder locked on to, which Showdown keeps as the
 /// condition's `effectState.source`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct LockOn {
     /// The move's target.
     pub source: PokemonId,

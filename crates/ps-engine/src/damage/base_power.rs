@@ -5,16 +5,15 @@
 //! sorted with the rest: see the event runner's "The move's own handler"), the user's
 //! effects' (`onBasePower`), with its conditions', such as a gem's, Helping Hand's and
 //! Charge's, those of the user and its allies (`onAllyBasePower`, as Steely Spirit
-//! has), the target's (`onSourceBasePower`, as Dry Skin has), anyone's
-//! (`onAnyBasePower`, as Fairy Aura has) and the terrain's. Each multiplier is chained
-//! in turn, and a hook is given the chain so far, which Technician reads, as
-//! Showdown's `this.event.modifier`. The result is applied once. The power it starts
-//! from is the move's own, worked out before the critical hit is rolled
+//! has), the target's (`onSourceBasePower`, as Dry Skin has), anyone's with HP left
+//! (`onAnyBasePower`, as Fairy Aura has; `event_holders.rs`) and the terrain's. Each
+//! multiplier is chained in turn, and a hook is given the chain so far, which Technician
+//! reads, as Showdown's `this.event.modifier`. The result is applied once. The power it
+//! starts from is the move's own, worked out before the critical hit is rolled
 //! ([`starting_power`]), as Showdown's `basePowerCallback` is. It's at least 1 (a move
-//! whose code works out 0 isn't ported), but the result can round down to 0, as a
-//! power of 1 halved does: the attack then does no damage, as Showdown's `getDamage`
-//! returns 0 there. `damage.rs` uses it, and the trace shows it as the `base-power`
-//! step.
+//! whose code works out 0 isn't ported), but the result can round down to 0, as a power
+//! of 1 halved does: the attack then does no damage, as Showdown's `getDamage` returns 0
+//! there. `damage.rs` uses it, and the trace shows it as the `base-power` step.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -52,14 +51,18 @@ pub(super) fn base_power(
             hook.run,
         ));
     }
-    found.extend(event_runner::on_pokemon(
-        battle,
-        hit.user,
-        Handler::BasePower,
-        |hooks| hooks.base_power.map(|hook| (hook.priority, hook.run)),
-    ));
+    // The event is on the user, with the target as its source.
+    let holders = battle.event_holders(hit.user, Some(hit.target));
+    if holders.own {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            hit.user,
+            Handler::BasePower,
+            |hooks| hooks.base_power.map(|hook| (hook.priority, hook.run)),
+        ));
+    }
     // Showdown's `onAlly` handlers are found on the user and its allies alike.
-    for holder in battle.allies_and_self(hit.user) {
+    for &holder in &holders.allies {
         found.extend(event_runner::on_pokemon(
             battle,
             holder,
@@ -79,15 +82,13 @@ pub(super) fn base_power(
                 .map(|hook| (hook.priority, hook.run))
         },
     ));
-    for (_, holder) in battle.state.active() {
-        if !battle.fainted(holder) {
-            found.extend(event_runner::on_pokemon(
-                battle,
-                holder,
-                Handler::AnyBasePower,
-                |hooks| hooks.any_base_power.map(|hook| (hook.priority, hook.run)),
-            ));
-        }
+    for holder in holders.anyone() {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            holder,
+            Handler::AnyBasePower,
+            |hooks| hooks.any_base_power.map(|hook| (hook.priority, hook.run)),
+        ));
     }
     // Showdown would also find the attacker's side's conditions' `onBasePower`, and any
     // side's `onAnyBasePower`, but no side's condition has either, so no side's
@@ -127,6 +128,12 @@ pub(super) fn starting_power(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<u
         Some(power) => power(battle, hit)?,
         None => hit.usable.data.base_power,
     };
+    // No Champions battle reaches this. Of the `basePowerCallback`s of Champions' moves,
+    // the ones with a floor give at least 1 (Gyro Ball's `+ 1`, Crush Grip's and Hard
+    // Press's `|| 1`, a table's or weight's lowest entry, Beat Up's `5 +`), Eruption's,
+    // Water Spout's and Dragon Energy's share is above 0 for a user with HP left and is
+    // clamped to 1, and Spit Up's `false` with nothing stored never comes, as its `onTry`
+    // fails first.
     if power == 0 {
         return Err(StepError::Unported(Cow::Borrowed(
             "an attack whose own code works out a power of 0",

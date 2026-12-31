@@ -3,11 +3,16 @@
 //!
 //! A change is worded as who it's about and what happened, so a line can give them as
 //! fields of their own (`wording.rs` has the line format). [`change_words`] names every
-//! [`Change`] with no catch-all, so a new variant doesn't build until it's worded here.
+//! [`Change`]. The enum is `#[non_exhaustive]`, so its match needs a catch-all, which
+//! words a change it doesn't know by its `Debug` output; the tests make sure none falls
+//! through to it, by wording one change of every kind from the engine's
+//! `variant-examples` feature.
 //! [`engine_events`](crate::engine_events) uses the names to turn the engine's trace into
 //! the viewer's events.
 
-use ps_engine::{Change, ConditionChange, Effect, Holder, ItemId, PokemonRef, StatsTable};
+use ps_engine::{
+    Change, ConditionChange, Effect, Holder, ItemId, PerBattleAbilityState, PokemonRef, StatsTable,
+};
 
 use crate::showdown::log::stat_name;
 
@@ -41,18 +46,20 @@ pub fn holder_name(holder: &Holder) -> Option<String> {
 /// A change, as who it's about and what happened: `p2a`, `atk 0 → -1`. A change about a
 /// side says `p1`, and one about no one in particular, `field`.
 ///
-/// Every kind of change is named here, with no catch-all, so that a new one has to be
-/// worded before the checker builds.
+/// A kind of change the checker doesn't know yet is worded by its `Debug` output, about
+/// no one; the tests fail if there is one.
 #[must_use]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each kind of change, with no catch-all"
-)]
 pub fn change_words(change: &Change) -> (String, String) {
+    known_change_words(change).unwrap_or_else(|| (String::new(), format!("{change:?}")))
+}
+
+/// What [`change_words`] says, or `None` for a kind of change it doesn't word yet.
+#[allow(clippy::too_many_lines, reason = "one arm for each kind of change")]
+fn known_change_words(change: &Change) -> Option<(String, String)> {
     let who = |pokemon: &PokemonRef| holder_name(&Holder::Pokemon(*pokemon)).unwrap_or_default();
     let move_or_none =
         |id: Option<ps_engine::MoveId>| id.map_or("none".to_owned(), |id| id.to_string());
-    match change {
+    Some(match change {
         Change::Boost {
             pokemon,
             stat,
@@ -114,6 +121,9 @@ pub fn change_words(change: &Change) -> (String, String) {
             (who(out), format!("switched out for {}", who(came_in)))
         }
         Change::LeftField { pokemon } => (who(pokemon), "left the field".to_owned()),
+        Change::OffFieldInSlot { pokemon } => {
+            (who(pokemon), "stayed in its slot, off the field".to_owned())
+        }
         Change::Lineup { side, lineup } => {
             let places: Vec<String> = lineup.iter().map(ToString::to_string).collect();
             (side.to_string(), format!("lineup {}", places.join(" ")))
@@ -121,6 +131,16 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::Forme {
             pokemon, species, ..
         } => (who(pokemon), format!("forme → {species}")),
+        Change::Transformed { pokemon, moves } => {
+            let moves: Vec<String> = moves
+                .iter()
+                .map(|slot| format!("{} {}/{}", slot.id, slot.pp, slot.max_pp))
+                .collect();
+            (
+                who(pokemon),
+                format!("transformed, moves {}", moves.join(", ")),
+            )
+        }
         Change::Types { pokemon, to, .. } => {
             let types = to.set.as_ref().map_or_else(
                 || "types of its forme".to_owned(),
@@ -152,8 +172,9 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::ItemHistory { pokemon, from, to } => {
             (who(pokemon), format!("item history {from:?} → {to:?}"))
         }
-        Change::SyrupTriggered { pokemon } => (who(pokemon), "Supersweet Syrup used".to_owned()),
-        Change::BondTriggered { pokemon } => (who(pokemon), "Battle Bond used".to_owned()),
+        Change::PerBattleAbilityState { pokemon, from, to } => {
+            (who(pokemon), per_battle_ability_words(*from, *to))
+        }
         Change::Disabled {
             pokemon,
             id,
@@ -172,7 +193,7 @@ pub fn change_words(change: &Change) -> (String, String) {
         }
         Change::Unseen { pokemon, to, .. } => (who(pokemon), format!("unseen {to:?}")),
         Change::Revealed { side, revealed } => (side.to_string(), format!("revealed {revealed:?}")),
-        Change::AbilityState { pokemon, from, to } => {
+        Change::CurrentAbilityState { pokemon, from, to } => {
             (who(pokemon), format!("ability state {from:?} → {to:?}"))
         }
         Change::ItemState { pokemon, from, to } => {
@@ -238,7 +259,9 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::AttackedBy { pokemon, attackers } => {
             (who(pokemon), format!("attacked by {attackers:?}"))
         }
-    }
+        // A kind added to the engine since; the tests say which.
+        _ => return None,
+    })
 }
 
 /// Stats other than HP, in a few words: `atk 120, def 95, spa 80, spd 95, spe 100`.
@@ -247,4 +270,72 @@ fn stats_words(stats: &StatsTable) -> String {
         "atk {}, def {}, spa {}, spd {}, spe {}",
         stats.atk, stats.def, stats.spa, stats.spd, stats.spe
     )
+}
+
+/// The marks a change to what a Pokémon's abilities keep for the whole battle sets:
+/// `Supersweet Syrup used`. Each is set once and never cleared, so a change names the
+/// ones it sets, in the words the viewer gave each before they shared one change. One
+/// that sets none, which the engine never writes, is given as it is.
+fn per_battle_ability_words(from: PerBattleAbilityState, to: PerBattleAbilityState) -> String {
+    let marks = [
+        (
+            from.supersweet_syrup_used,
+            to.supersweet_syrup_used,
+            "Supersweet Syrup used",
+        ),
+        (
+            from.battle_bond_used,
+            to.battle_bond_used,
+            "Battle Bond used",
+        ),
+        (
+            from.zero_to_hero_shown,
+            to.zero_to_hero_shown,
+            "Zero to Hero message shown",
+        ),
+    ];
+    let set: Vec<&str> = marks
+        .iter()
+        .filter(|(before, after, _)| !before && *after)
+        .map(|(_, _, words)| *words)
+        .collect();
+    if set.is_empty() {
+        format!("per-battle ability state {from:?} → {to:?}")
+    } else {
+        set.join(", ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_change_is_worded() {
+        let unworded: Vec<Change> = ps_engine::variant_examples::changes()
+            .into_iter()
+            .filter(|change| known_change_words(change).is_none())
+            .collect();
+        assert!(unworded.is_empty(), "no words for {unworded:?}");
+    }
+
+    #[test]
+    fn per_battle_ability_marks_keep_their_words() {
+        let before = PerBattleAbilityState::default();
+        let mut syrup = before;
+        syrup.supersweet_syrup_used = true;
+        assert_eq!(
+            per_battle_ability_words(before, syrup),
+            "Supersweet Syrup used"
+        );
+        let mut both = syrup;
+        both.zero_to_hero_shown = true;
+        assert_eq!(
+            per_battle_ability_words(syrup, both),
+            "Zero to Hero message shown"
+        );
+        let mut bond = before;
+        bond.battle_bond_used = true;
+        assert_eq!(per_battle_ability_words(before, bond), "Battle Bond used");
+    }
 }

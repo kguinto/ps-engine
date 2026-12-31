@@ -4,9 +4,10 @@
 //! `onTryEatItem` at priority -1, after a foe's Unnerve and the berry's own, which can
 //! stop it first: `held_items.rs`). A berry's healing is doubled (`onTryHeal`,
 //! `try_heal.rs`), and it says so as Leftovers heals its holder, even at full HP. A berry
-//! that halves a hit, such as Occa Berry, notes that it was eaten (`onEatItem`), and
-//! Ripen halves the same hit again as one of the final modifiers, after the berry's own
-//! (`onSourceModifyDamage` at priority -1), which clears the note.
+//! that halves a hit, such as Occa Berry, notes that it was eaten (`onEatItem`,
+//! [`CurrentAbilityState::RipenHalvingHit`]), and Ripen halves the same hit again as one
+//! of the final modifiers, after the berry's own (`onSourceModifyDamage` at priority -1),
+//! which clears the note.
 //!
 //! Showdown has it say so for Berry Juice too, and double a berry's change to stats
 //! (`onChangeBoost`); neither Berry Juice nor any berry that changes stats is ported.
@@ -15,7 +16,7 @@ use crate::arithmetic::Modifier;
 use crate::changes::HealedBy;
 use crate::effects::{self, Hooks, ModifyDamage, TryEatItem, TryHeal};
 use crate::try_heal::HealChange;
-use crate::{AbilityId, Arg, Effect};
+use crate::{AbilityId, Arg, CurrentAbilityState, Effect};
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {
@@ -24,10 +25,10 @@ pub(super) const HOOKS: Hooks = Hooks {
             let Some(holder) = holder.pokemon() else {
                 return Ok(None);
             };
-            if !battle.state.pokemon(holder).ability_state.berry_weaken {
+            if battle.state.pokemon(holder).ability_state != CurrentAbilityState::RipenHalvingHit {
                 return Ok(None);
             }
-            battle.update_ability_state(holder, |state| state.berry_weaken = false);
+            battle.write_ability_state(holder, CurrentAbilityState::None);
             Ok(Some(Modifier::HALF))
         },
     }),
@@ -39,8 +40,12 @@ pub(super) const HOOKS: Hooks = Hooks {
         },
     }),
     eat_item: Some(|battle, holder, berry, _| {
-        let halves = effects::halves_a_hit(berry);
-        battle.update_ability_state(holder, |state| state.berry_weaken = halves);
+        let to = if effects::halves_a_hit(berry) {
+            CurrentAbilityState::RipenHalvingHit
+        } else {
+            CurrentAbilityState::None
+        };
+        battle.write_ability_state(holder, to);
         Ok(())
     }),
     try_heal: Some(TryHeal {

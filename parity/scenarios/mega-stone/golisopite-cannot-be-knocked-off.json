@@ -9,7 +9,7 @@
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000003",
   "players": [
     {
       "name": "Red",
@@ -21,7 +21,27 @@
           "shiny": false,
           "ability": "emergencyexit",
           "item": "golisopite",
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kecleon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "colorchange",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -36,12 +56,32 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "serperior",
           "gender": "M",
           "shiny": false,
-          "ability": "immunity",
+          "ability": "contrary",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "raichualola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "surgesurfer",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -52,6 +92,46 @@
           },
           "moves": [
             "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regidrago",
+          "gender": "N",
+          "shiny": false,
+          "ability": "dragonsmaw",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kommoo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "bulletproof",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -66,7 +146,7 @@
           "shiny": false,
           "ability": "static",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -87,7 +167,87 @@
           "shiny": false,
           "ability": "immunity",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "manectric",
+          "gender": "M",
+          "shiny": false,
+          "ability": "minus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "froslass",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragalge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "acidarmor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grafaiai",
+          "gender": "M",
+          "shiny": false,
+          "ability": "poisontouch",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -105,8 +265,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",

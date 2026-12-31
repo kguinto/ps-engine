@@ -19,8 +19,8 @@ import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { newestBuild, readBuilds } from './builds.ts';
-import { wrap } from './calculation.ts';
 import { effectNamer } from './effect-calls.ts';
+import { wrapMethod } from './method-wrap.ts';
 import { replay } from './playback.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import type { Battle, Effect } from './showdown.ts';
@@ -44,7 +44,7 @@ const RULE = /^(format|rule|ruleset):/;
 /** Notes, for one battle, each pair of effects whose handlers Showdown finds together. */
 export function watchPairs(battle: Battle, seen: (pair: [string, string], event: string) => void) {
   const nameOf = effectNamer(battle.dex as never);
-  wrap(battle, 'findEventHandlers', (find, args) => {
+  wrapMethod(battle, 'findEventHandlers', (find, args) => {
     const handlers = find(...args) as { callback?: unknown; effect: Effect }[];
     const names = [
       ...new Set(

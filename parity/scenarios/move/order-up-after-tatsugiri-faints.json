@@ -1,6 +1,8 @@
 {
   "about": "Order Up raises nothing once the Tatsugiri in Dondozo's mouth has fainted, here from the poison it had before it jumped in",
-  "subjects": ["move:orderup"],
+  "subjects": [
+    "move:orderup"
+  ],
   "expect": [
     "|-activate|p1b: Tatsugiri|ability: Commander",
     "|faint|p1b: Tatsugiri",
@@ -18,9 +20,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -30,7 +32,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
         },
         {
@@ -40,7 +42,7 @@
           "shiny": false,
           "ability": "commander",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -58,9 +60,9 @@
           "species": "dondozo",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "unaware",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -71,7 +73,7 @@
           },
           "moves": [
             "orderup",
-            "nastyplot"
+            "sleeptalk"
           ]
         },
         {
@@ -79,9 +81,29 @@
           "species": "gyarados",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "moxie",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "polteageistantique",
+          "gender": "N",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -92,6 +114,26 @@
           },
           "moves": [
             "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "passimian",
+          "gender": "M",
+          "shiny": false,
+          "ability": "defiant",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
           ]
         }
       ]
@@ -104,9 +146,9 @@
           "species": "gengar",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "cursedbody",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -125,9 +167,9 @@
           "species": "noivern",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "infiltrator",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -138,7 +180,87 @@
           },
           "moves": [
             "superfang",
-            "nastyplot"
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garbodor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "aftermath",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "leafeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "manectric",
+          "gender": "M",
+          "shiny": false,
+          "ability": "minus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "torkoal",
+          "gender": "M",
+          "shiny": false,
+          "ability": "whitesmoke",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
           ]
         }
       ]
@@ -147,7 +269,7 @@
   "choices": [
     {
       "p1": "team 1234",
-      "p2": "team 12"
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",

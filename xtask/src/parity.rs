@@ -26,14 +26,14 @@ use std::path::{Path, PathBuf};
 use std::thread;
 
 use crate::checker::{self, Runs};
-use crate::{coverage, harness, repo, root, showdown};
+use crate::{coverage, harness, repo, root, showdown, showdown_changes};
 
 /// How many random battles there are. They're made from their numbers, so they don't
 /// have to be kept in the repo.
-const RANDOM_BATTLES: &str = "1000";
+pub(crate) const RANDOM_BATTLES: &str = "1000";
 
 /// Records the named scenarios, or every scenario and the random battles, and then
-/// measures what they all exercise.
+/// measures what they all exercise and checks that Showdown's code is as it was checked.
 pub fn record(names: &[&str]) -> Result<(), String> {
     let versions = showdown::versions_json()?;
     record_scenarios(&versions, &scenarios(names)?)?;
@@ -53,6 +53,16 @@ pub fn record(names: &[&str]) -> Result<(), String> {
         })?;
         repo().mark_random_battles_recorded()?;
         coverage::write()?;
+        // So that CI, which records everything, fails if the newest build's code isn't as
+        // parity/showdown-code.txt says it was checked.
+        showdown_changes::check(None).map_err(|e| {
+            format!(
+                "{e}\nThe recording itself succeeded: only parity/showdown-code.txt is out of \
+                 date. `cargo xtask parity showdown-changes` shows what changed, and \
+                 `cargo xtask parity showdown-changes --write` accepts it once the port is \
+                 checked again."
+            )
+        })?;
     } else {
         println!("to update exercised.json too, run `cargo xtask parity coverage`");
     }
@@ -106,13 +116,13 @@ fn record_scenarios(versions: &str, scenarios: &[PathBuf]) -> Result<(), String>
 }
 
 /// How many processes to record with.
-fn cores() -> usize {
+pub(crate) fn cores() -> usize {
     thread::available_parallelism().map_or(1, usize::from)
 }
 
 /// Runs `work` for each part at the same time, giving it the part, counted from 0, and how
 /// many there are. Every part finishes, even if another fails.
-fn in_parts(
+pub(crate) fn in_parts(
     parts: usize,
     work: impl Fn(usize, usize) -> Result<(), String> + Sync,
 ) -> Result<(), String> {
@@ -323,7 +333,7 @@ fn trace(names: &[String]) -> Result<(), String> {
 
 /// The files of the named scenarios, or of all of them. A folder's name means
 /// everything in it.
-fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
     let mut found = Vec::new();
     let mut folders = vec![repo().scenarios()];
     while let Some(folder) = folders.pop() {

@@ -1,6 +1,8 @@
 {
   "about": "Unaware ignores a foe's Attack boost when hit and a foe's Defense boost when hitting, but its ally doesn't",
-  "subjects": ["ability:unaware"],
+  "subjects": [
+    "ability:unaware"
+  ],
   "expect": [
     "|move|p2a: Scizor|Aerial Ace|p1a: Clefable",
     "|-damage|p1a: Clefable",
@@ -20,7 +22,7 @@
           "shiny": false,
           "ability": "unaware",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -38,9 +40,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,6 +53,86 @@
           },
           "moves": [
             "doubleedge"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "charizard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "blaze",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "flareon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pangoro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "ironfist",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "spiritomb",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
           ]
         }
       ]
@@ -63,7 +145,7 @@
           "species": "scizor",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "lightmetal",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -84,7 +166,7 @@
           "species": "steelix",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "rockhead",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -98,14 +180,94 @@
           "moves": [
             "irondefense"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "glalie",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "leafeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "krookodile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golurk",
+          "gender": "N",
+          "shiny": false,
+          "ability": "ironfist",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 2, move 1 2",

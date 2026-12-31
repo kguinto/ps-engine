@@ -10,8 +10,15 @@
 //! An effect that rolls also has the outcomes of its rolls: for each question, the answers seen
 //! in a scenario and those possible but never seen. The battle engine's own rolls, such as
 //! crits and the damage roll, are counted once for the whole engine.
+//!
+//! Every move in ps-data is listed, including those with no function of their own in Showdown,
+//! such as Thunderbolt, which only their data describes. Such a move counts as run when
+//! Showdown uses it, and the rolls its data makes, such as its side effects' chances, are its
+//! outcomes as well as the engine's. Whether a move has functions is whether the engine's list
+//! of effects with code (`ps_engine::effects_with_code`) has it. A file from before they were
+//! listed has none of them, which the comparison says.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 pub use parity_files::Answer;
@@ -27,7 +34,8 @@ pub struct Exercised {
     pub random_battles: usize,
     /// Where counting an effect's random battles stops.
     pub random_counted_to: usize,
-    /// Every effect with code of its own, such as `ability:drizzle`.
+    /// Every effect that's counted, such as `ability:drizzle`: those with code of their own,
+    /// and the abilities, items and moves in ps-data without any.
     pub effects: BTreeMap<String, Effect>,
     /// Showdown's battle engine, by class, such as `pokemon`. Empty in a file from before it
     /// was measured.
@@ -284,6 +292,27 @@ impl Exercised {
         format!("{tested} of {}", self.effects.len())
     }
 
+    /// The moves with no function of their own in Showdown, such as `move:thunderbolt`. None in
+    /// a file from before they were listed.
+    pub fn moves_without_functions(&self) -> impl Iterator<Item = (&str, &Effect)> {
+        let with_code: BTreeSet<&str> = ps_engine::effects_with_code()
+            .map(|(effect, _)| effect)
+            .collect();
+        self.effects
+            .iter()
+            .map(|(name, effect)| (name.as_str(), effect))
+            .filter(move |(name, _)| name.starts_with("move:") && !with_code.contains(name))
+    }
+
+    /// How many moves with no function of their own run in a scenario, such as `180 of 290`,
+    /// or `not measured` in a file from before they were listed.
+    #[must_use]
+    pub fn moves_without_functions_total(&self) -> String {
+        let moves: Vec<_> = self.moves_without_functions().collect();
+        let run = moves.iter().filter(|(_, e)| e.in_a_scenario()).count();
+        of_or_not_measured(run, moves.len())
+    }
+
     /// How this compares with an earlier version, for the comment on a pull request: the
     /// numbers before and after, and which effects started or stopped being reached.
     ///
@@ -317,6 +346,7 @@ impl Exercised {
             outcomes(Self::effect_outcomes),
             outcomes(Self::engine_outcomes),
         );
+        let without_functions = |exercised: &Self| exercised.moves_without_functions_total();
         let subjects = |exercised: &Self| {
             let effects = exercised.effects.values();
             let about = effects.filter(|e| !e.subject_of.is_empty());
@@ -329,6 +359,7 @@ impl Exercised {
 | | Before | After |
 |---|---|---|
 | Effects in a scenario | {} | {} |
+| &emsp;Moves without functions | {} | {} |
 | Effects a scenario is written to test | {} | {} |
 | Blocks of their code no scenario runs | {} | {} |
 | Blocks of the battle engine no scenario runs | {} | {} |
@@ -337,6 +368,8 @@ impl Exercised {
 ",
             cell(before, &Self::total),
             cell(Some(self), &Self::total),
+            cell(before, &without_functions),
+            cell(Some(self), &without_functions),
             cell(before, &subjects),
             cell(Some(self), &subjects),
             cell(before, &missed),
@@ -349,12 +382,15 @@ impl Exercised {
             cell(Some(self), &engine_outcomes),
         );
         if let Some(before) = before.filter(|before| !before.effects.is_empty()) {
+            // Only effects that were counted before: one that's newly counted, as every move
+            // without functions was once, would make a long list that says nothing changed.
             let mut list = |title: &str, changed: &dyn Fn(&Effect, &Effect) -> bool| {
-                let none = Effect::default();
                 let names: Vec<_> = self
                     .effects
                     .iter()
-                    .filter(|(name, now)| changed(before.effects.get(*name).unwrap_or(&none), now))
+                    .filter(|(name, now)| {
+                        before.effects.get(*name).is_some_and(|b| changed(b, now))
+                    })
                     .map(|(name, _)| format!("`{name}`"))
                     .collect();
                 if !names.is_empty() {
@@ -368,10 +404,35 @@ impl Exercised {
             list("No longer in any scenario", &|before, now| {
                 before.in_a_scenario() && !now.in_a_scenario()
             });
+            let new: Vec<_> = self
+                .effects
+                .iter()
+                .filter(|(name, _)| !before.effects.contains_key(*name))
+                .collect();
+            if !new.is_empty() {
+                let run = new.iter().filter(|(_, e)| e.in_a_scenario()).count();
+                let effects = if new.len() == 1 { "effect" } else { "effects" };
+                writeln!(
+                    page,
+                    "\n**Newly counted:** {} {effects}, {run} of them in a scenario",
+                    new.len()
+                )
+                .expect("writing to a string");
+            }
         }
         page += "\nThis is what Showdown ran, not what the engine gets right: that's what's \
                  verified.\n";
         page
+    }
+}
+
+/// `count of total`, or `not measured` if there's nothing to count.
+#[must_use]
+pub fn of_or_not_measured(count: usize, total: usize) -> String {
+    if total == 0 {
+        "not measured".to_owned()
+    } else {
+        format!("{count} of {total}")
     }
 }
 
@@ -477,6 +538,32 @@ mod tests {
         assert!(page.contains("| couldn't be read | 1 of 1 |"), "{page}");
         assert!(page.contains("rolls a scenario gives | couldn't be read | 1 of 2 |"));
         assert!(page.contains("rolls given | couldn't be read | 0 of 0 |"));
+        // It has no moves without functions, as a file from before they were listed.
+        let moves = "| &emsp;Moves without functions | couldn't be read | not measured |\n";
+        assert!(page.contains(moves), "{page}");
+        let page = page.replace(moves, "");
         assert!(!page.contains("not measured") && !page.contains("**"));
+    }
+
+    #[test]
+    fn moves_without_functions_are_counted_apart_and_newly_counted_ones_not_listed() {
+        // Thunderbolt and Bullet Seed have no functions in Showdown; Protect has.
+        let before = exercised(&[("move:protect", 1, 0)]);
+        let now = exercised(&[
+            ("move:protect", 1, 0),
+            ("move:thunderbolt", 1, 0),
+            ("move:bulletseed", 0, 0),
+        ]);
+        let names: Vec<_> = now
+            .moves_without_functions()
+            .map(|(name, _)| name)
+            .collect();
+        assert_eq!(names, ["move:bulletseed", "move:thunderbolt"]);
+        assert_eq!(now.moves_without_functions_total(), "1 of 2");
+        assert_eq!(before.moves_without_functions_total(), "not measured");
+        let page = now.comparison(Some(&before));
+        assert!(page.contains("| &emsp;Moves without functions | not measured | 1 of 2 |"));
+        assert!(page.contains("**Newly counted:** 2 effects, 1 of them in a scenario\n"));
+        assert!(!page.contains("Newly in a scenario"), "{page}");
     }
 }

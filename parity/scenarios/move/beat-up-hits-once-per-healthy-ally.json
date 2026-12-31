@@ -1,14 +1,16 @@
 {
   "about": "Beat Up hits once for each healthy Pokémon on the team: four times at first, and three once one of them is paralyzed",
-  "subjects": ["move:beatup"],
+  "subjects": [
+    "move:beatup"
+  ],
   "expect": [
     "|-hitcount|p2a: Steelix|4",
-    "|-status|p1b: Snorlax|par",
+    "|-status|p1b: Kecleon|par",
     "|-hitcount|p2a: Steelix|3"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000012",
   "players": [
     {
       "name": "Red",
@@ -18,9 +20,9 @@
           "species": "weavile",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "pickpocket",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -35,12 +37,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "kecleon",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "colorchange",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -58,9 +60,9 @@
           "species": "gyarados",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "moxie",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -70,7 +72,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "dragondance"
           ]
         },
         {
@@ -78,9 +80,49 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "roughskin",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "indeedee",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "salazzle",
+          "gender": "F",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -103,9 +145,9 @@
           "species": "steelix",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "rockhead",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -115,7 +157,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "dragondance"
           ]
         },
         {
@@ -123,9 +165,9 @@
           "species": "gengar",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "cursedbody",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -137,6 +179,86 @@
           "moves": [
             "thunderwave"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "competitive",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "coil"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonmodern",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "virizion",
+          "gender": "N",
+          "shiny": false,
+          "ability": "justified",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "feraligatr",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sheerforce",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
@@ -144,7 +266,7 @@
   "choices": [
     {
       "p1": "team 1234",
-      "p2": "team 12"
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",

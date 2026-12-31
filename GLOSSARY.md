@@ -46,7 +46,7 @@ One random result in a battle, with a name that says when it happens, whose it i
 What a **roll** decides, as its name writes it: `crit`, `turns`, `focusband`.
 
 **Outcome**:
-One answer to one of an effect's **questions**, such as Focus Band's `focusband` being `false`. An effect isn't verified until scenarios give every outcome its rolls can have, or two different ones when there are more than 8, unless an outcome is excluded with a reason. The battle engine's own rolls, such as crits, count once for the whole engine.
+One answer to one of an effect's **questions**, such as Focus Band's `focusband` being `false`. An effect isn't verified until scenarios give every outcome its rolls can have, or two different ones when there are more than 8, unless an outcome is excluded with a reason. The battle engine's own rolls, such as crits, count once for the whole engine, and also for a move with no function of its own whose data makes them, such as Thunderbolt's chance to paralyze.
 _Avoid_: result (that's a **verdict**), roll (that's the random result, not its answer)
 
 **Verified**:

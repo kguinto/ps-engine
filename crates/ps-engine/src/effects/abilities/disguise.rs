@@ -17,6 +17,12 @@
 //! (`moves/substitute.rs`), nor to a move its types would be immune to, nor, for
 //! effectiveness, to a status move such as Stealth Rock's damage.
 //!
+//! Before patch 2026.6.17, Champions' own `onEffectiveness` also keeps a move's later hits
+//! neutral once one has met the disguise (`neutral` in its state), so a multi-hit move
+//! such as Pin Missile stays neutral after the first hit breaks it, where from 6.17 the
+//! busted forme takes the later hits as its types make them. Its first hit, which can't
+//! be anything but neutral, wipes the note.
+//!
 //! Each handler only acts while the holder's species is Mimikyu, or its Totem forme, so
 //! one that has the ability another way does nothing. The ability is breakable, so a move
 //! from a Pokémon with Mold Breaker ignores it (`broken_abilities.rs`). It can't be
@@ -31,7 +37,18 @@ use crate::effects::{Damage, Hook, Hooks};
 use crate::hit_immunity;
 use crate::hp_loss;
 use crate::moves::substitute;
-use crate::{AbilityId, Arg, Effect, FormeLasts, PokemonId, SpeciesId, forme_change};
+use crate::{
+    AbilityId, Arg, CurrentAbilityState, Effect, FormeLasts, PatchId, PokemonId, SpeciesId,
+    forme_change,
+};
+
+/// The first patch whose Showdown takes the base game's `onEffectiveness`, which keeps no
+/// note of a hit that met the disguise.
+const NO_NEUTRAL_NOTE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
 
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
@@ -41,7 +58,8 @@ pub(super) const HOOKS: Hooks = Hooks {
                 return Ok(Some(amount));
             }
             battle.add_activate(holder, Arg::Effect(disguise()));
-            battle.update_ability_state(holder, |state| state.busted = true);
+            let (_, neutral) = noted(battle, holder);
+            write(battle, holder, true, neutral);
             Ok(Some(0))
         },
     }),
@@ -52,17 +70,38 @@ pub(super) const HOOKS: Hooks = Hooks {
     effectiveness: Some(Effectiveness {
         priority: 0,
         run: |battle, holder, _, hit, _| {
-            (hit.usable.category != MoveCategory::Status && takes_hit(battle, holder, hit))
-                .then_some(0)
+            if hit.usable.category == MoveCategory::Status {
+                return None;
+            }
+            let notes = battle.state.patch() < NO_NEUTRAL_NOTE_FROM;
+            if notes {
+                // Showdown's `move.hit === 1`: a move that hits once is always on its
+                // first.
+                if hit.moment.hit.is_none_or(|number| number == 1) {
+                    let (busted, _) = noted(battle, holder);
+                    write(battle, holder, busted, false);
+                }
+                if noted(battle, holder).1 {
+                    return Some(0);
+                }
+            }
+            if !takes_hit(battle, holder, hit) {
+                return None;
+            }
+            if notes {
+                let (busted, _) = noted(battle, holder);
+                write(battle, holder, busted, true);
+            }
+            Some(0)
         },
     }),
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            let pokemon = battle.state.pokemon(holder);
-            if !pokemon.ability_state.busted || !disguised(battle, holder) {
+            if !noted(battle, holder).0 || !disguised(battle, holder) {
                 return Ok(());
             }
+            let pokemon = battle.state.pokemon(holder);
             let busted = if pokemon.species().as_str() == "mimikyutotem" {
                 "mimikyubustedtotem"
             } else {
@@ -78,6 +117,26 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     ..Hooks::NONE
 };
+
+/// What the ability has noted, as [`CurrentAbilityState::Disguise`]: whether it's busted,
+/// and whether the move in use stays neutral.
+fn noted(battle: &Battle<'_>, holder: PokemonId) -> (bool, bool) {
+    match battle.state.pokemon(holder).ability_state {
+        CurrentAbilityState::Disguise { busted, neutral } => (busted, neutral),
+        _ => (false, false),
+    }
+}
+
+/// Notes whether it's busted and whether the move in use stays neutral, keeping no state
+/// when neither is so.
+fn write(battle: &mut Battle<'_>, holder: PokemonId, busted: bool, neutral: bool) {
+    let to = if busted || neutral {
+        CurrentAbilityState::Disguise { busted, neutral }
+    } else {
+        CurrentAbilityState::None
+    };
+    battle.write_ability_state(holder, to);
+}
 
 /// Whether the holder still wears its disguise: its species is Mimikyu, or its Totem
 /// forme, as Showdown checks.

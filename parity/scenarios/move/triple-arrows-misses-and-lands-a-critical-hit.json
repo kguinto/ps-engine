@@ -1,0 +1,107 @@
+{
+  "about": "Against Bright Powder and Double Team, Triple Arrows misses at least once. Super Luck alone, with its high critical-hit ratio, makes a critical hit 1 in 2, and it lands one",
+  "subjects": [
+    "move:triplearrows"
+  ],
+  "expect": [
+    "|move|p1a: Decidueye|Triple Arrows|p2a: Musharna|[miss]",
+    "|-crit|p2a: Musharna"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "decidueyehisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "triplearrows"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "calmmind",
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    }
+  ]
+}

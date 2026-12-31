@@ -80,6 +80,15 @@ impl Battle<'_> {
     /// Adds an action to the front of the queue, from nothing, with the fraction of
     /// priority it was given: Instruct's. Its user has a move still to come for it.
     pub(crate) fn move_up_new(&mut self, mut action: MoveAction, fraction: i8) {
+        // A move aimed at random keeps its target only while the Pokémon noted is still
+        // there, and takes no note as keeping whoever is (`targets::kept_target`), so a
+        // new action has to note who's at its target now, as `turn.rs` does for chosen
+        // ones.
+        debug_assert_eq!(
+            action.original_target,
+            action.target.and_then(|at| self.state.at(at)),
+            "a new move action notes who's at its target",
+        );
         action.moved_up = Some(MovedUp {
             by: None,
             ignores_abilities: false,

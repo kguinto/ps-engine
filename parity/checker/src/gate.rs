@@ -204,7 +204,7 @@ fn check_all(
         status: Status {
             scenarios,
             random,
-            ported: ported_counts::now(),
+            ported: ported_counts::now(&parity_files::exclusions(&files.repo)?),
         },
         problems,
         mismatches,
@@ -237,6 +237,10 @@ mod tests {
         fn new(test: &str) -> Self {
             let repo = Self(Folder::new(&format!("gate-{test}")));
             repo.write("parity/versions.toml", include_str!("../../versions.toml"));
+            repo.write(
+                "parity/coverage-excluded.toml",
+                include_str!("../../coverage-excluded.toml"),
+            );
             repo.write("parity/scenarios/turn/example.json", SCENARIO);
             repo.write("parity/recordings/turn/example.json", RECORDING);
             repo.run(&Mode::Write).1.unwrap();
@@ -275,7 +279,7 @@ mod tests {
         /// written, or with `base`, the base's.
         fn matched_before(&self, base: bool) {
             let status = self.read(STATUS);
-            let matched = status.replace("unported: move: Sticky Web", "match");
+            let matched = status.replace("unported: move: Power Shift", "match");
             assert_ne!(status, matched);
             self.write(if base { "base/status.json" } else { STATUS }, &matched);
         }
@@ -321,13 +325,13 @@ mod tests {
         let why = repo.compare().1.unwrap_err();
         assert_eq!(
             why,
-            "this used to match: turn/example: unported: move: Sticky Web"
+            "this used to match: turn/example: unported: move: Power Shift"
         );
         assert!(repo.read("reports/comparison.md").contains("| 0 of 1 |"));
         assert_eq!(repo.read("reports/random.txt"), "");
         // Nothing differs, so there's nothing to show.
         assert!(!repo.has("reports/mismatches.md"));
-        assert!(repo.read(STATUS).contains("unported: move: Sticky Web"));
+        assert!(repo.read(STATUS).contains("unported: move: Power Shift"));
         assert!(repo.read(PAGE).contains("| Scenarios matched | 0 of 1 |"));
     }
 

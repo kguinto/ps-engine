@@ -1,0 +1,155 @@
+{
+  "about": "As when the revived partner is slower than the Round moved up after Emergency Exit's request, but with the same Speed, and the tie puts the Round first: the partner switches back in after it",
+  "subjects": [
+    "move:revivalblessing",
+    "move:round"
+  ],
+  "expect": [
+    "|-heal|p1: Cofagrigus|49/100|[from] move: Revival Blessing\n|move|p2b: Snorlax|Round|p1a: Pawmot|[from] move: Round",
+    "|split|p1\n|switch|p1b: Cofagrigus|Cofagrigus, L50, M|66/133\n|switch|p1b: Cofagrigus|Cofagrigus, L50, M|49/100\n|-ability|p2a: Gyarados|Intimidate|boost\n|-unboost|p1a: Pawmot|atk|1\n|-unboost|p1b: Cofagrigus|atk|1"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pawmot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "voltabsorb",
+          "item": null,
+          "nature": "brave",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "revivalblessing",
+            "superfang"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cofagrigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "mummy",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "memento",
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "golisopod",
+          "gender": "M",
+          "shiny": false,
+          "ability": "emergencyexit",
+          "item": "lifeorb",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "round",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "round",
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gyarados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragondance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 2 1, move 1 1",
+      "p2": "move 2, move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1 1, move 1 1"
+    },
+    {
+      "p1": "pass"
+    },
+    {
+      "p1": "switch 2",
+      "p2": "switch 3"
+    },
+    {
+      "p1": "move 2 1, move 2",
+      "p2": "move 1, move 2"
+    }
+  ]
+}

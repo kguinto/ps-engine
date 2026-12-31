@@ -12,11 +12,16 @@
 //! (`event_runner.rs`): the fainted Pokémon's own effects (`onFaint`), as Destiny Bond's
 //! condition (`moves/destinybond.rs`), and its ally's (`onAllyFaint`), as Receiver. The
 //! fainted Pokémon's conditions and its ally's ability can't tie, as their kinds differ,
-//! and in doubles a Pokémon has one ally, so the event has no roll name. Showdown's
-//! Illusion acts then too, and isn't ported. A Pokémon queued to faint by one of these,
-//! as by Destiny Bond, faints in the same resolution, and the win is checked afterwards
-//! even where it wouldn't have been. A move such as Explosion queues its user to faint
-//! just after its `move` line, before it hits anyone (`self_destruct`).
+//! and in doubles a Pokémon has one ally, so the event has no roll name. Illusion's
+//! disguise drops then too, saying nothing (`illusion.rs`), but outside the event: its
+//! `onFaint` could tie with an ally's ability, and its order can't change anything, as
+//! nothing else reads the disguise before the ability ends. A Pokémon queued to faint by
+//! one of these, as by Destiny Bond, faints in the same resolution, and the win is
+//! checked afterwards even where it wouldn't have been. A move such as Explosion queues
+//! its user to faint just after its `move` line, before it hits anyone (`self_destruct`).
+//! Damage Showdown deals with `instafaint`, as Steel Beam's cost in the Showdown each
+//! patch before 2026.6.17 is checked against, resolves the queue at once, starting with
+//! the last queued (`instafaint`).
 //!
 //! Each Pokémon is queued with who made it run out of HP and whether a move did, as
 //! Showdown's `faint` keeps its source and effect; a Pokémon already queued keeps the
@@ -34,6 +39,8 @@
 //! Pokémon on the field to be replaced, and its status becomes `fnt`
 //! (`replacements.rs` brings the new ones in). A side with no one left to bring in
 //! carries on with the slot empty in all but name: the fainted Pokémon stays there.
+//! Before patch 2026.9.9, Showdown's `checkFainted` gave that side's fainted Pokémon the
+//! status `fnt` too, though none is replaced.
 
 use std::ops::ControlFlow;
 
@@ -41,7 +48,17 @@ use crate::battle::Battle;
 use crate::event_runner;
 use crate::moves::Usable;
 use crate::state::{MOST_ACTIVE_PER_SIDE, Progress};
-use crate::{Arg, BattleResult, Handler, LineKind, PokemonId, Position, SideId, StepError};
+use crate::{
+    Arg, BattleResult, Handler, LineKind, PatchId, PokemonId, Position, SideId, StepError,
+};
+
+/// The first patch whose Showdown marks the fainted only on a side that has someone to
+/// bring in.
+const MARKED_ONLY_IF_REPLACED_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 /// What an effect does as its holder's ally faints: Showdown's `onAllyFaint`, called with
 /// the holder and the Pokémon that fainted.
@@ -88,6 +105,20 @@ impl Battle<'_> {
     /// Whether a Pokémon counts as fainted: out of HP, and no longer waiting to faint.
     pub(crate) fn fainted(&self, id: PokemonId) -> bool {
         self.state.pokemon(id).hp() == 0 && !self.queued_to_faint(id)
+    }
+
+    /// Whether a Pokémon is active on the field: Showdown's `isActive`. It isn't once
+    /// it's off the field, revived in its slot and waiting there to switch back in
+    /// (`Battle::inactive_in_slot`), or fainted, though a fainted Pokémon keeps its slot
+    /// until it's replaced. A Pokémon waiting in the faint queue still is, as Showdown
+    /// clears `isActive` only once it says the Pokémon fainted and its ability and
+    /// item have ended. A Pokémon that isn't active ignores its ability and its item
+    /// (`suppressed_abilities.rs`, `ignored_items.rs`), and an event on it asks its own
+    /// effects only while it or the event's source is active (`event_holders.rs`).
+    pub(crate) fn is_active(&self, id: PokemonId) -> bool {
+        self.state.position(id).is_some()
+            && !self.inactive_in_slot.contains(&id)
+            && !self.fainted(id)
     }
 
     /// Whether a Pokémon is waiting in the faint queue.
@@ -149,7 +180,8 @@ impl Battle<'_> {
             self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
             self.write_fainted(id);
             self.faint_event(queued)?;
-            self.end_ability(id);
+            self.drop_disguise(id);
+            self.end_ability(id)?;
             self.faint_queue.remove(0);
             self.leave_field(id);
             // Showdown checks for a win after a faint that queued another, as Destiny
@@ -168,20 +200,38 @@ impl Battle<'_> {
         Ok(())
     }
 
+    /// Showdown's `damage` with `instafaint`, once `id` has lost HP from `before`: if
+    /// that left it with none, the faint queue is resolved at once, the last queued
+    /// first, and the win checked.
+    ///
+    /// # Errors
+    ///
+    /// If an effect acting as a Pokémon faints returns one.
+    pub(crate) fn instafaint(&mut self, id: PokemonId, before: u16) -> Result<(), StepError> {
+        if before == 0 || self.state.pokemon(id).hp() != 0 {
+            return Ok(());
+        }
+        if let Some(last) = self.faint_queue.pop() {
+            self.faint_queue.insert(0, last);
+        }
+        self.resolve_faints(true, false)
+    }
+
     /// Showdown's `Faint` event for a Pokémon that has just fainted: its own effects that
     /// act then (`onFaint`), and its allies' (`onAllyFaint`), for each ally on the field
     /// with HP left, in the event runner's order.
     fn faint_event(&mut self, queued: Queued) -> Result<(), StepError> {
         let fainted = queued.target;
-        let mut found = event_runner::on_pokemon(self, fainted, Handler::Faint, |hooks| {
-            hooks.faint.map(|hook| (0, FaintHook::Own(hook)))
-        });
-        let allies: Vec<PokemonId> = self
-            .allies_and_self(fainted)
-            .into_iter()
-            .filter(|&ally| ally != fainted)
-            .collect();
-        for ally in allies {
+        // It's still on the field, waiting in the queue, so its own handlers are found,
+        // but it's at 0 HP, so it isn't among its allies.
+        let holders = self.event_holders(fainted, queued.source);
+        let mut found = Vec::new();
+        if holders.own {
+            found = event_runner::on_pokemon(self, fainted, Handler::Faint, |hooks| {
+                hooks.faint.map(|hook| (0, FaintHook::Own(hook)))
+            });
+        }
+        for &ally in &holders.allies {
             found.extend(event_runner::on_pokemon(
                 self,
                 ally,
@@ -272,11 +322,13 @@ impl Battle<'_> {
     }
 
     /// Showdown's `checkFainted`: marks the fainted Pokémon on the field of each side that
-    /// has someone to bring in, and gives the slots that have to be replaced, if any.
+    /// has someone to bring in (of every side, before patch 2026.9.9), and gives the
+    /// slots that have to be replaced, if any.
     pub(crate) fn mark_for_replacement(&mut self) -> Option<[[bool; 2]; 2]> {
         let mut slots = [[false; MOST_ACTIVE_PER_SIDE]; 2];
         for side in SideId::ALL {
-            if !self.can_bring_in(side) {
+            let replaced = self.can_bring_in(side);
+            if !replaced && self.state.patch() >= MARKED_ONLY_IF_REPLACED_FROM {
                 continue;
             }
             for (i, &slot) in self.state.slots().iter().enumerate() {
@@ -285,7 +337,7 @@ impl Battle<'_> {
                 };
                 if self.fainted(id) {
                     self.write_marked_fainted(id, true);
-                    slots[side.index()][i] = true;
+                    slots[side.index()][i] = replaced;
                 }
             }
         }

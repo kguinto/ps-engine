@@ -28,6 +28,16 @@ pub(crate) struct Hook {
     pub run: fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>,
 }
 
+/// What an effect does at a moment about someone else, and its priority there: higher
+/// goes first. Called with its holder and the Pokémon the moment is about, as the user
+/// of the move for `onAnyAfterMove`: Showdown's `event.target`, which some effects use
+/// as the cause of what they do (`effects/items/mirrorherb.rs`).
+#[derive(Clone, Copy)]
+pub(crate) struct AnyHook {
+    pub priority: i8,
+    pub run: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>,
+}
+
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
 #[derive(Clone, Copy)]
 pub(crate) struct ModifyAccuracy {
@@ -183,8 +193,10 @@ pub(crate) struct Eating {
 }
 
 /// What an ability does as it ends, called with its holder and why it ends
-/// (`ability_end.rs`).
-pub(crate) type End = fn(&mut Battle<'_>, PokemonId, crate::ability_end::Ending);
+/// (`ability_end.rs`). It can fail, as Cloud Nine's, after which everyone reacts to the
+/// weather.
+pub(crate) type End =
+    fn(&mut Battle<'_>, PokemonId, crate::ability_end::Ending) -> Result<(), StepError>;
 
 /// What a berry does as it's eaten, called with the Pokémon eating it, the berry, which
 /// it may not hold, and how it came to eat it.

@@ -14,10 +14,10 @@
 use super::AttackHooks;
 use crate::battle::Battle;
 use crate::pokemon_types::PokemonType;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag, TypeName};
+use crate::{Arg, Effect, LineKind, MoveId, MoveResult, PokemonId, StepError, Tag, TypeName};
 
 pub(super) const BURN_UP: AttackHooks = AttackHooks {
-    try_move: Some(|battle, user, usable, _, _| {
+    try_move: Some(|battle, user, usable, _| {
         own_type_only(battle, user, usable.id, TypeName::Fire)
     }),
     self_hit: Some(|battle, user| lose_type(battle, user, "burnup", TypeName::Fire)),
@@ -25,7 +25,7 @@ pub(super) const BURN_UP: AttackHooks = AttackHooks {
 };
 
 pub(super) const DOUBLE_SHOCK: AttackHooks = AttackHooks {
-    try_move: Some(|battle, user, usable, _, _| {
+    try_move: Some(|battle, user, usable, _| {
         own_type_only(battle, user, usable.id, TypeName::Electric)
     }),
     self_hit: Some(|battle, user| lose_type(battle, user, "doubleshock", TypeName::Electric)),
@@ -38,9 +38,9 @@ fn own_type_only(
     user: PokemonId,
     id: MoveId,
     kind: TypeName,
-) -> Result<bool, StepError> {
+) -> Result<Option<MoveResult>, StepError> {
     if battle.state.pokemon(user).types().contains(&kind) {
-        return Ok(true);
+        return Ok(None);
     }
     let args = vec![
         battle.pokemon_arg(user),
@@ -48,7 +48,8 @@ fn own_type_only(
     ];
     battle.add(LineKind::Fail, args);
     battle.attr_last_move(Tag::Still, None)?;
-    Ok(false)
+    // Showdown's `null`.
+    Ok(Some(MoveResult::Skipped))
 }
 
 /// The `self` effect's `onHit`: the user loses the move's type.

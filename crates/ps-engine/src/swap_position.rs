@@ -13,9 +13,8 @@
 //! when it's used. A move that keeps its target, as Snipe Shot does, or any move of a
 //! Pokémon with Stalwart, goes to the Pokémon it was aimed at instead, if that's still
 //! on the field: Showdown keeps that Pokémon as the move's `originalTarget` when it's
-//! chosen, and its `getTarget` aims the move at it. The engine notes it only for moves
-//! aimed at a slot that a swap changes, as [`MoveAction::original_target`], which comes
-//! to the same.
+//! chosen, as the engine does ([`MoveAction::original_target`]), and its `getTarget`
+//! aims the move at it.
 //!
 //! Then Showdown's `Swap` event runs for the partner, then for the Pokémon that moved:
 //! Healing Wish's healing waiting on a slot heals one moved into it, as it would one
@@ -50,15 +49,6 @@ impl Battle<'_> {
             Arg::from_effect(effect),
         ];
         self.add(LineKind::Swap, args);
-        for (action, _) in &mut self.queue {
-            if action.original_target.is_none() {
-                action.original_target = match action.target {
-                    Some(at) if at == from => Some(pokemon),
-                    Some(at) if at == to => Some(partner),
-                    _ => None,
-                };
-            }
-        }
         let mut lineup = self.state.side(pokemon.side).lineup().to_vec();
         lineup.swap(from.slot.index(), to.slot.index());
         self.write_lineup(pokemon.side, lineup);
@@ -84,12 +74,18 @@ pub(crate) fn chosen_target(
     id: MoveId,
     action: &MoveAction,
 ) -> Option<Position> {
-    let keeps = battle.patch.moves[id.as_str()].tracks_target == Some(true)
-        || battle.ability_works(user, "stalwart")
-        || battle.ability_works(user, "propellertail");
     action
         .original_target
-        .filter(|_| keeps)
+        .filter(|_| keeps_target(battle, user, id))
         .and_then(|original| battle.state.position(original))
         .or(action.target)
+}
+
+/// Whether `user`'s move `id` keeps its target as Showdown's `getTarget` asks, before
+/// anything changes the move: the move's data says so, as Snipe Shot's does, or its user
+/// has Stalwart or Propeller Tail, which `getTarget` asks for by name.
+pub(crate) fn keeps_target(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    battle.patch.moves[id.as_str()].tracks_target == Some(true)
+        || battle.ability_works(user, "stalwart")
+        || battle.ability_works(user, "propellertail")
 }

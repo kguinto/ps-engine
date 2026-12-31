@@ -14,5 +14,11 @@ workspace = true
 ps-data.workspace = true
 serde.workspace = true
 
+[features]
+# One example of every variant of the enums code outside the crate handles without a
+# catch-all, for its tests: `variant_examples`. Off by default; the parity checker's
+# tests turn it on.
+variant-examples = []
+
 [dev-dependencies]
 serde_json.workspace = true

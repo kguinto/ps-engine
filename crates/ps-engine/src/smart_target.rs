@@ -14,7 +14,8 @@
 //! Lightning Rod or Storm Drain would draw it, even to the Pokémon already aimed at, it
 //! hits that one only. Then it hits the target and its partner, unless the partner is
 //! gone, out of HP or the user itself; a target already out of HP but not yet fainted
-//! leaves only its partner.
+//! leaves only its partner. Champions treats a Pokémon inside its partner's mouth through
+//! Commander as gone (`conditions/commanding.rs`).
 //!
 //! While it's on, the steps that check each target say nothing when one stops it: a
 //! miss, a dodge in the middle of Bounce, Protect, or a type immunity, as against a
@@ -31,6 +32,7 @@
 use ps_data::Move;
 
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::targets::random_target;
 use crate::{MoveTarget, PokemonId, Position, RollId, StepError};
 
@@ -61,9 +63,11 @@ pub(crate) fn targets(
             .map(|(_, id)| id)
             .find(|&id| id.side == target.side && id != target && battle.state.pokemon(id).hp() > 0)
     };
+    // Champions leaves out a Pokémon inside its partner's mouth through Commander.
+    let partner = partner.filter(|&partner| !commanding::is_commanding(battle, partner));
     match partner {
         Some(partner) if partner != user => {
-            if battle.state.pokemon(target).hp() == 0 {
+            if battle.state.pokemon(target).hp() == 0 || commanding::is_commanding(battle, target) {
                 (vec![partner], false)
             } else {
                 (vec![target, partner], true)
@@ -88,7 +92,7 @@ pub(crate) fn aimed_at(
     name: RollId,
 ) -> Result<Option<PokemonId>, StepError> {
     match chosen.and_then(|at| battle.state.at(at)) {
-        Some(target) if !battle.fainted(target) => Ok(Some(target)),
+        Some(target) if !commanding::out_of_reach(battle, target) => Ok(Some(target)),
         // With no target, as the automatic choice leaves it in doubles, Showdown aims it
         // at random as the choice is made, and again if that one has fainted: picking
         // once, here, gives the same result (`targets.rs`).

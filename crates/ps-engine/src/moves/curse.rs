@@ -18,29 +18,45 @@
 //! the target to the user's own position then ([`chosen_target`]), and it stays aimed at
 //! the user even if the user has become a Ghost type by the time it's used. A Ghost type
 //! that has stopped being one by then aims it at itself too. A Ghost type that aims it at
-//! its partner has it aimed at a foe at random instead, before its `move` line, as
-//! Champions' `onModifyMove` does ([`aimed_kind`]): the roll `t1:p1a:curse:target`. And a
+//! its partner has it aimed at a foe at random instead, as its `onModifyMove` does
+//! ([`EVENTS`]), once nothing can stop the move, just before its `move` line: the roll
+//! `t1:p1a:curse:target`, which a Ghost type that hurts itself in confusion never makes. And a
 //! Ghost type whose Curse is aimed at itself or its partner as it hits, as one that became
 //! a Ghost type after choosing it, or through Protean as it's used, curses a foe at
 //! random instead, after losing its HP, named the same way. A foe cursed already is
 //! cursed again then, as a new condition.
 //!
+//! The Showdown each patch before 2026.9.9 is checked against has the base game's Curse
+//! instead ([`base_hit`]): changing a user's stats rolls, never fails, and in doubles
+//! aims the move at a foe at random as it's chosen, and a Ghost type's curse starts
+//! before its user loses HP.
+//!
 //! It also holds the state struct [`Curse`], which the matching variant of
 //! [`Volatile`] wraps.
 
-use super::MoveHooks;
+use super::{MoveHooks, OwnTryHit};
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
+use crate::effects::Hooks;
+use crate::modify_move::ModifyMove;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::{
-    Arg, BoostStat, Effect, EffectMoment, LineKind, Moment, MoveId, MoveTarget, PokemonId,
-    Position, Question, RollId, TypeName, Visibility,
+    Arg, BoostStat, Effect, EffectMoment, GameType, LineKind, Moment, MoveId, MoveTarget, PatchId,
+    PokemonId, Position, Question, RollId, RollTarget, StepError, TypeName, Visibility,
 };
 use serde::{Deserialize, Serialize};
 
 /// Its id, which its condition shares.
 const ID: &str = "curse";
+
+/// The first patch whose Showdown has Champions' own Curse, and aims a Curse chosen by a
+/// Pokémon that isn't a Ghost type at its user as it's chosen.
+const CHAMPIONS_CURSE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 /// The changes, in the order Showdown makes them.
 const CHANGES: [(BoostStat, i8); 3] = [
@@ -76,8 +92,13 @@ fn cursed(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    try_hit: Some(|battle, user, target| !(ghost(battle, user) && cursed(battle, target))),
+    try_hit: Some(OwnTryHit::Check(|battle, user, target| {
+        !(ghost(battle, user) && cursed(battle, target))
+    })),
     hit: |battle, user, target| {
+        if battle.state.patch() < CHAMPIONS_CURSE_FROM {
+            return base_hit(battle, user, target);
+        }
         if !ghost(battle, user) {
             return battle.boost(user, &CHANGES, Some(user), effect(), false);
         }
@@ -92,24 +113,69 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             target
         };
         battle.remove_condition(At::Volatile(target, ID));
-        if battle.state.pokemon(target).hp() == 0
-            || battle
-                .volatile_refused(target, ID, user, effect())?
-                .is_some()
-        {
-            return Ok(true);
-        }
-        battle.start_volatile(target, Volatile::Curse(Curse {}), None);
-        let of = battle.pokemon_arg(user);
-        let args = vec![
-            battle.pokemon_arg(target),
-            Arg::BareEffect(effect()),
-            Arg::of(of),
-        ];
-        battle.add(LineKind::VolatileStart, args);
+        start_curse(battle, user, target)?;
         Ok(true)
     },
 };
+
+/// Curses `target`, as `user`'s Curse, unless it has fainted or its effects refuse it.
+fn start_curse(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<(), StepError> {
+    if battle.state.pokemon(target).hp() == 0
+        || battle
+            .volatile_refused(target, ID, user, effect())?
+            .is_some()
+    {
+        return Ok(());
+    }
+    battle.start_volatile(target, Volatile::Curse(Curse {}), None);
+    let of = battle.pokemon_arg(user);
+    let args = vec![
+        battle.pokemon_arg(target),
+        Arg::BareEffect(effect()),
+        Arg::of(of),
+    ];
+    battle.add(LineKind::VolatileStart, args);
+    Ok(())
+}
+
+/// The base game's Curse, which the Showdown each patch before [`CHAMPIONS_CURSE_FROM`]
+/// is checked against has. For a user that isn't a Ghost type, its `onTryHit` swaps the
+/// curse for a `self` effect that changes the user's stats, which rolls a number from
+/// 100 as any such effect does, even though it always happens: `t1:p1a:curse:self:effect`.
+/// A stat that can't go any further says nothing, and the move doesn't fail. In doubles
+/// Showdown's queue aimed the move at a foe at random as it was chosen, as its data aims
+/// it at a foe, the roll `t1:p1a:curse:target`, which changes nothing else; the engine
+/// makes it as the move hits, among the foes left then, as for any move chosen without
+/// a target (`targets.rs`). For a Ghost type, the curse starts first, then the user
+/// loses half its HP, and there's no second pick at random as it hits.
+fn base_hit(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<bool, StepError> {
+    if ghost(battle, user) {
+        start_curse(battle, user, target)?;
+        lose_half(battle, user);
+        return Ok(true);
+    }
+    let name = target_roll(battle, user);
+    if battle.state.game_type() == GameType::Doubles {
+        targets::random_target(battle, user, MoveTarget::Normal, name)?;
+    }
+    let mut own = name;
+    if let Moment::Effect(moment) = &mut own.moment {
+        moment.target = Some(RollTarget::User);
+    }
+    own.question = Question::SideEffect;
+    if battle.dice.chance(own, 100, 100)? {
+        battle.boost(user, &CHANGES, Some(user), effect(), true)?;
+    }
+    Ok(true)
+}
 
 /// What the condition does: it takes a quarter of its holder's maximum HP at the end of
 /// each turn.
@@ -174,9 +240,9 @@ fn target_roll(battle: &Battle<'_>, user: PokemonId) -> RollId {
 }
 
 /// How Curse is aimed as it's used, where that isn't how [`target_type`] has it for its
-/// user's types then, which is only for a Ghost type: at itself if it chose Curse before
-/// it was one, and at a foe at random if it aimed it at its partner, as Champions'
-/// `onModifyMove` has it. `None` for any other move or case.
+/// user's types then, which is only for a Ghost type that chose Curse before it was one:
+/// at itself. `None` for any other move or case. One aimed at its partner is aimed there
+/// until its `onModifyMove` ([`EVENTS`]).
 ///
 /// [`target_type`]: super::target_type
 pub(crate) fn aimed_kind(
@@ -189,23 +255,46 @@ pub(crate) fn aimed_kind(
     if id.as_str() != ID || !ghost(battle, user) {
         return None;
     }
-    match chosen {
-        Some(at) if at == position => Some(MoveTarget::Self_),
-        Some(at) if at.side == position.side => Some(MoveTarget::RandomNormal),
-        _ => None,
-    }
+    (chosen == Some(position)).then_some(MoveTarget::Self_)
 }
 
+/// What it does at the moments the event runner runs: its `onModifyMove`, which makes a
+/// Ghost type's Curse a move aimed at a foe at random if it's aimed at the user's partner,
+/// or at nobody, so `use_move.rs` aims it again. Champions' leaves one aimed at its user
+/// as it is, where the base game's makes it random too.
+pub(super) const EVENTS: Hooks = Hooks {
+    modify_move: Some(ModifyMove {
+        priority: 0,
+        run: |battle, _, user, target, usable| {
+            let partner = |target: PokemonId| {
+                target.side == user.side
+                    && (target != user || battle.state.patch() < CHAMPIONS_CURSE_FROM)
+            };
+            if ghost(battle, user) && target.is_none_or(partner) {
+                usable.target = MoveTarget::RandomNormal;
+            }
+            Ok(true)
+        },
+    }),
+    ..Hooks::NONE
+};
+
 /// The target a choice of a move aimed `kind` records: for Curse aimed at its user, the
-/// user's own position, as Showdown's queue sets it, which keeps it aimed there if the
-/// user becomes a Ghost type before it's used; otherwise `chosen`.
+/// user's own position, as Showdown's queue sets it from [`CHAMPIONS_CURSE_FROM`], which
+/// keeps it aimed there if the user becomes a Ghost type before it's used; otherwise
+/// `chosen`. Before then, Showdown's queue aims it at a foe at random, which a Ghost type
+/// by then curses (`targets.rs`).
 pub(crate) fn chosen_target(
+    battle: &Battle<'_>,
     id: MoveId,
     kind: Option<MoveTarget>,
     position: Position,
     chosen: Option<Position>,
 ) -> Option<Position> {
-    if id.as_str() == ID && kind == Some(MoveTarget::Self_) {
+    if id.as_str() == ID
+        && kind == Some(MoveTarget::Self_)
+        && battle.state.patch() >= CHAMPIONS_CURSE_FROM
+    {
         Some(position)
     } else {
         chosen
@@ -214,4 +303,5 @@ pub(crate) fn chosen_target(
 
 /// Curse's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Curse {}

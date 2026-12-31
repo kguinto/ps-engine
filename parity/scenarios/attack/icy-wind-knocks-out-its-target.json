@@ -1,5 +1,6 @@
 {
   "about": "Icy Wind lowers the Speed of a target it doesn't knock out, and tries to on one it does",
+  "subjects": ["move:icywind"],
   "expect": ["|-damage|p2a: Garchomp|0 fnt\n|split|p2\n|-damage|p2b: Snorlax|178/235\n|-damage|p2b: Snorlax|75/100\n|-unboost|p2b: Snorlax|spe|1", "|faint|p2a: Garchomp"],
   "regulation": "M-D",
   "patch": null,

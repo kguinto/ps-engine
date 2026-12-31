@@ -17,3 +17,7 @@ ps-engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+
+[dev-dependencies]
+# Its tests check that it handles every variant of the engine's non-exhaustive enums.
+ps-engine = { workspace = true, features = ["variant-examples"] }

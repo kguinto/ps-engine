@@ -5,14 +5,16 @@
 //! `failinstruct`, as Instruct, Copycat and the moves that lock their user in are, a
 //! two-turn move (`charge`), one that needs a turn to recharge, or one with no PP left.
 //! Showdown also fails it on a Dynamaxed target, a Z-Move or a Max Move, which Champions
-//! doesn't have, and on a target waiting to use Beak Blast, Focus Punch or Shell Trap,
-//! which the engine doesn't port, so no battle it plays gets that far with one.
+//! doesn't have, and on a target waiting to use Focus Punch (`moves/focuspunch.rs`) or
+//! Beak Blast (`moves/beakblast.rs`); also on one waiting to use Shell Trap, which the
+//! engine doesn't port, so no battle it plays gets that far with one.
 //!
 //! Otherwise it says `-singleturn|p1b: Lopunny|move: Instruct|[of] p1a: Oranguru`, and
 //! adds an action for the target to use that move, aimed where it was last aimed
 //! (`last_move.rs`), at the front of the turn's queue (`prioritized.rs`). The action is
 //! made as Showdown's `resolveAction` makes one as choices are made, so it gets its own
-//! fraction of priority, which may roll Quick Claw (`move_priority.rs`). It's then used as
+//! fraction of priority, which may roll Quick Claw (`move_priority.rs`), and notes the
+//! Pokémon it's aimed at now as its original target (`use_move.rs`). It's then used as
 //! a chosen move is, from nothing (`use_move.rs`): it counts as a move action, takes PP,
 //! and can be stopped before it's used. A target that hadn't moved yet still has its own
 //! move to come. Its rolls are named as another use of the move in the turn:
@@ -42,6 +44,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             || flags.contains(&MoveFlag::Charge)
             || flags.contains(&MoveFlag::Recharge)
             || out_of_pp
+            || super::focuspunch::waiting(battle, target)
+            || super::beakblast::waiting(battle, target)
         {
             return Ok(false);
         }
@@ -53,16 +57,47 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         ];
         battle.add(LineKind::SingleTurn, args);
         let fraction = move_priority::fractional(battle, target, Chosen::Move(last))?;
-        let action = MoveAction {
+        let mut action = MoveAction {
             user: target,
             id: Chosen::Move(last),
             target: aimed,
             mega: false,
             moved_up: None,
             quashed: false,
-            original_target: None,
+            original_target: aimed.and_then(|at| battle.state.at(at)),
+            picked_from: None,
         };
+        // With no position to aim at again, Showdown's `resolveAction` picks a foe now.
+        crate::first_pick::note(battle, &mut action);
         battle.move_up_new(action, fraction);
         Ok(true)
     },
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::battle::Battle;
+    use crate::{Position, Rolls, SideId, Slot, sample_battle};
+
+    #[test]
+    fn the_action_it_adds_notes_who_is_at_its_target() {
+        // Side 2's Snorlax last used Body Slam at side 1's Snorlax; side 1's Garchomp
+        // instructs it.
+        let mut state = sample_battle::holding("leftovers");
+        let at = |side, slot| state.at(Position::new(side, slot)).unwrap();
+        let (user, target) = (at(SideId::P1, Slot::B), at(SideId::P2, Slot::A));
+        let aimed = Position::new(SideId::P1, Slot::A);
+        let victim = at(SideId::P1, Slot::A);
+        let instructed = state.pokemon_for_test(target);
+        instructed.set_last_move(Some(MoveId::new("bodyslam").unwrap()));
+        instructed.set_last_move_target(Some(aimed));
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        assert!((HOOKS.hit)(&mut battle, user, target).unwrap());
+        let [(action, _)] = battle.queue.as_slice() else {
+            panic!("one action added");
+        };
+        assert_eq!(action.target, Some(aimed));
+        assert_eq!(action.original_target, Some(victim));
+    }
+}

@@ -43,6 +43,10 @@
 //! `t3:p2a:charm:try-boost:effect-order` for those that may change or stop a change to a
 //! Pokémon's stats, named after it and what caused the change, and
 //! `t3:p2a:dragondance:after-boost:effect-order` for those that react once it's made.
+//! The check for waiting effects (Showdown's `Update`) puts the Pokémon on the field in
+//! order under its own name, such as `t3:after-p2a:effect-order`, and then each one's own
+//! effects under the same moment with a question of their own:
+//! `t3:after-p2a:own-effect-order`.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -86,6 +90,7 @@ pub struct RollId {
 
 /// When in a turn a roll happens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub enum Moment {
     /// The start of the turn, once everyone has chosen.
     Start,
@@ -115,6 +120,7 @@ pub enum Moment {
 
 /// When in an effect a roll happens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub struct EffectMoment {
     /// Whose effect it is.
     pub user: Position,
@@ -141,6 +147,7 @@ pub enum RollTarget {
 /// The parts of an effect around what it does: of a move as it's about to be used, after
 /// its hits, or stopped before it was used, and of an item once it has been used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub enum Stage {
     /// After the last hit.
     AfterHits,
@@ -242,6 +249,7 @@ macro_rules! questions {
     ($($(#[$meta:meta])* $name:ident = $text:literal,)*) => {
         /// What a roll decides.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        #[non_exhaustive]
         pub enum Question {
             /// Does a side effect change this stat? Written `atk-up`, `spe-down`.
             Boost(BoostStat, Direction),
@@ -281,6 +289,10 @@ questions! {
     Hits = "hits",
     /// Who does it hit or affect?
     Target = "target",
+    /// Who does it hit or affect, picked again as it starts because the foe picked for
+    /// it as the choice was made has fainted or left? The first pick is still where it
+    /// was aimed (`first_pick.rs`).
+    Retarget = "retarget",
     /// Which target does the log name for a spread move?
     ShownTarget = "shown-target",
     /// Who does it bring in?
@@ -305,16 +317,35 @@ questions! {
     /// Does some other side effect happen?
     SideEffect = "effect",
 
+    /// Who readies their move before the turn first, as Counter does?
+    BeforeTurnOrder = "before-turn-order",
     /// Who switches first?
     SwitchOrder = "switch-order",
+    /// Who revives first, when both sides choose whom to revive with Revival Blessing
+    /// at once?
+    RevivalOrder = "revival-order",
     /// Who Mega Evolves first?
     MegaOrder = "mega-order",
+    /// How many of the actions already queued that are tied with a new one go ahead of
+    /// it? Showdown's `insertChoice` picks its place among them at random, which decides
+    /// something only for White Herb's queued checks before 2026.6.17, as they run
+    /// before the queue is sorted again (`event_actions.rs`). A number, from 0.
+    EventPlace = "event-place",
+    /// Whose White Herb check goes first, of those queued before 2026.6.17 and tied in
+    /// Speed, when Showdown sorts its queue with them before a move moved up to go next
+    /// (`event_actions.rs`)? An order of positions, which names a holder once for each of
+    /// its checks.
+    EventOrder = "event-order",
     /// Who shows their charge-up message first?
     ChargeOrder = "charge-order",
     /// Who moves next?
     MoveOrder = "move-order",
     /// Whose effects go first?
     EffectOrder = "effect-order",
+    /// Which of one Pokémon's own effects goes first, where the check for waiting effects
+    /// (Showdown's `Update`) runs on it, once the Pokémon on the field are put in order
+    /// under the check's `effect-order`?
+    OwnEffectOrder = "own-effect-order",
     /// Whose effects react to a change of weather first?
     WeatherOrder = "weather-order",
     /// Whose effects react to a change of terrain first?
@@ -351,7 +382,8 @@ questions! {
     Activates = "activates",
     /// What does it do?
     Result = "result",
-    /// Which move?
+    /// Which move? Answered with the move, or with the move and whose it is when it can
+    /// be one of several Pokémon's, as Forewarn's.
     Move = "move",
     /// Which stat does it raise?
     Raises = "raises",

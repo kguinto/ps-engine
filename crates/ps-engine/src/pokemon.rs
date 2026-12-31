@@ -6,7 +6,9 @@
 //!
 //! Its nature and Stat Points are kept so that its stats can be worked out again when it
 //! changes forme (`forme_change.rs`). Its forme, and the stats it has in it and in battle,
-//! are in `pokemon/forme.rs`.
+//! are in `pokemon/forme.rs`; its moves in `pokemon/move_slot.rs`; what it keeps while it
+//! has transformed in `pokemon/transformed.rs`; what its abilities keep for the whole
+//! battle in `per_battle_ability_state.rs`.
 //!
 //! Its details (in the log and the request) show only the forme it has for the rest of
 //! the battle, as Showdown's `details` do. Whether it can Mega Evolve is settled when the
@@ -19,18 +21,21 @@
 //! number is in `numbering.rs`.
 
 mod forme;
+mod move_slot;
+mod transformed;
 
 use std::borrow::Cow;
 
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
-use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
 use crate::copied_boosts::ItemState;
+use crate::current_ability_state::CurrentAbilityState;
 use crate::item_history::ItemHistory;
 use crate::last_move::MoveUsed;
+use crate::per_battle_ability_state::PerBattleAbilityState;
 use crate::pokemon_types::{PokemonType, TypeChange};
 use crate::spec::SpecProblem;
 use crate::turn_history::TurnHistory;
@@ -40,13 +45,10 @@ use crate::{
 };
 use forme::Forme;
 pub use forme::FormeLasts;
+pub use move_slot::MoveSlot;
 
 /// A Pokémon in a battle.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each is a separate flag of Showdown's, such as `syrupTriggered` and `bondTriggered`"
-)]
 pub struct Pokemon {
     name: String,
     species: SpeciesId,
@@ -68,9 +70,10 @@ pub struct Pokemon {
     base_ability: AbilityId,
     ability: AbilityId,
     /// What its ability keeps of its own: Showdown's `abilityState`. Changing ability or
-    /// leaving the field clears it.
+    /// leaving the field clears it, but for Illusion's disguise before patch 2026.12.2,
+    /// which is given back off the field (`illusion.rs`).
     #[serde(default)]
-    pub(crate) ability_state: AbilityState,
+    pub(crate) ability_state: CurrentAbilityState,
     item: Option<ItemId>,
     /// What its item keeps of its own: Showdown's `itemState` (`copied_boosts.rs`).
     /// Changing or losing its item, or leaving the field, clears it.
@@ -79,14 +82,10 @@ pub struct Pokemon {
     /// What it keeps of the items it has held (`item_history.rs`).
     #[serde(default)]
     item_history: ItemHistory,
-    /// Whether its Supersweet Syrup has acted in this battle: Showdown's `syrupTriggered`,
-    /// which lasts through switching out and changes of ability.
+    /// What its abilities keep for the whole battle, through switching out and changes
+    /// of ability (`per_battle_ability_state.rs`).
     #[serde(default)]
-    syrup_triggered: bool,
-    /// Whether its Battle Bond has acted in this battle: Showdown's `bondTriggered`,
-    /// which lasts through switching out and changes of ability.
-    #[serde(default)]
-    bond_triggered: bool,
+    per_battle_ability_state: PerBattleAbilityState,
     nature: NatureId,
     stat_points: StatsTable,
     /// Its stats in its forme: Showdown's `baseStoredStats` (`pokemon/forme.rs`).
@@ -100,6 +99,11 @@ pub struct Pokemon {
     boosts: Boosts,
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
+    /// Its own moves while it has transformed and has copies of another's, to take back
+    /// as it leaves the field: Showdown's `baseMoveSlots`. `None` while it hasn't
+    /// transformed, which is how Showdown's `transformed` is kept (`pokemon/transformed.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base_moves: Option<Vec<MoveSlot>>,
     last_move: Option<MoveId>,
     /// The last move it set out to use since it came in, as it was used: Showdown's
     /// `lastMoveUsed` (`last_move.rs`).
@@ -152,6 +156,7 @@ pub enum Trapping {
 /// that something might be so (`options.rs`), and a refused choice can show it
 /// (`reveal.rs`). They're worked out as each turn starts (`options/restrictions.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Unseen {
     /// Some of its moves might be disabled: those disabled with [`MoveSlot::hidden`].
     pub maybe_disabled: bool,
@@ -159,33 +164,6 @@ pub struct Unseen {
     pub maybe_locked: bool,
     /// It might not be able to switch out.
     pub maybe_trapped: bool,
-}
-
-/// One of a Pokémon's moves.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MoveSlot {
-    /// The move.
-    pub id: MoveId,
-    /// PP left.
-    pub pp: u8,
-    /// Maximum PP.
-    pub max_pp: u8,
-    /// It can't be chosen this turn.
-    pub disabled: bool,
-    /// It's disabled, but its player isn't told while it's the last Pokémon on its
-    /// side's field, as when a foe's Imprison blocks it (Showdown's `disabled:
-    /// 'hidden'`).
-    pub hidden: bool,
-    /// It has been used since its Pokémon last came in.
-    pub used: bool,
-}
-
-impl MoveSlot {
-    /// Whether it can be used this turn: it has PP left and isn't disabled, whether or not
-    /// its player is told. Showdown's `getMoves` lists a Pokémon's moves only if one is.
-    pub(crate) const fn usable(&self) -> bool {
-        self.pp > 0 && !self.disabled
-    }
 }
 
 impl Pokemon {
@@ -241,12 +219,11 @@ impl Pokemon {
             shiny: set.shiny,
             base_ability: set.ability,
             ability: set.ability,
-            ability_state: AbilityState::NONE,
+            ability_state: CurrentAbilityState::None,
             item: set.item,
             item_state: ItemState::NONE,
             item_history: ItemHistory::default(),
-            syrup_triggered: false,
-            bond_triggered: false,
+            per_battle_ability_state: PerBattleAbilityState::default(),
             nature: set.nature,
             stat_points: set.stat_points,
             hp: stats.hp,
@@ -257,6 +234,7 @@ impl Pokemon {
             stats,
             stored_stats: None,
             moves,
+            base_moves: None,
             last_move: None,
             last_move_used: None,
             last_move_target: None,
@@ -309,6 +287,14 @@ impl Pokemon {
     pub fn listed_types(&self, with_added: bool) -> Vec<PokemonType> {
         self.type_change
             .listed_for(&self.types, with_added, self.roosting())
+    }
+
+    /// Its types as Showdown keeps them (`types`), `???` included, without a type an
+    /// effect added, and with Flying while it has Roost's condition, which Showdown takes
+    /// away only as a type is checked.
+    #[must_use]
+    pub fn kept_types(&self) -> Vec<PokemonType> {
+        self.type_change.listed(&self.types, false)
     }
 
     /// Whether it has Roost's condition, which takes away its Flying type this turn.
@@ -372,16 +358,20 @@ impl Pokemon {
         self.item_history
     }
 
-    /// Whether its Supersweet Syrup has acted in this battle, so it won't again.
+    /// What its current ability keeps of its own, such as who Illusion disguises it as:
+    /// Showdown's `abilityState`, and its `illusion`. It lasts until the ability changes
+    /// or it leaves the field, except that before patch 2026.12.2 Illusion's disguise is
+    /// kept off the field.
     #[must_use]
-    pub const fn syrup_triggered(&self) -> bool {
-        self.syrup_triggered
+    pub const fn current_ability_state(&self) -> CurrentAbilityState {
+        self.ability_state
     }
 
-    /// Whether its Battle Bond has acted in this battle, so it won't again.
+    /// What its abilities keep for the whole battle: whether each that acts only once in
+    /// a battle has acted.
     #[must_use]
-    pub const fn bond_triggered(&self) -> bool {
-        self.bond_triggered
+    pub const fn per_battle_ability_state(&self) -> PerBattleAbilityState {
+        self.per_battle_ability_state
     }
 
     /// HP left; 0 means it has fainted.
@@ -554,7 +544,7 @@ impl Pokemon {
         self.attacked_by = attackers;
     }
 
-    pub(crate) const fn set_ability_state(&mut self, state: AbilityState) {
+    pub(crate) const fn set_ability_state(&mut self, state: CurrentAbilityState) {
         self.ability_state = state;
     }
 
@@ -568,7 +558,7 @@ impl Pokemon {
 
     pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
         self.ability = ability;
-        self.ability_state = AbilityState::NONE;
+        self.ability_state = CurrentAbilityState::None;
     }
 
     pub(crate) const fn set_last_move(&mut self, id: Option<MoveId>) {
@@ -596,16 +586,16 @@ impl Pokemon {
     }
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
-    /// `clearVolatile`. Its ability goes back to the one it normally has, and its forme to
-    /// its base forme. Its stats in battle go back to its forme's, dropping any change
-    /// Speed Swap or a split made, and its recorded Speed to its Speed stat, as Showdown's
-    /// `setSpecies` sets them. It loses its conditions, so it takes a [`Writer`], which
-    /// only `conditions/` can make.
+    /// `clearVolatile`. Its ability goes back to the one it normally has, its forme to
+    /// its base forme, and its moves to its own if it had transformed. Its stats in battle
+    /// go back to its forme's, dropping any change Transform, Speed Swap or a split made,
+    /// and its recorded Speed to its Speed stat, as Showdown's `setSpecies` sets them. It
+    /// loses its conditions, so it takes a [`Writer`], which only `conditions/` can make.
     pub(crate) fn leave_field(&mut self, _: Writer) {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();
         self.ability = self.base_ability;
-        self.ability_state = AbilityState::NONE;
+        self.ability_state = CurrentAbilityState::None;
         self.item_state = ItemState::NONE;
         if let Some(base) = self.base_forme.take() {
             self.species = base.species;
@@ -613,6 +603,9 @@ impl Pokemon {
             self.stats = base.stats;
         }
         self.stored_stats = None;
+        if let Some(moves) = self.base_moves.take() {
+            self.moves = moves;
+        }
         self.type_change = TypeChange::default();
         self.last_move = None;
         self.last_move_used = None;
@@ -666,12 +659,8 @@ impl Pokemon {
         self.item_history = history;
     }
 
-    pub(crate) const fn set_syrup_triggered(&mut self) {
-        self.syrup_triggered = true;
-    }
-
-    pub(crate) const fn set_bond_triggered(&mut self) {
-        self.bond_triggered = true;
+    pub(crate) const fn set_per_battle_ability_state(&mut self, state: PerBattleAbilityState) {
+        self.per_battle_ability_state = state;
     }
 }
 

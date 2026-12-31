@@ -1,0 +1,100 @@
+# Plays new random battles on Showdown and the engine every night, for a fixed time, with
+# `cargo xtask parity explore`, and reports those that differ, grouped by their first
+# difference. Each night plays other battles: they're numbered from
+# 1,000,001 + (run number - 1) * 1,000,000, far more than a run gets through, so nights
+# never overlap each other or the fixed 1,000 battles. A run started by hand can name its
+# own first number. The report names the numbers it played, which is all it takes to play
+# them again: `cargo xtask parity explore <count> --from <first>`.
+#
+# The job summary has the report. The artifact has it as markdown and JSON, with the
+# battle file of each group's smallest example, for `cargo xtask parity keep`. All the
+# battles would be too big to keep. The job fails if any battle differs from Showdown, or
+# if the harness failed on one, so that it shows on the Actions page; unported reasons
+# alone don't fail it.
+
+name: Nightly random battles
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # 09:17 UTC, outside CI's busy hours
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long to play battles for, in minutes
+        default: "30"
+      from:
+        description: The first battle's number, past 1000; empty for this run's own
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-random-battles
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  explore:
+    name: New random battles
+    runs-on: ubuntu-latest
+    timeout-minutes: 75 # the time to play, and building and checking around it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: parity/harness/.nvmrc
+      # The same key as CI's, so this restores what CI saved.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/showdown
+          key: showdown-${{ runner.os }}-${{ hashFiles('parity/versions.toml') }}
+      # New random battles are played on the newest patch's Showdown only.
+      - run: cargo xtask showdown fetch
+      # Built before the clock starts, so the time goes on battles.
+      - run: cargo build --quiet --locked --profile=parity --package=parity
+      - name: Play new random battles
+        env:
+          MINUTES: ${{ inputs.minutes || '30' }}
+          FROM: ${{ inputs.from }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          from="${FROM:-$((1000001 + (RUN_NUMBER - 1) * 1000000))}"
+          # As many as fit in the time; the count only has to be more than that.
+          cargo xtask parity explore 1000000 --from "$from" --minutes "$MINUTES"
+      - name: Put the report in the job summary
+        if: ${{ !cancelled() && hashFiles('.cache/parity/explore/report.md') != '' }}
+        run: cat .cache/parity/explore/report.md >> "$GITHUB_STEP_SUMMARY"
+      # upload-artifact leaves out hidden folders such as .cache, so the files are copied
+      # out first. A battle's file is named by its number, with zeros in front when its
+      # round went past a power of ten.
+      - name: Gather the report and its examples
+        id: gather
+        if: ${{ !cancelled() && hashFiles('.cache/parity/explore/report.json') != '' }}
+        run: |
+          out="$RUNNER_TEMP/explore"
+          mkdir -p "$out/battles"
+          cp .cache/parity/explore/report.md .cache/parity/explore/report.json "$out/"
+          for n in $(jq -r '.groups[].example.number' .cache/parity/explore/report.json); do
+            find .cache/parity/explore/battles -regex ".*/0*$n\.json" \
+              -exec cp {} "$out/battles/" \;
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.gather.outcome == 'success' }}
+        with:
+          name: random-battles-${{ github.run_number }}
+          path: ${{ runner.temp }}/explore
+          if-no-files-found: error
+          retention-days: 30
+      - name: Fail if anything differs from Showdown
+        if: ${{ !cancelled() && steps.gather.outcome == 'success' }}
+        run: |
+          jq -e '([.groups[] | select(.key | startswith("mismatch: "))] | length) == 0
+            and (.not_recorded | length) == 0' .cache/parity/explore/report.json > /dev/null \
+            || { echo "some new random battles differ from Showdown: see the summary"; exit 1; }

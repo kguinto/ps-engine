@@ -21,7 +21,7 @@ use crate::trace::Bearer;
 pub(super) const HOOKS: Hooks = Hooks {
     any_accuracy: Some(AccuracyCheck {
         priority: 0,
-        run: |_, holder, user, target| {
+        run: |_, holder, user, target, _| {
             Ok(matches!(holder, Bearer::Pokemon(holder) if holder == user || holder == target))
         },
     }),

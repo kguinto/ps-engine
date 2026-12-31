@@ -58,6 +58,7 @@ impl fmt::Display for PokemonType {
 /// What effects have changed of a Pokémon's types since it came in or last changed
 /// forme.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TypeChange {
     /// The types an effect set in place of its forme's: Showdown's `types`, once
     /// `setType` has changed them. `None` while they're its forme's.

@@ -15,7 +15,9 @@ pub struct BattleSpec {
     /// The VGC regulation.
     pub regulation: RegulationId,
     /// The game patch, or `None` for the newest one the regulation is played in.
-    /// Any date works, and means the patch that was current then.
+    /// Any date works, and means the patch that was current then. A patch whose
+    /// Showdown plays the regulation on a mod of its own, which keeps the regulation's
+    /// older behavior, is refused ([`SpecError::OwnMod`]).
     pub patch: Option<PatchId>,
     /// Singles or doubles. Left out, it's doubles.
     #[serde(default)]
@@ -106,6 +108,7 @@ pub struct PokemonSet {
 /// This only covers what the engine needs to run. It doesn't check that a team is
 /// legal in the regulation.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SpecError {
     /// The patch is older than the first one.
     PatchTooOld(PatchId),
@@ -115,6 +118,17 @@ pub enum SpecError {
         regulation: RegulationId,
         /// The patch.
         patch: PatchId,
+    },
+    /// Showdown plays the regulation in the patch on a mod of its own, such as
+    /// `championsregma`, which keeps some of the regulation's older behavior. The
+    /// engine follows each patch's own code, so it doesn't support this yet.
+    OwnMod {
+        /// The regulation.
+        regulation: RegulationId,
+        /// The patch.
+        patch: PatchId,
+        /// Showdown's mod for the regulation.
+        showdown_mod: &'static str,
     },
     /// A team has fewer Pokémon than its side has places on the field, or more than
     /// six. Showdown can't start a battle with an empty place.
@@ -137,6 +151,7 @@ pub enum SpecError {
 
 /// What's wrong with a Pokémon in a [`BattleSpec`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SpecProblem {
     /// The species isn't in the patch.
     Species(SpeciesId),
@@ -161,6 +176,15 @@ impl fmt::Display for SpecError {
             Self::NotPlayed { regulation, patch } => {
                 write!(f, "regulation {regulation} isn't played in patch {patch}")
             }
+            Self::OwnMod {
+                regulation,
+                patch,
+                showdown_mod,
+            } => write!(
+                f,
+                "regulation {regulation} in patch {patch} runs on Showdown's mod \
+                 {showdown_mod}, which the engine doesn't support"
+            ),
             Self::TeamSize { player, size, min } => {
                 write!(
                     f,

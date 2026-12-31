@@ -9,9 +9,11 @@
 //! for its second hit), the weather, a critical hit, the damage roll, the same-type bonus
 //! (`damage/stab.rs`), type effectiveness (`damage/effectiveness.rs`), a burn, and the
 //! final modifiers, such as Life Orb's and Solid Rock's (`damage/final_modifiers.rs`).
-//! Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move skips all of
-//! that and takes its target's maximum HP, and a move that works out its damage its own
-//! way, as Super Fang does, skips it too.
+//! Then a hit that got through a protection by its user's ability, as Unseen Fist lets a
+//! contact move do in Champions, does a quarter of that, saying so. Damage of 0 becomes
+//! 1, and it's cut to 16 bits. A one-hit knockout move skips all of that and takes its
+//! target's maximum HP, and a move that works out its damage its own way, as Super Fang
+//! does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
@@ -86,6 +88,12 @@ pub(crate) struct Hit<'a> {
     /// Whether it's Dragon Darts hitting each of two targets once: Showdown's
     /// `smartTarget` (`smart_target.rs`).
     pub smart: bool,
+    /// Its type effectiveness in steps as the damage calculation found it, once that has
+    /// run, which effects reacting to the hit read rather than work it out again, as
+    /// Weakness Policy does: Showdown's `typeMod` in the hit's data. `None` before then,
+    /// and for an attack that works out its damage its own way or has no power, which
+    /// never gets that far.
+    pub effectiveness: Option<i8>,
 }
 
 impl Hit<'_> {
@@ -114,49 +122,72 @@ pub(crate) struct Landed {
     pub crit: bool,
 }
 
+/// What the damage calculation found of one hit.
+pub(crate) struct Calculated {
+    /// The damage, before anything that stops or changes damage being dealt.
+    pub amount: u32,
+    /// Whether it was a critical hit, which Anger Point asks of the hit afterwards.
+    pub crit: bool,
+    /// Its type effectiveness in steps, if the calculation got that far
+    /// ([`Hit::effectiveness`]).
+    pub effectiveness: Option<i8>,
+}
+
+impl Calculated {
+    /// Damage an attack works out without its power, crit or type effectiveness.
+    const fn own(amount: u32) -> Self {
+        Self {
+            amount,
+            crit: false,
+            effectiveness: None,
+        }
+    }
+}
+
 /// The damage one hit does, before anything that stops or changes damage being dealt,
-/// and whether it was a critical hit, which Anger Point asks of the hit afterwards.
+/// whether it was a critical hit, and its type effectiveness.
 ///
 /// # Errors
 ///
 /// If a roll can't be made, or the hit needs something that isn't ported.
-pub(crate) fn damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(u32, bool), StepError> {
+pub(crate) fn damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<Calculated, StepError> {
     let mut steps = Steps(battle.tracing().then(Vec::new));
-    let (damage, crit) = calculate(battle, hit, &mut steps)?;
+    let calculated = calculate(battle, hit, &mut steps)?;
     battle.trace_damage(|battle| DamageCalculation {
         user: battle.pokemon_ref(hit.user),
         id: hit.usable.id,
         target: battle.pokemon_ref(hit.target),
-        crit,
-        damage,
+        crit: calculated.crit,
+        damage: calculated.amount,
         steps: steps.0.unwrap_or_default(),
     });
-    Ok((damage, crit))
+    Ok(calculated)
 }
 
-/// The damage, and whether it was a critical hit.
 fn calculate(
     battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     steps: &mut Steps,
-) -> Result<(u32, bool), StepError> {
+) -> Result<Calculated, StepError> {
     let data = hit.usable.data;
     // A one-hit knockout move takes all of its target's HP, with no crit or damage roll.
     if data.ohko.is_some() {
-        return Ok((
-            u32::from(battle.state.pokemon(hit.target).stats().hp),
-            false,
-        ));
+        let hp = battle.state.pokemon(hit.target).stats().hp;
+        return Ok(Calculated::own(u32::from(hp)));
     }
     // Damage the move works out its own way comes next, with no rolls.
     if let Some(damage) = hit.usable.attack.and_then(|hooks| hooks.damage) {
-        return Ok((damage(battle, hit.user, hit.target), false));
+        return Ok(Calculated::own(damage(battle, hit.user, hit.target)));
     }
     match data.damage {
-        Some(Damage::Level) => return Ok((LEVEL, false)),
-        Some(Damage::Fixed(amount)) => return Ok((amount, false)),
+        Some(Damage::Level) => return Ok(Calculated::own(LEVEL)),
+        Some(Damage::Fixed(amount)) => return Ok(Calculated::own(amount)),
         None => {}
     }
+    // No Champions battle reaches this: every attack in ps-data with no base power is a
+    // one-hit knockout move, has a set amount, or has its own code for its damage
+    // (Counter, Endeavor, Super Fang...) or its power (Grass Knot, Gyro Ball, Beat Up,
+    // Fling...), all handled above or by its power hook.
     if data.base_power == 0 && hit.usable.attack.and_then(|hooks| hooks.power).is_none() {
         return Err(unported("an attack with no base power"));
     }
@@ -165,25 +196,34 @@ fn calculate(
     let crit = crit(battle, hit, steps)?;
     let power = base_power(battle, hit, base, steps)?;
     if power == 0 {
-        return Ok((0, crit));
+        return Ok(Calculated {
+            amount: 0,
+            crit,
+            effectiveness: None,
+        });
     }
     let attack = attack_stat(battle, hit, crit, steps)?;
     let defense = defense_stat(battle, hit, crit, steps)?;
     // Showdown: trunc(trunc(trunc(trunc(2 * L / 5 + 2) * P * A) / D) / 50).
     let base = (2 * LEVEL / 5 + 2) * power * attack / defense.max(1) / 50;
     steps.push(Step::new("base-damage", None, base));
-    Ok((modify(battle, hit, base, crit, steps)?, crit))
+    let (amount, effectiveness) = modify(battle, hit, base, crit, steps)?;
+    Ok(Calculated {
+        amount,
+        crit,
+        effectiveness: Some(effectiveness),
+    })
 }
 
 /// Champions' `modifyDamage`: the steps after the base damage, writing what Showdown
-/// writes on the way.
+/// writes on the way, and the hit's type effectiveness in steps.
 fn modify(
     battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     base: u32,
     crit: bool,
     calculation: &mut Steps,
-) -> Result<u32, StepError> {
+) -> Result<(u32, i8), StepError> {
     let mut damage = base + 2;
     calculation.push(Step::new("add-2", Some(base), damage));
     if hit.spread {
@@ -250,11 +290,43 @@ fn modify(
     let after_final = modifier.apply(damage);
     calculation.push(changed("final", damage, after_final, modifier, effects));
     damage = after_final;
+    damage = broken_through(battle, hit, damage, calculation);
     if damage == 0 {
         calculation.push(Step::new("minimum", Some(0), 1));
-        return Ok(1);
+        return Ok((1, steps));
     }
-    Ok(damage % (1 << 16))
+    Ok((damage % (1 << 16), steps))
+}
+
+/// A hit on a target whose protection the move got through by its user's ability, as
+/// Champions' Unseen Fist and Piercing Drill let a contact move through
+/// (`moves/protect.rs`): a quarter of the damage, as a modifier, and the ability says so,
+/// then the target, as for a Z-Move breaking through. Any other hit is as it was.
+fn broken_through(battle: &mut Battle<'_>, hit: &Hit<'_>, damage: u32, steps: &mut Steps) -> u32 {
+    let Some(&(_, ability)) = battle
+        .protect_bypassed
+        .iter()
+        .find(|(target, _)| *target == hit.target)
+    else {
+        return damage;
+    };
+    let weakened = Modifier::QUARTER.apply(damage);
+    let effects = vec![Effect::Ability(ability)];
+    steps.push(changed(
+        "protect",
+        damage,
+        weakened,
+        Modifier::QUARTER,
+        effects,
+    ));
+    let args = vec![
+        battle.pokemon_arg(hit.user),
+        Arg::Effect(Effect::Ability(ability)),
+    ];
+    battle.add(LineKind::Ability, args);
+    let args = vec![battle.pokemon_arg(hit.target)];
+    battle.add(LineKind::ZBroken, args);
+    weakened
 }
 
 /// The weather's change to damage, by the target's weather, and the effect that changed

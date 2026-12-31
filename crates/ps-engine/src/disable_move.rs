@@ -89,9 +89,10 @@ pub(crate) fn disable_each(
 pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<DisabledMoves, StepError> {
     let hook = |hooks: &Hooks| hooks.disable_move.map(|run| (0, run));
     let mut found = Vec::new();
-    if !battle.fainted(pokemon) {
+    let holders = battle.event_holders(pokemon, None);
+    if holders.own {
         found = event_runner::on_pokemon(battle, pokemon, Handler::DisableMove, hook);
-        for foe in battle.foes(pokemon) {
+        for &foe in &holders.foes {
             found.extend(event_runner::on_pokemon(
                 battle,
                 foe,

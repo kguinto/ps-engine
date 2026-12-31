@@ -5,7 +5,8 @@
 //! returns the state at the next decision. The same inputs always give the same
 //! result, and the state passed in is never changed. With the state come the step's
 //! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
-//! [`step_with`] can leave out. The trace says which effects' handlers ran, what
+//! [`step_with`] can leave out. [`check_choice`] says whether one side's choice would be
+//! taken, with the same checks a step makes, without playing anything. The trace says which effects' handlers ran, what
 //! changed, each roll, each order that actions and handlers were put in with every tie
 //! met, and each damage calculation step by step. The public types are at the crate root,
 //! except the conditions' and their states, which are in [`conditions`].
@@ -83,7 +84,6 @@
 
 mod ability_change;
 mod ability_end;
-mod ability_state;
 mod accuracy;
 mod after_boost;
 mod after_faint;
@@ -98,14 +98,19 @@ mod attacked_by;
 mod battle;
 mod before_turn;
 mod boosts;
+mod both_revivals;
 mod bounced_move;
 mod broken_abilities;
 mod called_move;
 mod changes;
 mod charge_turn;
 mod choice;
+mod choice_check;
+mod chosen_switch;
 pub mod conditions;
 mod copied_boosts;
+mod crit_raises;
+mod current_ability_state;
 mod curse_glitch;
 mod damage;
 mod dice;
@@ -117,16 +122,21 @@ mod effects;
 mod effects_with_code;
 mod emergency_exit;
 mod end_of_turn;
+mod event_actions;
+mod event_holders;
 mod event_runner;
 mod faint;
+mod first_pick;
 mod forme_change;
 mod grounded;
 mod held_items;
+mod hit_damages;
 mod hit_immunity;
 mod hit_steps;
 mod hp_loss;
 mod id;
 mod ignored_items;
+mod illusion;
 mod invulnerability;
 mod item_history;
 mod item_transfer;
@@ -150,6 +160,7 @@ mod one_hit;
 mod options;
 mod paralysis;
 mod patch_data;
+mod per_battle_ability_state;
 mod pokemon;
 mod pokemon_types;
 mod porting;
@@ -160,12 +171,16 @@ mod prioritized;
 mod priority_charge;
 mod quashed;
 mod queued_move;
+mod random_target;
 mod reach;
 mod recharge;
+mod regulation_mod;
+mod replacement_choice;
 mod replacements;
 mod request;
 mod reveal;
 mod revival;
+mod revival_choice;
 mod roll_name;
 mod rolls;
 #[cfg(test)]
@@ -177,6 +192,7 @@ mod send_out;
 mod set_status;
 mod set_type;
 mod side_effects;
+mod single_target;
 mod smart_target;
 mod spec;
 mod speed;
@@ -192,6 +208,7 @@ mod status_move;
 mod step;
 mod suppressed_abilities;
 mod swap_position;
+mod switch_back;
 mod switch_in;
 mod switch_out;
 mod switch_request;
@@ -199,7 +216,9 @@ mod targets;
 mod team_choice;
 mod terrain_change;
 mod trace;
+mod transform;
 mod trap_pokemon;
+mod trap_warning;
 mod try_heal;
 mod try_hit;
 mod try_hit_side;
@@ -211,16 +230,20 @@ mod turn_history;
 mod two_turn;
 mod type_chart;
 mod use_move;
+#[cfg(any(test, feature = "variant-examples"))]
+pub mod variant_examples;
+mod waiting_switch_in;
 mod weight;
 
-pub use ability_state::AbilityState;
 pub use attacked_by::Attacker;
 pub use boosts::Boosts;
 pub use choice::Choices;
 pub use choice::SideChoice;
 pub use choice::SlotChoice;
+pub use choice_check::check_choice;
 pub use copied_boosts::CopiedBoosts;
 pub use copied_boosts::ItemState;
+pub use current_ability_state::CurrentAbilityState;
 pub use id::AbilityId;
 pub use id::ConditionId;
 pub use id::Effect;
@@ -239,6 +262,7 @@ pub use log::LineKind;
 pub use log::LogEntry;
 pub use log::PokemonRef;
 pub use log::Tag;
+pub use per_battle_ability_state::PerBattleAbilityState;
 pub use pokemon::FormeLasts;
 pub use pokemon::MoveSlot;
 pub use pokemon::Pokemon;
@@ -294,17 +318,11 @@ pub use state::BattleResult;
 pub use state::BattleState;
 pub use state::Phase;
 pub use state::Side;
-pub use step::MidTurnPlan;
 pub use step::StepError;
 pub use step::StepOptions;
 pub use step::StepOutput;
 pub use step::StoppedStep;
-pub use step::SwitchReason;
-pub use step::TurnInput;
-pub use step::TurnOutput;
 pub use step::Unavailable;
-pub use step::legal_choices;
-pub use step::run_turn;
 pub use step::step;
 pub use step::step_with;
 pub use trace::CalculationStep;

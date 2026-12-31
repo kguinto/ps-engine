@@ -20,7 +20,7 @@
 //! Flying is left with only `???`, which counts as no type at all, so it isn't Normal
 //! (`pokemon_types.rs`). A type an effect added, as Forest's Curse adds Grass, stays.
 //!
-//! Showdown keeps the types from before (`typeWas`) for Transform, which isn't ported;
+//! Showdown keeps the types from before (`typeWas`) for Transform (`transform.rs`);
 //! they're the types without the condition, so nothing is kept here.
 //!
 //! It also holds the state struct [`Roost`], which the matching variant of
@@ -89,6 +89,7 @@ pub(crate) fn without_flying(types: Vec<PokemonType>) -> Vec<PokemonType> {
 
 /// Roost's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Roost {}
 
 #[cfg(test)]

@@ -43,6 +43,7 @@ use crate::{BattleState, GameType, MoveId, Position, SideId, Slot, StepError, op
 
 /// What refused choices have shown one side's player in the current decision.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Revealed {
     /// The request has changed since it was first given.
     pub updated: bool,
@@ -52,6 +53,7 @@ pub struct Revealed {
 
 /// What refused choices have shown about one slot's Pokémon.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct SlotRevealed {
     /// What was hidden because it's the last on its side's field has been shown: its
     /// hidden disabled moves, and that it isn't locked into a move. Showdown's

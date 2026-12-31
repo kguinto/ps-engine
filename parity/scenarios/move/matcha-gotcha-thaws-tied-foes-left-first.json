@@ -1,6 +1,6 @@
 {
   "about": "Matcha Gotcha thaws both foes once its hits are done; the two are as fast as each other, and the tie puts p2a's thaw first",
-  "subjects": ["condition:frz"],
+  "subjects": ["move:matchagotcha", "condition:frz"],
   "expect": [
     "|-status|p2a: Snorlax|frz",
     "|-status|p2b: Snorlax|frz",

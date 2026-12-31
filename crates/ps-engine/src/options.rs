@@ -20,8 +20,9 @@
 //! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle or is
 //! locked, as Showdown leaves it out when a Pokémon is locked into a move.
 //!
-//! Listing every choice a side's options allow (`legal_choices`, `step.rs`) isn't ported
-//! yet; when it is, it reads [`offered`] too.
+//! A choice is checked against [`offered`] as a step reads it (`turn_choice.rs`), which
+//! [`check_choice`](crate::check_choice) runs alone. Nothing lists every choice the options
+//! allow: a caller builds them from the request, and checks each.
 
 mod lock;
 mod offered;

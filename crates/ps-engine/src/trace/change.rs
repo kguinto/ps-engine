@@ -20,25 +20,28 @@
 //!
 //! [`BattleState::apply`]: crate::BattleState::apply
 
-use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::conditions::{ConditionValue, StartOrder, Status};
 use crate::copied_boosts::ItemState;
+use crate::current_ability_state::CurrentAbilityState;
 use crate::last_move::MoveUsed;
+use crate::per_battle_ability_state::PerBattleAbilityState;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
 use crate::reveal::Revealed;
 use crate::trace::Holder;
 use crate::{
-    AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, PokemonRef, Position, SideId,
-    SpeciesId, StatsTable, StatusId, TurnHistory, TypeName,
+    AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, MoveSlot, PokemonRef, Position,
+    SideId, SpeciesId, StatsTable, StatusId, TurnHistory, TypeName,
 };
 
 /// A write to the battle's state, made through one of the engine's operations.
 ///
-/// Unlike the other trace enums it isn't `#[non_exhaustive]`, so that the parity viewer's
-/// wording names every change and a new one can't go unworded.
+/// Like the other trace enums it's `#[non_exhaustive]`. The parity viewer still has to
+/// word every change: its tests word one of each, from the `variant-examples` feature,
+/// and fail on one that falls through to its catch-all.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Change {
     /// A stat stage.
     Boost {
@@ -161,6 +164,14 @@ pub enum Change {
         /// Who, as it was before it left.
         pokemon: PokemonRef,
     },
+    /// A Pokémon stayed in its slot but off the field as the battle ended, or as a switch
+    /// request came before its switch back in: one Revival Blessing brought back where
+    /// it fainted. It's back on the field once it leaves the slot to switch back in
+    /// ([`Change::LeftField`]).
+    OffFieldInSlot {
+        /// Who.
+        pokemon: PokemonRef,
+    },
     /// A side's lineup was chosen at team preview, or two of its Pokémon on the field
     /// swapped places, as Ally Switch makes them.
     Lineup {
@@ -168,6 +179,16 @@ pub enum Change {
         side: SideId,
         /// The Pokémon it brought, by their place in the team, those on the field first.
         lineup: Vec<u8>,
+    },
+    /// A Pokémon transformed (`transform.rs`), and now has copies of its target's moves
+    /// in place of its own, which it takes back as it leaves the field, as part of
+    /// [`Change::LeftField`]. The rest of what it copied is recorded apart: its forme
+    /// ([`Change::Forme`]), types, stats in battle, stages, conditions and ability.
+    Transformed {
+        /// Who.
+        pokemon: PokemonRef,
+        /// Its moves now.
+        moves: Vec<MoveSlot>,
     },
     /// A Pokémon changed forme, as it does when it Mega Evolves. Its ability and recorded
     /// Speed change apart. Going back to its base forme as it leaves the field is part of
@@ -208,13 +229,13 @@ pub enum Change {
         to: Option<SpeciesId>,
     },
     /// What a Pokémon's ability keeps of its own: Showdown's `abilityState`.
-    AbilityState {
+    CurrentAbilityState {
         /// Whose.
         pokemon: PokemonRef,
         /// Before.
-        from: AbilityState,
+        from: CurrentAbilityState,
         /// After.
-        to: AbilityState,
+        to: CurrentAbilityState,
     },
     /// What a Pokémon's item keeps of its own: Showdown's `itemState`.
     ItemState {
@@ -253,15 +274,15 @@ pub enum Change {
         /// After.
         to: ItemHistory,
     },
-    /// A Pokémon's Supersweet Syrup acted, which it can do once in a battle.
-    SyrupTriggered {
+    /// What a Pokémon's abilities keep for the whole battle: whether each that acts only
+    /// once in a battle, such as Supersweet Syrup, has acted.
+    PerBattleAbilityState {
         /// Whose.
         pokemon: PokemonRef,
-    },
-    /// A Pokémon's Battle Bond acted, which it can do once in a battle.
-    BondTriggered {
-        /// Whose.
-        pokemon: PokemonRef,
+        /// Before.
+        from: PerBattleAbilityState,
+        /// After.
+        to: PerBattleAbilityState,
     },
     /// The number of the state of a Pokémon's ability, item or status
     /// (`effectOrder`).
@@ -475,7 +496,9 @@ impl Change {
             | Self::Dragged { .. }
             | Self::Switched { .. }
             | Self::LeftField { .. }
+            | Self::OffFieldInSlot { .. }
             | Self::Forme { .. }
+            | Self::Transformed { .. }
             | Self::Types { .. }
             | Self::Ability { .. }
             | Self::ItemUsedUp { .. }
@@ -490,11 +513,10 @@ impl Change {
             | Self::CanMega { .. }
             | Self::Lineup { .. }
             | Self::Revealed { .. } => Visibility::Player,
-            Self::AbilityState { .. }
+            Self::CurrentAbilityState { .. }
             | Self::ItemState { .. }
             | Self::ItemHistory { .. }
-            | Self::SyrupTriggered { .. }
-            | Self::BondTriggered { .. }
+            | Self::PerBattleAbilityState { .. }
             | Self::StartOrder { .. }
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }

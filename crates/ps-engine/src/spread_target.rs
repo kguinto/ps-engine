@@ -3,7 +3,9 @@
 //! from the left. Showdown still picks one foe at random for the `move` line to name,
 //! which is the roll `t1:p1a:rockslide:shown-target`; it changes nothing else. With no
 //! foe left, the line names the foe on the left, and then, if the move hits anyone, the
-//! last it hits instead. In singles the line names the foe without a roll.
+//! last it hits instead. In singles the line names the foe without a roll. Champions
+//! leaves a Pokémon inside its partner's mouth through Commander out of all of this
+//! (`conditions/commanding.rs`).
 //!
 //! A move aimed at one Pokémon that its own `onModifyMove` makes a spread move, as
 //! Expanding Force's does on Psychic Terrain, is aimed again as a spread move once that
@@ -13,7 +15,8 @@
 //! The rest of aiming is in `targets.rs`.
 
 use crate::battle::Battle;
-use crate::targets::{Aim, on_the_left, pick};
+use crate::conditions::commanding;
+use crate::targets::{Aim, on_the_left, pick, reachable_foes};
 use crate::{
     EffectMoment, GameType, Moment, MoveId, MoveTarget, PokemonId, Question, RollId, StepError,
 };
@@ -76,7 +79,7 @@ pub(crate) fn aim_naming(
     kind: MoveTarget,
     shown: PokemonId,
 ) -> Aim {
-    let foes = battle.foes(user);
+    let foes = reachable_foes(battle, user);
     let mut targets: Vec<PokemonId> = Vec::new();
     if kind == MoveTarget::AllAdjacent {
         targets.extend(
@@ -86,7 +89,10 @@ pub(crate) fn aim_naming(
                 .into_iter()
                 .map(|(_, id)| id)
                 .filter(|&id| {
-                    id.side == user.side && id != user && battle.state.pokemon(id).hp() > 0
+                    id.side == user.side
+                        && id != user
+                        && battle.state.pokemon(id).hp() > 0
+                        && !commanding::is_commanding(battle, id)
                 }),
         );
     }
@@ -116,7 +122,7 @@ pub(crate) fn shown_foe(
     let picked = if battle.state.game_type() == GameType::Singles {
         None
     } else {
-        let foes = battle.foes(user);
+        let foes = reachable_foes(battle, user);
         pick(battle, name, &foes)?
     };
     match picked {

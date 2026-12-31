@@ -67,5 +67,5 @@ fn show(
         stage: None,
     };
     let name = drag::roll_name(battle, moment, occurrence);
-    battle.force_out(holder, user, name)
+    battle.force_out(holder, user, name).map(|_| ())
 }

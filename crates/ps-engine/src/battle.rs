@@ -22,8 +22,9 @@ use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
 use crate::use_move::MoveAction;
 use crate::{
-    Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef,
-    Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag, patch_data,
+    AbilityId, Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId,
+    PokemonRef, Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag,
+    patch_data,
 };
 
 /// A battle partway through a step.
@@ -66,6 +67,69 @@ pub(crate) struct Battle<'a> {
     /// The move being used, whose user's Mold Breaker may make others' abilities do
     /// nothing (`broken_abilities.rs`).
     pub active_move: Option<ActiveMove>,
+    /// Whom the attack being used reached, once the steps of a hit are done: Showdown's
+    /// `hitTargets`, which Sparkling Aria's `onAfterMove` reads
+    /// (`moves/sparklingaria.rs`). `None` until an attack gets that far in the action.
+    pub hit_targets: Option<Vec<PokemonId>>,
+    /// The targets whose protection the move being used got through by its user's
+    /// ability, each with the ability, as Unseen Fist does: Showdown's `bypassProtect` in
+    /// the move's hit data (`moves/protect.rs`), which weakens the hit (`damage.rs`).
+    pub protect_bypassed: Vec<(PokemonId, AbilityId)>,
+    /// A Pokémon whose Cloud Nine is ending, which no longer suppresses the weather while
+    /// everyone reacts to the change: Showdown's `abilityState.ending`
+    /// (`effective_weather.rs`).
+    pub weather_suppression_ending: Option<PokemonId>,
+    /// A Pokémon has come in whose effects of coming in haven't run yet: Showdown's
+    /// `runSwitch` waiting next in its queue, which Commander waits for
+    /// (`effects/abilities/commander.rs`).
+    pub awaiting_switch_in: bool,
+    /// Actions of their own that moves bring with them when Encore changes a Pokémon's
+    /// move partway through the turn, each with its user, to run once the current action
+    /// is over: Showdown's `beforeTurnMove` and `priorityChargeMove` actions, which its
+    /// `changeAction` puts at the front of the queue (`moves/encore.rs`).
+    ///
+    /// They aren't kept in saved state, since no switch request can come between
+    /// Encore's action and theirs. Showdown asks for one after an action only if a
+    /// Pokémon has its `switchFlag` set (`runAction` in `sim/battle.ts`; fainted ones
+    /// are flagged only by `checkFainted`, once the queue is empty). Encore is a status
+    /// move with no `selfSwitch`, no contact, no damage and no stat change, so its
+    /// action sets none: Eject Button needs a damaging move, Emergency Exit damage, and
+    /// Eject Pack a stat lowered. Nor can a Pokémon faint in it, so the battle can't end
+    /// before they run.
+    pub charges_to_come: Vec<(PokemonId, MoveId)>,
+    /// The Pokémon Revival Blessing brought back in the slots they fainted in, while
+    /// something runs before they switch back in, such as the end of the turn: Showdown
+    /// keeps each there with HP but with `isActive` false, so it's named without its
+    /// position, its ability and item do nothing, and nothing changes its HP or stats
+    /// (`revival.rs`). Two at most, one on each side, when both sides revive at once
+    /// (`both_revivals.rs`).
+    pub inactive_in_slot: Vec<PokemonId>,
+    /// Whether the switches back in of the Pokémon in [`Battle::inactive_in_slot`] have
+    /// been sorted ahead of the moves left, behind only a move moved up, so that they go
+    /// next once it's over, with no sort between (`switch_back.rs`). Showdown's
+    /// `instaswitch` stays at the end of its queue until the queue is sorted.
+    pub inactive_sorted_ahead: bool,
+    /// The Pokémon that used Revival Blessing this turn and whose players passed on
+    /// reviving anyone, by sides, one for each at most, as when both pass in one request
+    /// (`both_revivals.rs`): Showdown's `switchFlag`, which a pass leaves on it, so its
+    /// player is asked again after each action that follows while the mark is on its
+    /// slot (`revival.rs`). When the turn stops to ask again, the state keeps them as the
+    /// turn waiting for Revival Blessing (`RestOfTurn`), alone or with other switches, so
+    /// they need no place of their own there.
+    pub revival_passed: Vec<PokemonId>,
+    /// Pokémon are coming in with nothing of the turn left after them, at the start of
+    /// the battle or as the last replacements come in at the end of a turn, so Showdown
+    /// has no action left in its queue: see [`Battle::queue_empty`]. Set only while
+    /// their effects of coming in run, and cleared right after.
+    pub nothing_queued: bool,
+    /// White Herb checks queued after moves before 2026.6.17, to run as actions of their
+    /// own once the move's action is over (`event_actions.rs`).
+    pub herb_checks: Vec<crate::event_actions::HerbCheck>,
+    /// Pokémon that came in partway through the turn whose effects of coming in wait
+    /// behind a move moved up, as Showdown's `runSwitch` action waits in its queue
+    /// (`waiting_switch_in.rs`). Not kept in saved state, since nothing can stop the turn
+    /// while they wait.
+    pub switch_ins_waiting: Vec<PokemonId>,
 }
 
 impl<'a> Battle<'a> {
@@ -98,7 +162,25 @@ impl<'a> Battle<'a> {
             switching_out: Vec::new(),
             recorder: Recorder::new(trace),
             active_move: None,
+            hit_targets: None,
+            protect_bypassed: Vec::new(),
+            weather_suppression_ending: None,
+            awaiting_switch_in: false,
+            charges_to_come: Vec::new(),
+            inactive_in_slot: Vec::new(),
+            inactive_sorted_ahead: false,
+            revival_passed: Vec::new(),
+            nothing_queued: false,
+            herb_checks: Vec::new(),
+            switch_ins_waiting: Vec::new(),
         }
+    }
+
+    /// Whether Showdown's queue has no action left, as Cud Chew asks (`queue.peek()`):
+    /// at the end of the turn, which its moment tells, and while Pokémon come in with
+    /// nothing of the turn left after them, as at the start of the battle.
+    pub(crate) fn queue_empty(&self) -> bool {
+        matches!(self.moment, Moment::EndStep(_) | Moment::End) || self.nothing_queued
     }
 
     /// How many entries the log has so far.
@@ -126,13 +208,21 @@ impl<'a> Battle<'a> {
 
     /// A Pokémon as it is now, for the log. One that has fainted is no longer on the
     /// field to Showdown, so it's named without its position, though it keeps its place
-    /// until it's replaced.
+    /// until it's replaced. One that Illusion disguises looks like the other Pokémon, in
+    /// the species that one has now (`illusion.rs`).
     pub(crate) fn pokemon_ref(&self, id: PokemonId) -> PokemonRef {
+        let (looks_like, species) = match self.disguise(id) {
+            Some(other) => (other, self.state.pokemon(other).species()),
+            None => (id, self.state.pokemon(id).base_species()),
+        };
         PokemonRef {
             id,
-            looks_like: id,
-            species: self.state.pokemon(id).base_species(),
-            position: self.state.position(id).filter(|_| !self.fainted(id)),
+            looks_like,
+            species,
+            position: self
+                .state
+                .position(id)
+                .filter(|_| !self.fainted(id) && !self.inactive_in_slot.contains(&id)),
         }
     }
 
@@ -171,7 +261,15 @@ impl<'a> Battle<'a> {
     /// takes back out.
     pub(crate) fn attr_last_move(&mut self, tag: Tag, value: Option<Arg>) -> Result<(), StepError> {
         // Showdown takes an `-anim` line back out for `[still]`, which would move every
-        // later line's place in the trace.
+        // later line's place in the trace. No Champions battle reaches it: only Dragon
+        // Darts' later hit and a charge skipped in sun or rain (Solar Beam, Solar Blade,
+        // Electro Shot) write an `-anim`, and Power Herb and Spectral Thief aren't in
+        // Champions. After Dragon Darts' `-anim` the hit's target has already passed the
+        // type check, and nothing between its hits can make it immune; after a skipped
+        // charge, none of those moves has an `onTry` or `onPrepareHit` that fails, and no
+        // `onTryHit` in Champions returns `false` for an attack (absorbing abilities and
+        // protection return `null`). Showdown's `getSpreadDamage` `-fail` can't happen at
+        // all, as it sets `damage[i]` to `undefined` just before testing it for `false`.
         if tag == Tag::Still
             && let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get(i))
             && line.kind == LineKind::Anim

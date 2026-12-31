@@ -13,7 +13,7 @@ import { realpathSync } from 'node:fs';
 import { createRequire, setSourceMapsSupport } from 'node:module';
 import { resolve } from 'node:path';
 
-import type { GameType } from './scenario.ts';
+import type { GameType, Stats } from './scenario.ts';
 
 /** Showdown's random number generator. */
 export interface Prng {
@@ -64,7 +64,13 @@ export interface Pokemon {
   volatiles: Record<string, EffectState>;
   moveSlots: { id: string; pp: number; maxpp: number; disabled: boolean | string }[];
   set: object;
+  /** Who Illusion disguises it as, or null. */
+  illusion: Pokemon | null;
   getSlot(): string;
+  /** Whoever is at a position given relative to this Pokémon, as an action's `targetLoc`. */
+  getAtLoc(targetLoc: number): Pokemon | undefined;
+  /** Whether its ability is one of these. */
+  hasAbility(ability: string | string[]): boolean;
 }
 
 /** What a request offers for one Pokémon on the field. */
@@ -83,7 +89,19 @@ export interface Request {
   forceSwitch?: boolean[];
   active?: ActiveRequest[];
   side: {
-    pokemon: { condition: string; active: boolean; commanding?: boolean; reviving?: boolean }[];
+    pokemon: {
+      /** Its side and name, such as `p1: Snorlax`. */
+      ident: string;
+      /** Its species, level and gender, such as `Snorlax, L50, M`. */
+      details: string;
+      condition: string;
+      active: boolean;
+      moves: string[];
+      /** The id of the ability it started the battle with. */
+      baseAbility: string;
+      commanding?: boolean;
+      reviving?: boolean;
+    }[];
   };
 }
 
@@ -118,6 +136,8 @@ export interface Handler {
   effect: Effect;
   effectHolder: unknown;
   order: number | false;
+  /** What the effect remembers for its holder, if anything. */
+  state?: EffectState;
 }
 
 /** A move as it's being used. */
@@ -125,8 +145,11 @@ export interface ActiveMove {
   id: string;
   target: string;
   multihit?: unknown;
+  forceSwitch?: boolean;
   /** Whether it's a real move, rather than a stand-in such as recharging. */
   exists: boolean;
+  /** Whether it keeps its target, as Showdown's `getTarget` asks. */
+  tracksTarget?: boolean;
 }
 
 type AnyFunction = (...args: never[]) => unknown;
@@ -144,7 +167,13 @@ export interface Battle {
   sides: Side[];
   effect: Effect;
   effectState: EffectState;
-  dex: { moves: { get(move: unknown): ActiveMove } };
+  /** The move being used, if one is. */
+  activeMove: ActiveMove | null;
+  dex: {
+    moves: { get(move: unknown): ActiveMove };
+    /** Whether a type of attack can hit a Pokémon, by its types as they are now. */
+    getImmunity(attack: string, target: Pokemon): boolean;
+  };
   queue: { list: Action[] } & Record<string, AnyFunction>;
   actions: Record<string, AnyFunction>;
   field: {
@@ -167,11 +196,15 @@ interface DexTable<T> {
 export interface Species {
   id: string;
   name: string;
+  /** Its name without a forme, such as `Slowbro` for Slowbro-Galar, which is what a log calls it. */
+  baseSpecies: string;
   num: number;
   gender: string;
   abilities: Record<string, string>;
   isNonstandard: string | null;
   battleOnly?: unknown;
+  baseStats: Stats;
+  types: string[];
 }
 
 /** An item in the dex. */
@@ -191,15 +224,22 @@ export interface Dex {
   data: Record<'Abilities' | 'Items' | 'Moves' | 'Pokedex' | 'Conditions', DataTable>;
   species: DexTable<Species> & { getMovePool(id: string): Set<string> };
   items: DexTable<Item>;
-  natures: DexTable<{ id: string }>;
+  abilities: DexTable<Effect>;
+  moves: DexTable<Effect>;
+  types: { names(): string[] };
+  natures: DexTable<{ id: string; plus?: string; minus?: string }>;
   formats: DexTable<{ id: string; name: string; mod: string }>;
   mod(id: string): Dex;
+  /** Whether a type of attack can hit a Pokémon of these types. */
+  getImmunity(attack: string, types: string[]): boolean;
+  /** How well it hits, as a power of two: 1 is double, -1 is half. */
+  getEffectiveness(attack: string, types: string[]): number;
 }
 
 /** Checks teams against a format's rules. */
 export interface Validator {
   dex: Dex;
-  ruleTable: { evLimit: number | null; pickedTeamSize: number };
+  ruleTable: { evLimit: number | null; pickedTeamSize: number; minTeamSize: number };
   validateSet(set: object, teamHas: object): string[] | null;
   validateTeam(team: object[]): string[] | null;
 }

@@ -29,7 +29,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let id = id();
-        let snowed = battle.set_weather(Weather::Snowscape, user, Effect::Move(id));
+        let snowed = battle.set_weather(Weather::Snowscape, user, Effect::Move(id))?;
         battle.switch_out(user, id);
         Ok(snowed || battle.can_bring_in(user.side))
     },
@@ -91,4 +91,5 @@ fn joke(
 
 /// Chilly Reception's mark's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ChillyReception {}

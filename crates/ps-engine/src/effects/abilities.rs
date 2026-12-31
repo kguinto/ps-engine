@@ -26,9 +26,11 @@ mod chlorophyll;
 mod clearbody;
 mod cloudnine;
 mod colorchange;
+mod commander;
 mod competitive;
 mod compoundeyes;
 mod contact_status;
+mod contact_through_protect;
 mod contrary;
 mod corrosion;
 mod costar;
@@ -58,6 +60,7 @@ mod flamebody;
 mod flashfire;
 mod flowerveil;
 mod fluffy;
+mod forecast;
 mod forewarn;
 mod friendguard;
 mod frisk;
@@ -81,7 +84,9 @@ mod hydration;
 mod hypercutter;
 mod icebody;
 mod illuminate;
+mod illusion;
 mod immunity;
+mod imposter;
 mod infiltrator;
 mod innardsout;
 mod innerfocus;
@@ -156,6 +161,7 @@ mod ripen;
 mod rivalry;
 mod rockhead;
 mod roughskin;
+mod runaway;
 mod sandforce;
 mod sandrush;
 mod sandspit;
@@ -217,6 +223,7 @@ mod thickfat;
 mod torrent;
 mod toughclaws;
 mod toxicboost;
+mod toxicdebris;
 mod trace;
 mod transistor;
 mod turboblaze;
@@ -232,6 +239,7 @@ mod watercompaction;
 mod waterveil;
 mod weakarmor;
 mod whitesmoke;
+mod zerotohero;
 
 pub use flashfire::FlashFire;
 pub(crate) use flashfire::{
@@ -276,6 +284,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "clearbody" => clearbody::HOOKS,
         "cloudnine" => cloudnine::HOOKS,
         "colorchange" => colorchange::HOOKS,
+        "commander" => commander::HOOKS,
         "competitive" => competitive::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,
@@ -298,6 +307,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "eelevate" => eelevate::HOOKS,
         "effectspore" => effectspore::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "piercingdrill" | "unseenfist" => contact_through_protect::HOOKS,
         "electromorphosis" => electromorphosis::HOOKS,
         "emergencyexit" => emergencyexit::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
@@ -307,6 +317,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "flashfire" => flashfire::HOOKS,
         "flowerveil" => flowerveil::HOOKS,
         "fluffy" => fluffy::HOOKS,
+        "forecast" => forecast::HOOKS,
         "forewarn" => forewarn::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "frisk" => frisk::HOOKS,
@@ -330,7 +341,9 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hypercutter" => hypercutter::HOOKS,
         "icebody" => icebody::HOOKS,
         "illuminate" => illuminate::HOOKS,
+        "illusion" => illusion::HOOKS,
         "immunity" => immunity::HOOKS,
+        "imposter" => imposter::HOOKS,
         "infiltrator" => infiltrator::HOOKS,
         "innardsout" => innardsout::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
@@ -400,6 +413,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "rivalry" => rivalry::HOOKS,
         "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
+        "runaway" => runaway::HOOKS,
         "sandforce" => sandforce::HOOKS,
         "sandrush" => sandrush::HOOKS,
         "sandspit" => sandspit::HOOKS,
@@ -461,6 +475,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "torrent" => torrent::HOOKS,
         "toughclaws" => toughclaws::HOOKS,
         "toxicboost" => toxicboost::HOOKS,
+        "toxicdebris" => toxicdebris::HOOKS,
         "trace" => trace::HOOKS,
         "transistor" => transistor::HOOKS,
         "turboblaze" => turboblaze::HOOKS,
@@ -475,6 +490,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "waterveil" => waterveil::HOOKS,
         "weakarmor" => weakarmor::HOOKS,
         "whitesmoke" => whitesmoke::HOOKS,
+        "zerotohero" => zerotohero::HOOKS,
         _ => return None,
     })
 }

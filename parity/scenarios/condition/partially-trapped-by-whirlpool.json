@@ -1,6 +1,6 @@
 {
   "about": "Whirlpool hurts its target at the end of every turn, for four or five turns",
-  "subjects": ["condition:partiallytrapped"],
+  "subjects": ["move:whirlpool", "condition:partiallytrapped"],
   "expect": [
     "|-activate|p2a: Snorlax|move: Whirlpool|[of] p1a: Milotic",
     "|[from] move: Whirlpool|[partiallytrapped]",

@@ -22,7 +22,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let effect = Effect::Move(MoveId::new("doodle").expect("a move"));
         let mut copied = false;
         if !battle.ability_has(ability, AbilityFlag::Failroleplay) {
-            for pokemon in battle.allies_and_self(user) {
+            for pokemon in battle.with_hp_left(user.side) {
                 let has = battle.state.pokemon(pokemon).ability();
                 if has == ability || battle.ability_has(has, AbilityFlag::Cantsuppress) {
                     continue;

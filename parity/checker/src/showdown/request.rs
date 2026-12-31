@@ -118,16 +118,11 @@ fn side(side: &SideInfo) -> Value {
 }
 
 fn pokemon(side: &SideInfo, pokemon: &PokemonInfo) -> Value {
-    let hp = ps_engine::HpInfo {
-        hp: pokemon.hp,
-        max_hp: pokemon.stats.hp,
-        status: pokemon.status,
-    };
     let stats = &pokemon.stats;
     json!({
         "ident": format!("{}: {}", side.id, pokemon.name),
         "details": text::details(pokemon.species, pokemon.gender, pokemon.shiny),
-        "condition": text::exact_hp(&hp),
+        "condition": text::exact_hp(pokemon.hp, pokemon.stats.hp, pokemon.status),
         "active": pokemon.active,
         "stats": {
             "atk": stats.atk,

@@ -8,7 +8,11 @@
 //
 // ps-data can't give the list by itself: it leaves out plain functions, so an effect such
 // as Cheri Berry looks as if it has no code. Effects that only Showdown's battle engine
-// handles, such as Levitate, have no function of their own: effects-without-code.ts has them.
+// handles, such as Levitate, have no function of their own, and neither has a move that
+// only its data describes, such as Thunderbolt: effects-without-code.ts has them.
+//
+// ps-data has every patch's effects, so an older patch's build lacks some; listing it either
+// throws or, for `showdown-changes --older`, skips them and names them.
 //
 // It also says whose each function is, so that the tracer (effect-calls.ts) can name an
 // effect from the code that ran, the same way.
@@ -47,14 +51,15 @@ const idsIn = (gameData: string, folder: string) =>
     .map(file => file.slice(0, -'.json'.length))
     .toSorted();
 
-/** The abilities and items in ps-data, such as `ability:levitate`.
+/** The abilities, items and moves in ps-data, such as `ability:levitate`.
  *
  * @param gameData - ps-data's `data` folder
  */
-export function abilitiesAndItems(gameData: string): string[] {
+export function abilitiesItemsAndMoves(gameData: string): string[] {
   return [
     ...idsIn(gameData, 'abilities').map(id => `ability:${id}`),
     ...idsIn(gameData, 'items').map(id => `item:${id}`),
+    ...idsIn(gameData, 'moves').map(id => `move:${id}`),
   ];
 }
 
@@ -62,8 +67,15 @@ export function abilitiesAndItems(gameData: string): string[] {
  * Every callback of every effect.
  *
  * @param gameData - ps-data's `data` folder
+ * @param absent - if given, each ability, item or move of ps-data's that the build doesn't
+ *   have, such as one added after an older patch, is added to it and skipped, rather than
+ *   thrown on
  */
-export function effectCallbacks(showdown: Showdown, gameData: string): Callback[] {
+export function effectCallbacks(
+  showdown: Showdown,
+  gameData: string,
+  absent?: string[],
+): Callback[] {
   const { data } = showdown.Dex.mod('champions');
   const listed = (folder: string) => idsIn(gameData, folder);
   const kinds: [string, DataTable, string[]][] = [
@@ -84,6 +96,11 @@ export function effectCallbacks(showdown: Showdown, gameData: string): Callback[
   const callbacks = kinds.flatMap(([kind, table, ids]) =>
     ids.toSorted().flatMap(id => {
       const entry = table[id];
+
+      if (!entry && absent) {
+        absent.push(`${kind}:${id}`);
+        return [];
+      }
 
       if (!entry) {
         throw new Error(`ps-data has the ${kind} ${id}, but this version of Showdown doesn't`);

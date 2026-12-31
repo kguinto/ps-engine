@@ -15,7 +15,7 @@ import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 import { addRan, BlockCounter, hasRun } from './code-blocks.ts';
 import type { Place, Ran } from './code-blocks.ts';
-import { abilitiesAndItems, effectCallbacks } from './effects.ts';
+import { abilitiesItemsAndMoves, effectCallbacks } from './effects.ts';
 import { effectsWithoutCode, handledElsewhere, watchUses } from './effects-without-code.ts';
 import type { Callback } from './effects.ts';
 import { engineCallbacks } from './engine-code.ts';
@@ -58,7 +58,7 @@ export interface Measured {
   generation: number;
   /** Every callback of every effect, whether or not it ran. */
   callbacks: Located[];
-  /** Abilities and items with no function of their own, such as `ability:levitate`. */
+  /** Abilities, items and moves with no function of their own, such as `ability:levitate`. */
   withoutCode: string[];
   /** Those of `withoutCode` that do something in battle, such as `ability:levitate`. */
   handledElsewhere: string[];
@@ -90,13 +90,13 @@ function load(battle: Battle): { scenario: Scenario; recording: Recording } {
 }
 
 /** Plays each battle and measures what ran. */
-export async function measure(job: Job): Promise<Measured> {
-  const counter = await BlockCounter.start();
+export function measure(job: Job): Measured {
+  const counter = BlockCounter.start();
   const showdown = loadShowdown(job.showdown);
   const effects = effectCallbacks(showdown, job.gameData);
   const functions = [...effects, ...engineCallbacks(showdown, job.regulation)];
   // All at once: afterwards, the inspector only knows of functions that have run since.
-  const places = await counter.locate(functions.map(f => f.run));
+  const places = counter.locate(functions.map(f => f.run));
   const located = functions.map(({ effect, name }, i) => ({
     effect,
     name,
@@ -104,7 +104,10 @@ export async function measure(job: Job): Promise<Measured> {
   }));
   const callbacks = located.slice(0, effects.length);
   const engine = located.slice(effects.length);
-  const withoutCode = effectsWithoutCode(abilitiesAndItems(job.gameData), effects);
+  const listed = abilitiesItemsAndMoves(job.gameData);
+  const withoutCode = effectsWithoutCode(listed, effects);
+  // Every move's data rolls count for it, whether or not it has functions of its own.
+  const moves = new Set(listed.filter(effect => effect.startsWith('move:')));
   const uses: Measured['uses'] = new Map();
   const total: Ran = new Map();
   const inScenarios: Ran = new Map();
@@ -122,7 +125,9 @@ export async function measure(job: Job): Promise<Measured> {
     try {
       difference = replay(showdown, scenario, recording, (played, names) => {
         watchUses(played, showdown, withoutCode, effect => mattered.add(effect));
-        watchOutcomes(played, names, outcome => addOutcome(outcomes, outcome, inScenario, matches));
+        watchOutcomes(played, names, moves, outcome =>
+          addOutcome(outcomes, outcome, inScenario, matches),
+        );
       });
     } catch (error) {
       throw new Error(`${file}: ${(error as Error).message}`, { cause: error });
@@ -133,8 +138,7 @@ export async function measure(job: Job): Promise<Measured> {
     }
 
     // One at a time, because the counts are for everything since the last battle.
-    // oxlint-disable-next-line no-await-in-loop
-    const ran = await counter.ran();
+    const ran = counter.ran();
     addRan(total, ran);
 
     if (!('random' in battle)) {
@@ -181,5 +185,5 @@ export async function measure(job: Job): Promise<Measured> {
 if (!isMainThread) {
   // This rule is about browser windows; a thread's port has no origin.
   // oxlint-disable-next-line unicorn/require-post-message-target-origin
-  parentPort?.postMessage(await measure(workerData as Job));
+  parentPort?.postMessage(measure(workerData as Job));
 }

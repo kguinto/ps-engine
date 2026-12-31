@@ -6,7 +6,7 @@
 //! only has the move.
 
 use ps_data::{Version, data};
-use ps_engine::{ConditionId, Effect, Gender, HpInfo, SpeciesId};
+use ps_engine::{ConditionId, Effect, Gender, SpeciesId, StatusId};
 
 /// The name of the newest version of something.
 fn newest<T>(versions: &[Version<T>]) -> &T {
@@ -79,6 +79,8 @@ fn condition(id: ConditionId) -> Result<&'static str, String> {
         "psn" => "psn",
         "confusion" => "confusion",
         "lockedmove" => "lockedmove",
+        // Showdown names Heal Block's condition after the move, with its kind.
+        "healblock" => "move: Heal Block",
         // Showdown looks up a condition named after Steel Beam, or after a move that
         // crashes, which doesn't exist, so it writes the id it was given.
         "steelbeam" => "steelbeam",
@@ -112,21 +114,21 @@ pub fn details(species: SpeciesId, gender: Gender, shiny: bool) -> String {
 
 /// HP as its own player sees it: `183/185`, with the status after it, or `0 fnt`.
 #[must_use]
-pub fn exact_hp(hp: &HpInfo) -> String {
-    if hp.hp == 0 {
+pub fn exact_hp(hp: u16, max_hp: u16, status: Option<StatusId>) -> String {
+    if hp == 0 {
         return "0 fnt".to_owned();
     }
-    with_status(format!("{}/{}", hp.hp, hp.max_hp), *hp)
+    with_status(format!("{hp}/{max_hp}"), status)
 }
 
 /// HP as everyone else sees it, by Champions' rule: a percentage rounded down, but at
 /// least 1, marked at exactly 20 and 50 to say which side of it the HP really is.
 #[must_use]
-pub fn shared_hp(hp: &HpInfo) -> String {
-    if hp.hp == 0 {
+pub fn shared_hp(hp: u16, max_hp: u16, status: Option<StatusId>) -> String {
+    if hp == 0 {
         return "0 fnt".to_owned();
     }
-    let (now, most) = (u32::from(hp.hp), u32::from(hp.max_hp));
+    let (now, most) = (u32::from(hp), u32::from(max_hp));
     let percent = (100 * now / most).max(1);
     let mark = match percent {
         20 if now * 5 > most => "y",
@@ -135,11 +137,11 @@ pub fn shared_hp(hp: &HpInfo) -> String {
         50 => "y",
         _ => "",
     };
-    with_status(format!("{percent}/100{mark}"), *hp)
+    with_status(format!("{percent}/100{mark}"), status)
 }
 
-fn with_status(text: String, hp: HpInfo) -> String {
-    match hp.status {
+fn with_status(text: String, status: Option<StatusId>) -> String {
+    match status {
         None => text,
         Some(status) => {
             let status = serde_json::to_value(status).expect("a status can be written");
@@ -152,23 +154,15 @@ fn with_status(text: String, hp: HpInfo) -> String {
 mod tests {
     use super::*;
 
-    fn hp(hp: u16, max_hp: u16) -> HpInfo {
-        HpInfo {
-            hp,
-            max_hp,
-            status: None,
-        }
-    }
-
     #[test]
     fn shared_hp_follows_champions() {
-        assert_eq!(shared_hp(&hp(183, 183)), "100/100");
-        assert_eq!(shared_hp(&hp(1, 183)), "1/100");
-        assert_eq!(shared_hp(&hp(41, 200)), "20/100y");
-        assert_eq!(shared_hp(&hp(40, 200)), "20/100r");
-        assert_eq!(shared_hp(&hp(101, 200)), "50/100g");
-        assert_eq!(shared_hp(&hp(100, 200)), "50/100y");
-        assert_eq!(shared_hp(&hp(0, 200)), "0 fnt");
+        assert_eq!(shared_hp(183, 183, None), "100/100");
+        assert_eq!(shared_hp(1, 183, None), "1/100");
+        assert_eq!(shared_hp(41, 200, None), "20/100y");
+        assert_eq!(shared_hp(40, 200, None), "20/100r");
+        assert_eq!(shared_hp(101, 200, None), "50/100g");
+        assert_eq!(shared_hp(100, 200, None), "50/100y");
+        assert_eq!(shared_hp(0, 200, None), "0 fnt");
     }
 
     #[test]

@@ -8,14 +8,17 @@
 //! maximum HP, rounded down as Showdown's `damage` takes whole HP, and at least 1. It
 //! comes from a condition named after the move, which doesn't exist, so the log shows
 //! the move's id (`[from] highjumpkick`), and Magic Guard stops it, as it isn't a move's
-//! damage (`hp_loss.rs`). Emergency Exit is asked after the crash (`emergency_exit.rs`).
-//! Axe Kick's chance to confuse is in its data (`side_effects.rs`), and Reckless powers
-//! these moves up (`effects/abilities/reckless.rs`).
+//! damage (`hp_loss.rs`). The Showdown each patch before 2026.6.17 is checked against
+//! names Axe Kick's crash after High Jump Kick's condition (`[from] highjumpkick`), as
+//! its data copied High Jump Kick's. Emergency Exit is asked after the crash
+//! (`emergency_exit.rs`). Axe Kick's chance to confuse is in its data
+//! (`side_effects.rs`), and Reckless powers these moves up
+//! (`effects/abilities/reckless.rs`).
 
 use super::AttackHooks;
 use crate::battle::Battle;
 use crate::moves::Usable;
-use crate::{ConditionId, Effect, PokemonId, StepError};
+use crate::{ConditionId, Effect, PatchId, PokemonId, StepError};
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     move_fail: Some(crash),
@@ -26,8 +29,13 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
 /// condition named after the move.
 fn crash(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) -> Result<(), StepError> {
     let max = u32::from(battle.state.pokemon(user).stats().hp);
-    let cause = ConditionId::new(usable.id.as_str())
-        .expect("every move that crashes has its id among the conditions");
+    let id = if usable.id.as_str() == "axekick" && battle.state.patch() < OWN_AXE_KICK_CRASH_FROM {
+        "highjumpkick"
+    } else {
+        usable.id.as_str()
+    };
+    let cause =
+        ConditionId::new(id).expect("every move that crashes has its id among the conditions");
     battle.damage(
         user,
         (max / 2).max(1),
@@ -35,3 +43,10 @@ fn crash(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) -> Result<()
     )?;
     Ok(())
 }
+
+/// The first patch whose Showdown names Axe Kick's crash after Axe Kick.
+const OWN_AXE_KICK_CRASH_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};

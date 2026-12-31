@@ -18,11 +18,12 @@ but much else isn't supported yet.
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
 | `parity/checker/tests/example` | A scenario, its recording and the recording's trace, for the checker's tests. The recording and trace are written by `parity/harness`; never edit them by hand |
 | `parity/files` | The `parity-files` crate. Where parity's files are, and how to read the two written by hand. `xtask` and `parity` share it, so it can't depend on `ps-engine` |
-| `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
+| `parity/harness` | TypeScript that runs inside Showdown and writes down what it does. `make-legal.ts` also rewrites scenarios so that their teams are legal |
 | `parity/scenarios` | Battles to play on both Showdown and the engine |
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
 | `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, or that the maintainer left out for now, so it isn't counted. Everything else is: ask before adding to it |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
+| `parity/showdown-code.txt` | Each function of Showdown's that a Champions battle can reach, with a hash of its source and the commit it was last checked against, so a change in Showdown shows. Written by `cargo xtask parity showdown-changes --write`; never edit it by hand. Adding a patch, moving the ps-data pin, and excluding a whole effect or function (or no longer excluding one) each need `--write` too: `parity/README.md` says why |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 | `.cache/parity/status` | How parity stands, made from the rest, so never committed: `status.md` and `status.json` (how much matches), written by `cargo xtask parity check --write`; `exercised.json` (which code of effects, and of Showdown's battle engine, the scenarios run, which ways their rolls went, and what they miss; random battles don't count, except for the damage roll) and `verified.json` (the same from only the scenarios the engine matches), written by `cargo xtask parity coverage`. CI makes them for every commit and keeps them as the `parity-status-<commit>` artifact; the site shows `main`'s as its [status page](https://ps-engine-parity.pages.dev/status.html) |
 | `.github/scripts` | Scripts that CI's workflows run |
@@ -74,11 +75,18 @@ Showdown's source.
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
 cargo xtask parity coverage                             # update exercised.json, verified.json and the engine's effect list
+cargo xtask parity make-legal --dry-run turn            # which scenarios can get legal teams; without --dry-run, rewrite them
+cargo xtask parity make-legal --hints <folder> move     # the same, with rewrites written by hand, one per scenario
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update status.md and status.json
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
 cargo xtask parity check --wasm                         # the same, as WebAssembly, with Wasmtime
 cargo xtask parity fingerprint <file> [--same-as <file>]  # hash all the engine gives back, to compare runs
+cargo xtask parity showdown-changes [<folder>]          # whether Showdown's code changed since it was checked
+cargo xtask parity showdown-changes --write [<effect>...]  # accept it, once the port is checked again
+cargo xtask parity showdown-changes --older              # how each older patch's build differs from the newest's
+cargo xtask parity explore <count> [--from <n>] [--minutes <m>]  # new random battles, grouped by first difference
+cargo xtask parity keep <number> <scenario>             # save one of them as a scenario, to cut down
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
 cargo xtask parity views                                # pages for every scenario and effect
 cargo xtask parity views --data <folder>                # only their data, as CI does
@@ -89,6 +97,15 @@ cargo xtask parity site preview <data> <folder> ...     # a PR's website, with o
 `.github/workflows/parity-site.yml` publishes the website,
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev), and a preview for each PR. It
 runs with a Cloudflare token, so it must never check out or run a PR's code.
+
+Two workflows run on a schedule, and can be started by hand: `nightly-random-battles.yml` plays
+new random battles (`explore`), and `showdown-changes.yml` checks Showdown's latest commit
+every day for changes to code the engine was ported from. `parity/README.md` explains both.
+
+A new scenario's teams have to be legal, as Showdown's validator judges them: six Pokémon on each
+side, each with an ability and moves it can have, and no species or item twice on a side.
+`make-legal` rewrites older ones, and parity/README.md says how it decides that one still tests
+the same thing.
 
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
 critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the
@@ -132,7 +149,12 @@ base no longer does, or if something verified there no longer is.
   caller sets it, so a caller can replay the turn with the result it chooses.
   Parity checks still set Showdown's own pick by name, so the harness has to
   give it the same name. A random pick isn't something unsupported: code that
-  still stops at one is to be fixed, not copied.
+  still stops at one is to be fixed, not copied. The one exception is a tie
+  whose order can't change any battle. It runs in a fixed order with no roll,
+  if Showdown's code shows that at most one of the tied effects can ever act.
+  Allow each pair by name, say why in the module's doc comment, and add a test
+  for any part that depends on ps-data. Any other tie without a roll name is
+  still an error.
 - **Roll names are unstable until the first release.** Saved data refers to
   them, so rename or remove one only on purpose, and say why in a
   `## Roll names changed` section of the PR body (CI fails without it). CI reads

@@ -82,6 +82,27 @@ impl Repo {
         self.random_battles().join("done")
     }
 
+    /// The folder for `cargo xtask parity explore`: new random battles, numbered past
+    /// the fixed ones, in `battles/`, and its report of how they differ from Showdown.
+    /// Each run starts it afresh.
+    #[must_use]
+    pub fn explored(&self) -> PathBuf {
+        self.root.join(".cache/parity/explore")
+    }
+
+    /// The folder of new random battles that `cargo xtask parity explore` played.
+    #[must_use]
+    pub fn explored_battles(&self) -> PathBuf {
+        self.explored().join("battles")
+    }
+
+    /// The folder where `cargo xtask parity make-legal` works: a rewrite of each scenario, or why
+    /// it has none, and its report. Each run starts it afresh.
+    #[must_use]
+    pub fn legal_teams(&self) -> PathBuf {
+        self.root.join(".cache/parity/legal-teams")
+    }
+
     /// The folder where the viewer's traces, views and pages go.
     #[must_use]
     pub fn views(&self) -> PathBuf {
@@ -129,6 +150,28 @@ impl Repo {
     /// The Showdown version for each patch.
     pub(crate) fn versions(&self) -> PathBuf {
         self.root.join("parity/versions.toml")
+    }
+
+    /// Each function of Showdown's that a Champions battle can reach, with a hash of its
+    /// source and the commit it was last checked against. Written by
+    /// `cargo xtask parity showdown-changes --write`.
+    #[must_use]
+    pub fn showdown_code(&self) -> PathBuf {
+        self.root.join("parity/showdown-code.txt")
+    }
+
+    /// Where `cargo xtask parity showdown-changes` puts the source of each function that
+    /// changed, before and after, to compare.
+    #[must_use]
+    pub fn showdown_changes(&self) -> PathBuf {
+        self.root.join(".cache/parity/showdown-changes")
+    }
+
+    /// Where `cargo xtask parity showdown-changes --older` puts the source of each function that
+    /// differs between an older patch's build and the newest's, a folder for each older patch.
+    #[must_use]
+    pub fn older_patch_changes(&self) -> PathBuf {
+        self.root.join(".cache/parity/older-patch-changes")
     }
 }
 

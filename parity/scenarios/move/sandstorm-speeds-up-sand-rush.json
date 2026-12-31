@@ -1,6 +1,6 @@
 {
   "about": "A sandstorm from a move doubles a Sand Rush ally's Speed",
-  "subjects": ["condition:sandstorm", "ability:sandrush"],
+  "subjects": ["move:sandstorm", "condition:sandstorm", "ability:sandrush"],
   "expect": ["|move|p1a: Dragapult|Sandstorm|p1a: Dragapult\n|-weather|Sandstorm\n|move|p1b: Excadrill|Nasty Plot|p1b: Excadrill\n|-boost|p1b: Excadrill|spa|2\n|move|p2a: Garchomp|Swords Dance|p2a: Garchomp"],
   "regulation": "M-D",
   "patch": null,

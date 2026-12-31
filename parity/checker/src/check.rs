@@ -9,7 +9,9 @@
 //! on the engine, which has to refuse them too and ask the same afterwards; [`refusals`]
 //! does that, and the step is played from the state the last refusal left. A recording can
 //! end with a step after the battle is over that has only refused choices, so there's
-//! nothing more to play.
+//! nothing more to play. Every set of choices given to a step, refused or taken, is also
+//! given to the engine's `check_choice`, which has to give the same answer
+//! (`choice_agreement.rs`); a disagreement is a failure.
 //!
 //! A finished step's log, requests and state are put in Showdown's form by
 //! [`showdown`] to be compared. Speed ties are given to the engine by name, and a name
@@ -30,6 +32,7 @@ use ps_engine::{
 };
 
 use crate::choice;
+use crate::choice_agreement;
 use crate::compare;
 use crate::engine_events::{self, EngineEvent};
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot, Step};
@@ -38,6 +41,13 @@ use crate::showdown;
 use crate::shown_steps::{Progress, Shown};
 use crate::starting_pokemon::{self, StartingPokemon};
 use crate::verdict::{Difference, Failure, Mismatch, Part, Place, Verdict};
+
+/// The first patch whose Showdown reads a team choice in brackets, such as `team [1, 2]`.
+const TEAM_IN_BRACKETS_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
 
 /// How a scenario went, and how far it got.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -274,8 +284,12 @@ fn take_step(
     };
     let result = step(numbers);
     see(&result);
+    let disagreement = choice_agreement::disagreement(state, choices, &result);
     let stopped = match result {
         Ok(output) => {
+            if let Some(why) = disagreement {
+                return Err((Stop::Failed(why), Shown::finished(&output)));
+            }
             return match played(&output) {
                 Ok(played) => Ok((played, output)),
                 Err(why) => Err((why, Shown::finished(&output))),
@@ -284,6 +298,9 @@ fn take_step(
         Err(stopped) => stopped,
     };
     let shown = Shown::partway(&stopped, state);
+    if let Some(why) = disagreement {
+        return Err((Stop::Failed(why), shown));
+    }
     let why = match stopped.error {
         StepError::Unported(what) => Stop::Unported(what.into_owned()),
         StepError::RollsExhausted => {
@@ -337,8 +354,11 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
             // A move's random target is given by name, as ties are. Other picks, such as
             // whose ability Trace copies, have no name in the recordings, and are compared
             // as samples. A target the recording should have named still differs then: its
-            // number isn't among the recording's rolls.
-            (RollValue::Pick(_), true) => {}
+            // number isn't among the recording's rolls. A number given by name, as where
+            // White Herb's queued check goes among those tied with it before 2026.6.17, is
+            // Showdown's draw for a tie: like a tie's order, it isn't among the recording's
+            // rolls, and a wrong one shows in what follows.
+            (RollValue::Pick(_) | RollValue::Number(_), true) => {}
             (RollValue::Pick(_), false) => {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
@@ -360,21 +380,24 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
             p2: serde_json::Value::Null,
         },
     };
+    let state = showdown::snapshot::snapshot(&output.state)
+        .map_err(|what| Stop::Failed(format!("the checker doesn't know {what}")))?;
     Ok(compare::Played {
         rolls,
         ties,
         log,
         requests,
-        state: showdown::snapshot::snapshot(&output.state),
+        state,
     })
 }
 
 /// Reads a step's choices into the engine's terms. A switch to a Pokémon by name looks
 /// it up in the battle, as Showdown does: by its name, ignoring case, or its species.
-pub(crate) fn read_choices(
-    choices: &Choices,
-    state: &BattleState,
-) -> Result<ps_engine::Choices, String> {
+///
+/// # Errors
+///
+/// If a choice can't be read, or names a Pokémon or move the battle doesn't have.
+pub fn read_choices(choices: &Choices, state: &BattleState) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
         let pokemon = |name: &str| {
             let lineup = state.side(side).lineup();
@@ -414,6 +437,13 @@ pub(crate) fn read_choices(
             Phase::NotStarted | Phase::Ended(_) => None,
         };
         let listed = text.strip_prefix("team ").and_then(choice::bracketed);
+        // Showdown before 2026.6.17 reads no brackets in a team choice: it reads `[1` as a
+        // place, which isn't a number, and refuses the choice as invalid.
+        if listed.is_some() && state.patch() < TEAM_IN_BRACKETS_FROM {
+            return Err(format!(
+                "{text:?} is in brackets, which Showdown doesn't read yet"
+            ));
+        }
         if let (Some(listed), Some(bring)) = (listed, bring)
             && listed.split(',').count() > bring
         {
@@ -514,7 +544,7 @@ mod tests {
         let outcome = check(&scenario, &recording);
         assert_eq!(
             outcome.verdict,
-            Verdict::Unported("move: Sticky Web".to_owned())
+            Verdict::Unported("move: Power Shift".to_owned())
         );
         let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
         assert_eq!(outcome.lines, started);
@@ -648,6 +678,42 @@ mod tests {
         let verdict = check(&scenario, &recording).verdict;
         let expected = "mismatch: setup: the recording leaves out p1's Pokémon 2";
         assert_eq!(verdict.to_string(), expected);
+    }
+
+    #[test]
+    fn a_wrong_disguise_off_the_field_is_a_mismatch() {
+        let read = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
+        let name = "illusion-disguise-kept-off-the-field-before-2026-12-2";
+        let scenario: Scenario = serde_json::from_value(read(include_str!(
+            "../../scenarios/ability/illusion-disguise-kept-off-the-field-before-2026-12-2.json"
+        )))
+        .unwrap();
+        let mut recording: Recording = serde_json::from_value(read(include_str!(
+            "../../recordings/ability/illusion-disguise-kept-off-the-field-before-2026-12-2.json"
+        )))
+        .unwrap();
+        assert_eq!(
+            check(&scenario, &recording).verdict,
+            Verdict::Match,
+            "{name}"
+        );
+
+        // At the last step Zoroark is off the field, still looking like Snorlax.
+        let last = recording.steps.len() - 1;
+        let zoroark = recording.steps[last].state.sides[0].pokemon[0]
+            .as_mut()
+            .unwrap();
+        assert_eq!(
+            (zoroark.position.as_deref(), zoroark.illusion),
+            (None, Some(2))
+        );
+        zoroark.illusion = Some(1);
+        let verdict = check(&scenario, &recording).verdict;
+        let Verdict::Mismatch(Mismatch::Difference(difference)) = verdict else {
+            panic!("expected a difference: {verdict}");
+        };
+        let part = Part::State("/sides/0/pokemon/0/illusion".to_owned());
+        assert_eq!(difference.place, Place::Step { index: last, part });
     }
 
     #[test]

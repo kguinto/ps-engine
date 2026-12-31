@@ -2,8 +2,9 @@
 //! Switch and Flip Turn: Showdown's `switchFlag` and its mid-turn switch request.
 //!
 //! An attack with `selfSwitch` that hits marks its user to switch out, if the user
-//! still has HP and its side has someone to bring in. A user that faints before its
-//! action is over doesn't switch, as Showdown's `faint` clears the mark.
+//! still has HP and its side has someone to bring in (before patch 2026.9.9, whether or
+//! not anyone can come in). A user that faints before its action is over doesn't
+//! switch, as Showdown's `faint` clears the mark.
 //!
 //! Once the move's action is over, after the check for waiting effects that ends every
 //! action, Showdown asks the user's player who comes in, and the other player waits
@@ -34,19 +35,38 @@
 //! for both. Only the Pokémon whose action it was has its move named on the switch
 //! line.
 
+use std::borrow::Cow;
+
 use ps_data::SelfSwitch;
 
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::state::TurnQueue;
 use crate::switch_request::{self, Ending};
+use crate::turn;
 use crate::use_move::MoveAction;
-use crate::{MoveId, PokemonId, Position, StepError};
+use crate::{MoveId, PatchId, PokemonId, Position, StepError};
+
+/// The first patch whose Showdown marks a Pokémon to switch out by its own move only if
+/// its side has someone to bring in (`runMoveEffects`).
+const MARKED_ONLY_IF_REPLACED_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 impl Battle<'_> {
     /// Marks a Pokémon to switch out once its move's action is over, if it still has HP
-    /// and its side has someone to bring in.
+    /// and its side has someone to bring in, unless it's a Dondozo with a Tatsugiri
+    /// inside its mouth through Commander (`conditions/commanding.rs`). Before patch
+    /// 2026.9.9, Showdown marks it with no one to bring in too, and drops the mark only
+    /// once the action is over (`switch_request.rs`), so for the rest of the action it
+    /// counts as leaving, as to Symbiosis.
     pub(crate) fn switch_out(&mut self, user: PokemonId, id: MoveId) {
-        if self.state.pokemon(user).hp() > 0 && self.can_bring_in(user.side) {
+        if self.state.pokemon(user).hp() > 0
+            && (self.can_bring_in(user.side) || self.state.patch() < MARKED_ONLY_IF_REPLACED_FROM)
+            && commanding::commander_of(self, user).is_none()
+        {
             self.mark_switching_out(user, Some(id));
         }
     }
@@ -115,9 +135,41 @@ pub(crate) fn stop(
     after: Position,
     actions: &[(MoveAction, i8)],
 ) -> Result<bool, StepError> {
+    let white_herb_checks = battle.queued_herb_checks();
+    // Revival Blessing's request goes on with the moves alone (`revival.rs`). No
+    // Champions battle can reach this: White Herb queues checks only before 2026.6.17,
+    // and no Pokémon in regulation M-A, the one played then, has Revival Blessing, nor
+    // can Copycat, the one move of M-A's that calls another's, copy it there.
+    if !white_herb_checks.is_empty()
+        && (!battle.revival_passed.is_empty()
+            || battle
+                .switching_out
+                .iter()
+                .any(|&(_, by)| by == Some(revival_blessing())))
+    {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "White Herb's queued check waiting through Revival Blessing's request, before 2026.6.17",
+        )));
+    }
     let queue = TurnQueue {
         moves: actions.to_vec(),
+        white_herb_checks,
         ..TurnQueue::default()
     };
-    switch_request::ask(battle, None, Ending::Move(after), Some(queue))
+    let asked = switch_request::ask(battle, None, Ending::Move(after), Some(queue))?;
+    // The checks wait in the state, with the moves (`replacements.rs`). With no request,
+    // the queue made here is thrown away, so they stay in `battle.herb_checks` and run
+    // after this move as usual (`turn.rs`).
+    if asked {
+        // A move moved up to go next would go before the checks and the effects of the
+        // Pokémon coming in, as Showdown's queue is sorted after the switch, and the
+        // engine runs both right after the switch lines (`replacements.rs`).
+        if !battle.herb_checks.is_empty() && turn::moved_up_to_come(actions) {
+            return Err(StepError::Unported(Cow::Borrowed(
+                "White Herb's queued check waiting through a switch request behind a move moved up, before 2026.6.17",
+            )));
+        }
+        battle.herb_checks.clear();
+    }
+    Ok(asked)
 }

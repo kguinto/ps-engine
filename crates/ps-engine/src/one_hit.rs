@@ -8,13 +8,13 @@
 //! target's substitute takes the hit instead, if the move doesn't get past it
 //! (`moves/substitute.rs`). Such a target is left out of the rest of the hit, though its
 //! side effects still take their rolls. Then, target by target, the move is checked
-//! again for whether it can affect the target (`hit_immunity.rs`), as Showdown's damage
-//! calculation does: every target passed before the first hit, but one can have become
-//! immune since, as when Symbiosis gives it an Air Balloon, which leaves it out of the
-//! rest of the hit. A hit that affects none of its targets fails (`-fail`), and nothing
-//! else happens in it. Otherwise the damage to each target is worked out (`damage.rs`),
-//! then dealt, writing a `-damage` line even when it's 0, as Showdown does, with a
-//! draining move healing its user after each by a share of the HP it took
+//! again for whether it can affect the target, and its damage is worked out
+//! (`hit_damages.rs`): a target that became immune since the first hit, as when Symbiosis
+//! gives it an Air Balloon, or one revived in its slot that waits there to switch back
+//! in, which Showdown's `spreadDamage` refuses to hurt, is left out of the rest of the
+//! hit. A hit that affects none of its targets fails, and nothing else happens in it.
+//! Otherwise the damage is dealt, writing a `-damage` line even when it's 0, as Showdown
+//! does, with a draining move healing its user after each by a share of the HP it took
 //! (`drain_and_recoil.rs`). An attack with no power against a target, as Pollen Puff
 //! against an ally, does no damage to it and writes no line. Then, target by target, the
 //! condition the attack's data asks for starts, as Whirlpool's partial trapping
@@ -28,8 +28,8 @@
 //! such as Rough Skin and Air Balloon, and Counter's and Mirror Coat's conditions, which
 //! note the hit (`moves/counter.rs`), then the attack's own code for after hurting
 //! them, as Knock Off's, then the `EmergencyExit` event for the user, with its HP from
-//! before the targets reacted (`emergency_exit.rs`), and last the check for effects
-//! waiting to act.
+//! before the targets reacted (`emergency_exit.rs`), then, before 2026.6.17, Steel
+//! Beam's cost (`moves/steelbeam.rs`), and last the check for effects waiting to act.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -40,17 +40,17 @@ use crate::arithmetic::round_fraction;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::partiallytrapped;
-use crate::damage::{self, Hit};
+use crate::damage::Hit;
 use crate::drag;
 use crate::drain_and_recoil;
 use crate::emergency_exit;
 use crate::event_runner;
-use crate::hit_immunity;
+use crate::hit_damages::{self, Damages};
 use crate::moves::{self, AttackHooks};
 use crate::side_effects;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{self, Struck};
-use crate::{Effect, Handler, LineKind, PokemonId, StepError, Tag};
+use crate::{Effect, Handler, PokemonId, StepError};
 
 /// One hit on every target, returning each target it did damage to, even 0, with the
 /// HP it took, or `None` if the hit affected none of them and failed, which ends the
@@ -76,6 +76,7 @@ pub(crate) fn hit(
             occurrence: attack.occurrence,
             earlier_damage,
             smart: attack.smart,
+            effectiveness: None,
         })
         .collect();
     // The move's own `onTryHit`, which Champions' `spreadMoveHit` runs alone at the
@@ -95,7 +96,11 @@ pub(crate) fn hit(
         behind.push(match try_primary_hit::run(battle, hit)? {
             Struck::Target => false,
             Struck::Substitute => true,
-            // Only a status move fails at a substitute among the handlers ported.
+            // Only a status move fails at a substitute among the handlers ported, and no
+            // Champions battle makes an attack fail there: Showdown's Substitute fails
+            // one only when `getDamage` gives no damage, which takes an immune target
+            // (`moves/substitute.rs`) or a power of 0 (`damage/base_power.rs`), and its
+            // other `TryPrimaryHit` handlers, Aura Break's and Gulp Missile's, never fail.
             Struck::Failed => {
                 return Err(StepError::Unported(Cow::Borrowed(
                     "an attack that fails at a target in `TryPrimaryHit`",
@@ -104,18 +109,14 @@ pub(crate) fn hit(
         });
     }
     let Some(Damages {
-        immune,
+        left_out,
         amounts,
         crits,
-    }) = damage_each(battle, attack, &all, &behind, number)?
+        reached,
+    }) = hit_damages::each(battle, attack, &all, &behind, number)?
     else {
         return Ok(None);
     };
-    let reached: Vec<Hit<'_>> = all
-        .iter()
-        .zip(behind.iter().zip(&immune))
-        .filter_map(|(hit, (&behind, &immune))| (!behind && !immune).then_some(Hit { ..*hit }))
-        .collect();
     let data = attack.usable.data;
     let mut dealt = Vec::with_capacity(reached.len());
     for (hit, &amount) in reached.iter().zip(&amounts) {
@@ -142,12 +143,12 @@ pub(crate) fn hit(
     // a substitute took it.
     let first = all
         .iter()
-        .zip(&immune)
-        .find_map(|(hit, &immune)| (!immune).then_some(hit))
+        .zip(&left_out)
+        .find_map(|(hit, &left_out)| (!left_out).then_some(hit))
         .expect("a hit that affects none of its targets has failed");
     side_effects::self_drops(battle, first)?;
-    for ((hit, &behind), &immune) in all.iter().zip(&behind).zip(&immune) {
-        if !immune {
+    for ((hit, &behind), &left_out) in all.iter().zip(&behind).zip(&left_out) {
+        if !left_out {
             side_effects::secondaries(battle, hit, behind)?;
         }
     }
@@ -164,6 +165,8 @@ pub(crate) fn hit(
         .filter_map(|(hit, amount)| amount.map(|amount| (hit, amount)))
         .collect();
     after_damage(battle, attack, &damaged)?;
+    // Before 2026.6.17, Steel Beam's cost comes here, once (`moves/steelbeam.rs`).
+    moves::steelbeam::pay_if_owed(battle, attack.user)?;
     battle.check_waiting_in_move(attack, number, None)?;
     Ok(Some(
         damaged
@@ -213,75 +216,6 @@ fn after_hit(
     Ok(())
 }
 
-/// What the damage calculation gives for each target of a hit.
-struct Damages {
-    /// Which targets were immune, of all of them.
-    immune: Vec<bool>,
-    /// The damage to each target neither behind a substitute nor immune, in order:
-    /// `None` for an attack with no power against it.
-    amounts: Vec<Option<u32>>,
-    /// Whether each of those was a critical hit.
-    crits: Vec<bool>,
-}
-
-/// Checks that the move can still affect each target not behind a substitute, then
-/// works out the damage to each that it can: Showdown's `getSpreadDamage`. Gives
-/// nothing if the hit affected none of its targets, having said it failed.
-///
-/// Showdown's damage calculation checks type immunity first. Every target passed that
-/// before the first hit, but a later hit can find one immune, as when Symbiosis has just
-/// given it an Air Balloon.
-fn damage_each(
-    battle: &mut Battle<'_>,
-    attack: &Attack<'_>,
-    all: &[Hit<'_>],
-    behind: &[bool],
-    number: Option<u8>,
-) -> Result<Option<Damages>, StepError> {
-    let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
-    let mut immune = vec![false; all.len()];
-    let mut amounts = Vec::with_capacity(all.len());
-    let mut crits = Vec::with_capacity(all.len());
-    for ((hit, &behind), immune) in all.iter().zip(behind).zip(&mut immune) {
-        if behind {
-            continue;
-        }
-        if !hit_immunity::immunity(battle, attack.usable, hit.target, true) {
-            *immune = true;
-            continue;
-        }
-        let powerless = hooks
-            .powerless
-            .is_some_and(|powerless| powerless(battle, attack.user, hit.target));
-        let (amount, crit) = if powerless {
-            (None, false)
-        } else {
-            let (amount, crit) = damage::damage(battle, hit)?;
-            (Some(amount), crit)
-        };
-        amounts.push(amount);
-        crits.push(crit);
-    }
-    if !immune.iter().all(|&immune| immune) {
-        return Ok(Some(Damages {
-            immune,
-            amounts,
-            crits,
-        }));
-    }
-    // Showdown gives up on the whole attack if its first hit affects none of its targets,
-    // which can't happen when every target has just passed the same check.
-    if number.is_none_or(|number| number == 1) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a first hit that affects none of its targets",
-        )));
-    }
-    let user = battle.pokemon_arg(attack.user);
-    battle.add(LineKind::Fail, vec![user]);
-    battle.attr_last_move(Tag::Still, None)?;
-    Ok(None)
-}
-
 /// Showdown's `runMoveEffects`, target by target: the condition the move's data asks
 /// for, then its own `onHit`, then the target's effects' (`Hit`). `crits` says which hits
 /// were critical.
@@ -313,9 +247,15 @@ fn run_move_effects(
 /// The effects of a target that react to being hit, as Anger Point does to a critical
 /// hit: Showdown's `Hit` event, with the target's `onHit` handlers, run by the event
 /// runner, after an attack and after a status move (`status_move.rs`). No ported effect
-/// has `onSourceHit`, `onAllyHit`, `onFoeHit` or `onAnyHit`, and only Anger Point and
-/// Own Tempo have an `onHit` of their own among them, both abilities, so none can tie,
-/// and no roll is named.
+/// has `onSourceHit`, `onAllyHit`, `onFoeHit` or `onAnyHit`. Those with an `onHit` of
+/// their own are two abilities, Anger Point and Own Tempo, and the conditions of Focus
+/// Punch and Beak Blast, which only a Pokémon about to use that move has, so no two
+/// can tie, and no roll is named. Champions' Encore can change a Pokémon's move after
+/// one of those conditions has started, starting the other's, but only into a move the
+/// Pokémon knows, and only Toucannon learns Beak Blast, which can't learn Focus Punch
+/// (ps-data's learnsets, as Showdown's Champions learnsets). Showdown's Protect-like
+/// conditions have an `onHit` too, but it acts only on Z-Moves and Max Moves, which
+/// Champions doesn't have.
 ///
 /// # Errors
 ///

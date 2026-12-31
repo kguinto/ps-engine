@@ -78,6 +78,10 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     Ok(text)
 }
 
+/// An argument as Showdown writes it in a line of `kind`.
+///
+/// A kind of argument the checker doesn't know yet is an error, [`unwritten`]: the tests
+/// fail if there is one.
 fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<String, String> {
     Ok(match arg {
         Arg::Pokemon(pokemon) => pokemon_name(pokemon, state),
@@ -106,8 +110,8 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         Arg::BareEffect(effect) => text::effect(*effect)?,
         Arg::KindedEffect(effect) => text::full_effect(*effect)?,
         Arg::Hp(hp) => match half {
-            Half::Secret => text::exact_hp(hp),
-            Half::Public => text::shared_hp(hp),
+            Half::Secret => text::exact_hp(hp.hp, hp.max_hp, hp.status),
+            Half::Public => text::shared_hp(hp.hp, hp.max_hp, hp.status),
         },
         Arg::Stat(stat) => stat_name(*stat).to_owned(),
         Arg::Tag(tag, value) => {
@@ -123,7 +127,7 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
                 }
                 Some(other) => Some(self::arg(other, kind, state, half)?),
             };
-            let tag = tag_name(*tag);
+            let tag = tag_name(*tag).ok_or_else(|| format!("how Showdown writes {tag:?}"))?;
             value.map_or_else(|| format!("[{tag}]"), |value| format!("[{tag}] {value}"))
         }
         Arg::Species(species) => text::species(*species),
@@ -131,7 +135,14 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         // A move's condition is named as the move, without its kind.
         Arg::MoveCondition(id) => text::effect(Effect::Move(*id))?,
         Arg::Text(text) => text.to_string(),
+        // A kind added to the engine since.
+        _ => return Err(unwritten(arg)),
     })
+}
+
+/// The error for a kind of argument the checker doesn't know how to write.
+fn unwritten(arg: &Arg) -> String {
+    format!("how Showdown writes {arg:?}")
 }
 
 /// `p1a: Chompy` on the field, `p1: Chompy` off it.
@@ -156,8 +167,10 @@ pub(crate) const fn stat_name(stat: BoostStat) -> &'static str {
     }
 }
 
-const fn tag_name(tag: Tag) -> &'static str {
-    match tag {
+/// A tag as Showdown writes it in brackets, or `None` for one the checker doesn't know
+/// yet: the tests fail if there is one.
+const fn tag_name(tag: Tag) -> Option<&'static str> {
+    Some(match tag {
         Tag::From => "from",
         Tag::Of => "of",
         Tag::Silent => "silent",
@@ -181,7 +194,9 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Premajor => "premajor",
         Tag::Weak => "weak",
         Tag::Ability => "ability",
-    }
+        // A tag added to the engine since.
+        _ => return None,
+    })
 }
 
 /// The name Showdown gives a kind of line.
@@ -221,6 +236,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Block => "-block",
         LineKind::SingleMove => "-singlemove",
         LineKind::SingleTurn => "-singleturn",
+        LineKind::ZBroken => "-zbroken",
         LineKind::VolatileStart => "-start",
         LineKind::VolatileEnd => "-end",
         LineKind::MustRecharge => "-mustrecharge",
@@ -230,8 +246,10 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Win => "win",
         LineKind::Tie => "tie",
         LineKind::DetailsChange => "detailschange",
+        LineKind::Replace => "replace",
         LineKind::FormeChange => "-formechange",
         LineKind::Mega => "-mega",
+        LineKind::Transform => "-transform",
         LineKind::Prepare => "-prepare",
         LineKind::Ability => "-ability",
         LineKind::EndAbility => "-endability",
@@ -253,6 +271,36 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::FieldActivate => "-fieldactivate",
         LineKind::SideStart => "-sidestart",
         LineKind::SideEnd => "-sideend",
+        LineKind::SwapSideConditions => "-swapsideconditions",
         other => return Err(format!("how Showdown writes a {other:?} line")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::check::set_up;
+    use crate::recording::tests::example;
+
+    #[test]
+    fn every_arg_is_written() {
+        let (scenario, _) = example();
+        let state = set_up(&scenario).unwrap();
+        let unwritten: Vec<Arg> = ps_engine::variant_examples::args()
+            .into_iter()
+            .filter(|example| {
+                arg(example, LineKind::Move, &state, Half::Secret) == Err(unwritten(example))
+            })
+            .collect();
+        assert!(unwritten.is_empty(), "no way to write {unwritten:?}");
+    }
+
+    #[test]
+    fn every_tag_is_named() {
+        let unnamed: Vec<Tag> = ps_engine::variant_examples::tags()
+            .into_iter()
+            .filter(|tag| tag_name(*tag).is_none())
+            .collect();
+        assert!(unnamed.is_empty(), "no names for {unnamed:?}");
+    }
 }

@@ -2,16 +2,25 @@
 //! decided which those are (`use_move.rs`): Showdown's `spreadMoveHit` for a status move.
 //!
 //! First the move's own check that it can hit (`onTryHit`), at the first target only,
-//! as Showdown does: no spread move has one. Then Showdown's `TryPrimaryHit` event runs
-//! for each target (`try_primary_hit.rs`): a target behind a substitute that the move
-//! doesn't get past is taken out, with a `-fail` for each (`moves/substitute.rs`).
-//! Only then does the move act on each target left, in order: it changes stats, heals,
-//! gives a status, confuses the target, as Confuse Ray does (`conditions/confusion.rs`),
-//! or does what its code does; then the target's effects react to the hit (Showdown's
-//! `Hit` event, `one_hit.rs`), as Own Tempo says it can't be confused; then the move
-//! forces the target out, as Roar does. So a spread move such as Sweet Scent says it
-//! failed against a substitute before it lowers the other target's evasion. A move aimed
-//! at the field or a side acts once, and nothing reacts to it.
+//! as Showdown does: no spread move has one. If it says no, the move fails, with `-fail`
+//! for Showdown's `false`, or with nothing more for `null` or `NOT_FAIL`, once the
+//! check has said why itself, as a second Substitute does. Then Showdown's
+//! `TryPrimaryHit` event runs for each target (`try_primary_hit.rs`): a target behind a
+//! substitute that the move doesn't get past is taken out, with a `-fail` for each
+//! (`moves/substitute.rs`). Only then does the move act on each target left, in order:
+//! it changes stats, heals, gives a status, confuses the target, as Confuse Ray does
+//! (`conditions/confusion.rs`), or does what its code does; then the target's effects
+//! react to the hit (Showdown's `Hit` event, `one_hit.rs`), as Own Tempo says it can't be
+//! confused; then the move forces the target out, as Roar does. So a spread move such as
+//! Sweet Scent says it failed against a substitute before it lowers the other target's
+//! evasion. A move aimed at the field or a side acts once, and nothing reacts to it.
+//!
+//! A Pokémon revived in its slot that waits there to switch back in isn't active, and
+//! Showdown refuses to change its stats, which makes a move such as Charm fail loudly
+//! there, to heal it, or to give it a status, but a condition such as Yawn's starts on
+//! it, unnumbered (`conditions/lifecycle.rs`), until it switches in. A move such as Roar
+//! forces it out as any target, so another is dragged in to its slot in its place
+//! (`drag.rs`).
 //!
 //! A move that confuses fails, `-fail`, once it has acted on every target, if the
 //! confusion failed loudly at one, as at a target confused already, and the move did
@@ -37,9 +46,10 @@ use crate::conditions::confusion;
 use crate::damage::Hit;
 use crate::drag;
 use crate::emergency_exit;
-use crate::moves::Usable;
+use crate::moves::{OwnTryHit, Usable};
 use crate::one_hit;
 use crate::set_status::Outcome;
+use crate::status_guards::Refusal;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{self, Struck};
@@ -52,7 +62,10 @@ use crate::{Arg, Effect, Handler, LineKind, PokemonId, Position, StepError, Tag}
 /// Gives back the targets a spread move's `[spread]` names: all it reached, unless it
 /// did nothing to any, as Showdown's `hitStepMoveHitLoop` counts every target as hit
 /// once one hit counts, and none if all failed. A target whose substitute made the move
-/// fail counts, as Showdown's `null` isn't a failure there.
+/// fail counts, as Showdown's `null` isn't a failure there. A move aimed at the field or
+/// a side gives back the Pokémon it's aimed at if it did something, and nobody if not.
+/// It gives back nobody, too, if the move's own check ([`OwnTryHit`]) said no, loudly or
+/// quietly. So the move worked if it gives back anyone (`move_result.rs`).
 pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -69,17 +82,29 @@ pub(crate) fn run(
         // Showdown's `singleEvent('TryHit')`, not its `TryHit` event (`try_hit.rs`).
         let effect = Effect::Move(usable.id);
         let holder = Bearer::Pokemon(user);
-        let hits = battle.run_single_event(effect, holder, Handler::TryHit, |battle| {
-            Ok(try_hit(battle, user, first))
-        })?;
-        if !hits {
-            fail(battle, user)?;
+        let refused =
+            battle.run_single_event(effect, holder, Handler::TryHit, |battle| match try_hit {
+                OwnTryHit::Check(check) => {
+                    Ok((!check(battle, user, first)).then_some(Refusal::Loud))
+                }
+                OwnTryHit::Act(act) => act(battle, user, first),
+            })?;
+        // Showdown's `spreadMoveHit` writes `-fail` only for `false`, but the move fails
+        // either way.
+        if let Some(refusal) = refused {
+            if refusal == Refusal::Loud {
+                fail(battle, user)?;
+            }
             return Ok(Vec::new());
         }
     }
     if targets::at_field_or_side(usable.data.target) {
-        apply(battle, usable, user, first, occurrence, None)?;
-        return Ok(reached.to_vec());
+        let applied = apply(battle, usable, user, first, occurrence, None)?;
+        return Ok(if applied == Applied::Did {
+            reached.to_vec()
+        } else {
+            Vec::new()
+        });
     }
     let effect = Effect::Move(usable.id).name();
     let at = |battle: &Battle<'_>, target| Hit {
@@ -92,6 +117,7 @@ pub(crate) fn run(
         occurrence,
         earlier_damage: 0,
         smart: false,
+        effectiveness: None,
     };
     // Showdown's `TryPrimaryHit`, target by target, where a substitute makes the move
     // fail at its holder.
@@ -101,6 +127,8 @@ pub(crate) fn run(
         match try_primary_hit::run(battle, &event)? {
             Struck::Target => hit.push(target),
             Struck::Failed => {}
+            // Unreachable: Showdown's Substitute takes no hit from a status move, which
+            // gets no damage from `getDamage` and fails there (`moves/substitute.rs`).
             Struck::Substitute => {
                 return Err(StepError::Unported(Cow::Borrowed(
                     "a status move that hits a substitute in `TryPrimaryHit`",
@@ -172,8 +200,16 @@ fn apply(
     event: Option<&Hit<'_>>,
 ) -> Result<Applied, StepError> {
     let id = usable.id;
-    let boosted = !usable.boosts.is_empty()
-        && battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
+    // Showdown's `boost` gives `null` when no stat changed, which counts as having done
+    // nothing unless the move does something else, but `false` for a Pokémon revived in
+    // its slot that waits there to switch back in, which isn't active, and the move then
+    // fails loudly.
+    let boosts = !usable.boosts.is_empty();
+    let waiting = battle.inactive_in_slot.contains(&target);
+    let boosted =
+        boosts && battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
+    // Something that changes counts as having done something, whatever else did nothing.
+    let mut did = boosted;
     if let Some((numerator, denominator)) = usable.data.heal {
         let pokemon = battle.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
@@ -183,23 +219,40 @@ fn apply(
             battle.attr_last_move(Tag::Still, None)?;
             return Ok(Applied::Quiet);
         }
-        // Showdown rounds to the nearest, halves up, and doesn't clamp.
+        // Showdown rounds to the nearest, halves up, and doesn't clamp. Effects may stop
+        // the heal, as Heal Block does (`try_heal.rs`), and the move then fails, as it
+        // does at a Pokémon waiting in its slot, which Showdown's `heal` refuses after
+        // its effects have been asked.
         let amount = round_fraction(max, numerator, denominator);
+        let amount = battle.try_heal(target, Some(user), Effect::Move(id).into(), amount)?;
+        if amount == 0 || waiting {
+            fail(battle, user)?;
+            return Ok(Applied::Quiet);
+        }
         let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
         battle.set_hp(target, healed);
         let line = vec![battle.pokemon_arg(target), Arg::Hp(battle.hp_info(target))];
         battle.add_with_hp(target, LineKind::Heal, line);
+        did = true;
     }
     // A status that can't start stops the rest of what the move does, saying nothing
     // more.
-    if let Some(status) = usable.data.status
-        && battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started
-    {
-        return Ok(Applied::Quiet);
+    if let Some(status) = usable.data.status {
+        if battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started {
+            return Ok(Applied::Quiet);
+        }
+        did = true;
     }
+    // Showdown counts a move that tried nothing as having done something.
+    let mut applied = if boosts && !did && waiting {
+        Applied::Failed
+    } else if boosts && !did {
+        Applied::Quiet
+    } else {
+        Applied::Did
+    };
     // Confusion from the move's data, as Confuse Ray's and Flatter's. A ported move's
     // code starts its own condition.
-    let mut applied = Applied::Did;
     if usable.hooks.is_none() && usable.data.volatile_status.as_deref() == Some("confusion") {
         applied = match confusion::try_start(battle, target, user, Effect::Move(id))? {
             _ if boosted => Applied::Did,
@@ -240,7 +293,13 @@ fn apply(
         let name = Effect::Move(usable.id).name();
         let moment = attack::moment(battle, position, name, user, target, None);
         let dragged_in = drag::roll_name(battle, moment, occurrence);
-        battle.force_out(user, target, dragged_in)?;
+        // Commander's conditions refuse outright, which Showdown's `forceSwitch` makes a
+        // failure of a status move.
+        if battle.force_out(user, target, dragged_in)? {
+            battle.add_fail(user);
+            battle.attr_last_move(Tag::Still, None)?;
+            applied = Applied::Quiet;
+        }
     }
     // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
     // 0 HP, with no line until the faint is told.
@@ -249,4 +308,51 @@ fn apply(
         battle.queue_faint(user, Some(user), true);
     }
     Ok(applied)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::moves::usable;
+    use crate::{LogEntry, MoveId, Rolls, sample_battle};
+
+    /// Life Dew from p1a on p1b, which has 1 HP left and may wait in its slot to switch
+    /// back in: what it did there, p1b's HP after, and the kinds of lines written.
+    fn life_dew_on_the_partner(waiting: bool) -> (Applied, u16, Vec<LineKind>) {
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let at = |position| state.at(position).expect("on the field");
+        let (user, partner) = (at(Position::P1A), at(Position::P1B));
+        battle.set_hp(partner, 1);
+        if waiting {
+            battle.inactive_in_slot = vec![partner];
+        }
+        let life_dew = usable(&battle, MoveId::new("lifedew").expect("a move")).unwrap();
+        let applied = apply(&mut battle, &life_dew, user, partner, 1, None).unwrap();
+        let hp = battle.state.pokemon(partner).hp();
+        let kinds = battle
+            .finish()
+            .log
+            .into_iter()
+            .map(|entry| match entry {
+                LogEntry::Line(line) | LogEntry::Split { secret: line, .. } => line.kind,
+            })
+            .collect();
+        (applied, hp, kinds)
+    }
+
+    // No Champions battle can show this: Life Dew is the only move with a heal in its
+    // data aimed at anyone but its user, and only at its user's side, where the waiting
+    // Pokémon's ally is the one that revived it, and has moved.
+    #[test]
+    fn a_heal_fails_at_a_pokemon_waiting_in_its_slot() {
+        let (applied, hp, kinds) = life_dew_on_the_partner(false);
+        assert_eq!(applied, Applied::Did);
+        assert!(hp > 1);
+        assert!(kinds.contains(&LineKind::Heal));
+        let (applied, hp, kinds) = life_dew_on_the_partner(true);
+        assert_eq!(applied, Applied::Quiet);
+        assert_eq!(hp, 1);
+        assert_eq!(kinds, vec![LineKind::Fail]);
+    }
 }

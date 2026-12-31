@@ -1,5 +1,6 @@
 {
   "about": "Sheer Cold has no effect on an Ice type",
+  "subjects": ["move:sheercold"],
   "expect": ["|-immune|p2a: Ninetales|[ohko]"],
   "regulation": "M-D",
   "patch": null,

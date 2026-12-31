@@ -245,6 +245,7 @@ pub(crate) fn ended(
 /// The rampage's state: the move it locks its holder into, and how many more turns it's
 /// meant to last.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct LockedMove {
     /// The move: Showdown's `effectState.move`.
     #[serde(rename = "move")]

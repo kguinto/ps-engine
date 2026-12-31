@@ -1,0 +1,319 @@
+{
+  "about": "Klefki's Scope Lens doesn't raise the critical-hit chance of its Future Sight that lands after Klefki has fainted, as a fainted Pokémon ignores its item",
+  "subjects": [
+    "move:futuresight"
+  ],
+  "expect": [
+    "|faint|p1a: Klefki",
+    "|-end|p2a: Registeel|move: Future Sight"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000007a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "thievul",
+          "gender": "F",
+          "shiny": true,
+          "ability": "stakeout",
+          "item": "metalcoat",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "roar",
+            "grassknot",
+            "nastyplot",
+            "tailslap"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "samurotthisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sharpness",
+          "item": "sitrusberry",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "knockoff",
+            "swordsdance",
+            "vacuumwave",
+            "hydropump"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pinsir",
+          "gender": "F",
+          "shiny": false,
+          "ability": "moldbreaker",
+          "item": "normalgem",
+          "nature": "docile",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 2,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "lunge",
+            "sleeptalk",
+            "bulldoze",
+            "throatchop"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "annihilape",
+          "gender": "F",
+          "shiny": false,
+          "ability": "defiant",
+          "item": "leppaberry",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "phantomforce",
+            "nightshade",
+            "protect",
+            "coaching"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "klefki",
+          "gender": "F",
+          "shiny": false,
+          "ability": "prankster",
+          "item": "scopelens",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 2,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "spikes",
+            "mistyterrain",
+            "round",
+            "futuresight"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "flamigo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "tangledfeet",
+          "item": "chartiberry",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "thief",
+            "gigaimpact",
+            "focusenergy",
+            "wideguard"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "metagross",
+          "gender": "N",
+          "shiny": false,
+          "ability": "lightmetal",
+          "item": "metagrossite",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "raindance",
+            "psychicfangs",
+            "substitute",
+            "rockslide"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "registeel",
+          "gender": "N",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": "heatrock",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "hammerarm",
+            "rockslide",
+            "superpower",
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonocean",
+          "gender": "M",
+          "shiny": false,
+          "ability": "shielddust",
+          "item": "passhoberry",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "quiverdance",
+            "skittersmack",
+            "calmmind",
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tinkaton",
+          "gender": "F",
+          "shiny": false,
+          "ability": "moldbreaker",
+          "item": "lumberry",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "brickbreak",
+            "substitute",
+            "knockoff",
+            "babydolleyes"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "porygonz",
+          "gender": "N",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": "chilanberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "sunnyday",
+            "psyshock",
+            "zenheadbutt",
+            "recycle"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "meganium",
+          "gender": "F",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": "terrainextender",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "grassyterrain",
+            "hyperbeam",
+            "grassknot",
+            "safeguard"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 5416",
+      "p2": "team 2154"
+    },
+    {
+      "p1": "move 4 1, move 3",
+      "p2": "move 4, move 3 mega"
+    },
+    {
+      "p1": "move 1, move 2 2",
+      "p2": "move 4, move 1"
+    },
+    {
+      "p1": "move 1, move 3",
+      "p2": "move 3 1, move 2 1"
+    }
+  ]
+}

@@ -3,7 +3,8 @@
 //! Showdown's `runEvent('TrapPokemon')` and `runEvent('MaybeTrapPokemon')` in `endTurn`.
 //!
 //! Ingrain traps its holder openly (`moves/ingrain.rs`), and so do a move such as Mean
-//! Look (`conditions/trapped.rs`) and partial trapping while the move's user is on the
+//! Look (`conditions/trapped.rs`), No Retreat's condition before 2026.9.9
+//! (`moves/noretreat.rs`), and partial trapping while the move's user is on the
 //! field (`conditions/partiallytrapped.rs`): Showdown's `onTrapPokemon`. A foe's Shadow
 //! Tag traps every Pokémon on the field next to it, which in doubles is every foe,
 //! unless that Pokémon has Shadow Tag too (`effects/abilities/shadowtag.rs`):
@@ -13,7 +14,9 @@
 //! hidden trap, whichever comes first, as Showdown's `tryTrap` does, and a Ghost type
 //! can't be trapped at all: Showdown skips `MaybeTrapPokemon` for one, and `tryTrap`
 //! leaves it free. A Shed Shell sets its holder free in both events, at priority -10,
-//! after everything else has trapped it (`effects/items/shedshell.rs`).
+//! after everything else has trapped it (`effects/items/shedshell.rs`). Fairy Lock traps
+//! every Pokémon openly from the field (`moves/fairylock.rs`). After both events, each
+//! foe's species' trapping abilities may still warn the player (`trap_warning.rs`).
 //!
 //! The event runner (`event_runner.rs`) collects the handlers as Showdown's
 //! `findEventHandlers` does: the Pokémon's own (its status, conditions, ability, item
@@ -34,8 +37,9 @@ use std::ops::ControlFlow;
 use crate::battle::Battle;
 use crate::effects::{Hooks, Trap, TrapPokemon};
 use crate::event_runner::{self, Found};
+use crate::moves::noretreat;
 use crate::pokemon::Trapping;
-use crate::{Handler, Moment, PokemonId, Question, StepError, TypeName};
+use crate::{Effect, Handler, Moment, MoveId, PokemonId, Question, StepError, TypeName};
 
 /// Whether a Pokémon is trapped this turn, and whether its player is told it might be
 /// (Showdown's `trapped` and `maybeTrapped`), as the events' handlers leave them.
@@ -64,7 +68,7 @@ impl Traps {
 }
 
 /// Showdown's `runTrappingImmunity`: a Ghost type can't be trapped.
-fn can_be_trapped(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+pub(crate) fn can_be_trapped(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
     !battle
         .state
         .pokemon(pokemon)
@@ -92,8 +96,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Traps, 
     let name = battle.count_at(Moment::TrapPokemon(position), Question::EffectOrder);
     run_handlers(battle, pokemon, &mut traps, name, found)?;
     // Showdown runs this unless the Pokémon's type is known and it's a Ghost type. Reflect
-    // Type can make a type unknown (`pokemon_types.rs`); so can Transform and Imposter,
-    // which aren't ported.
+    // Type can make a type unknown (`pokemon_types.rs`); so can transforming into a foe
+    // (`transform.rs`).
     if battle.state.pokemon(pokemon).type_change().unknown || can_be_trapped(battle, pokemon) {
         let found = handlers(
             battle,
@@ -106,6 +110,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Traps, 
         let name = battle.count_at(Moment::MaybeTrapPokemon(position), Question::EffectOrder);
         run_handlers(battle, pokemon, &mut traps, name, found)?;
     }
+    crate::trap_warning::warn(battle, pokemon, &mut traps)?;
     Ok(traps)
 }
 
@@ -125,9 +130,10 @@ fn handlers(
     let (foe_handler, foe_pick) = foe;
     let hook = |hooks: &Hooks| own_pick(hooks).map(|trap| (trap.priority, trap.run));
     let mut found = Vec::new();
-    if !battle.fainted(pokemon) {
+    let holders = battle.event_holders(pokemon, None);
+    if holders.own {
         found = event_runner::on_pokemon(battle, pokemon, own_handler, hook);
-        for holder in battle.foes(pokemon) {
+        for &holder in &holders.foes {
             found.extend(event_runner::on_pokemon(
                 battle,
                 holder,
@@ -143,6 +149,11 @@ fn handlers(
         ));
     }
     found.extend(event_runner::on_field(&battle.state, own_handler, hook));
+    // No Retreat's condition has an `onTrapPokemon` only before 2026.9.9.
+    if !noretreat::traps_itself(battle) {
+        let condition = Effect::Move(MoveId::new("noretreat").expect("No Retreat is a move"));
+        found.retain(|handler| handler.effect != condition);
+    }
     found
 }
 

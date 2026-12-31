@@ -11,8 +11,13 @@
 //! then hazards in the order they were set. A condition on the slot, as Healing Wish's,
 //! or a hazard acts for the Pokémon coming in, as if it were that Pokémon's. Pokémon with
 //! the same recorded speed are put in order once, before any effect runs, by the roll
-//! `t<turn>:switch-in:effect-order`. The engine asks for it only if two tied Pokémon
-//! both have an effect at the same priority, since otherwise the order can't matter.
+//! `t<turn>:switch-in:effect-order`. Showdown sorts everyone on the field for it
+//! (`getAllActive(true)`, fainted or not), whether or not they have an effect, so once
+//! any effect acts, every tied group is rolled here too: the roll lists every order of
+//! each, with Showdown's odds, and takes as many numbers from a list as Showdown's
+//! shuffle does, though where a Pokémon with no effect goes changes nothing, so the roll
+//! says it matters only if two with an effect are tied together. When no effect acts,
+//! no order can change anything, so the ties are only traced.
 //!
 //! An effect is skipped if its holder has fainted or no longer has it by the time its
 //! turn comes, as when White Herb has already been used up, or Toxic Spikes have been
@@ -98,6 +103,7 @@ pub(crate) fn run_effects(
     entering: &[PokemonId],
 ) -> Result<(), StepError> {
     battle.moment = Moment::SwitchIn;
+    battle.awaiting_switch_in = false;
     if let Some(error) = entering
         .iter()
         .find_map(|id| effects::unported(battle, *id))
@@ -226,7 +232,7 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
 }
 
 /// Everyone on the field, fastest first by recorded speed, with ties settled by a roll
-/// where they matter.
+/// once any effect acts, as Showdown sorts them all.
 fn speed_order(
     battle: &mut Battle<'_>,
     waiting: &[Waiting],
@@ -240,40 +246,17 @@ fn speed_order(
         .collect();
     order.sort_by_key(|(speed, position)| (-speed, *position));
 
-    // Tied Pokémon whose effects share a priority with another tied Pokémon's.
-    let mut groups = Vec::new();
-    let mut unrolled = Vec::new();
-    for tied in tied_groups(&order) {
-        let priorities = |position: Position| {
-            waiting
-                .iter()
-                .filter(move |w| w.position == position)
-                .map(|w| w.hook.priority)
-        };
-        let group: Vec<Position> = tied
-            .iter()
-            .copied()
-            .filter(|p| {
-                priorities(*p).any(|priority| {
-                    tied.iter()
-                        .any(|q| q != p && priorities(*q).any(|other| other == priority))
-                })
-            })
-            .collect();
-        if group.len() > 1 {
-            groups.push(group);
-        } else {
-            unrolled.push(tied);
-        }
-    }
-    // Showdown sorts everyone on the field, so it meets the ties that can't matter too.
-    battle.trace_tie(name, &unrolled, false);
+    let groups = tied_groups(&order);
     let mut order: Vec<Position> = order.into_iter().map(|(_, p)| p).collect();
-    if groups.is_empty() {
+    if waiting.is_empty() || groups.is_empty() {
+        // With no effect to act, no order can change anything, so the ties Showdown
+        // meets are only traced.
+        battle.trace_tie(name, &groups, false);
         return Ok(order);
     }
     battle.trace_tie(name, &groups, true);
-    let settled = battle.dice.order(name, &groups)?;
+    let acting: Vec<Position> = waiting.iter().map(|w| w.position).collect();
+    let settled = battle.dice.field_order(name, &groups, &acting)?;
     for (group, settled) in groups.iter().zip(settled) {
         let mut places: Vec<usize> = group
             .iter()
@@ -290,4 +273,159 @@ fn speed_order(
         }
     }
     Ok(order)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::state::BattleState;
+    use crate::trace::{Holder, TraceEvent};
+    use crate::{ItemId, Odds, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle};
+
+    /// The sample battle, with p1a, p1b, p2a and p2b given the recorded speeds `speeds`,
+    /// in that order, p1a holding `item` and each of `holders` holding it too, and the
+    /// ids of the Pokémon in those places.
+    fn field_at(item: &str, speeds: [i32; 4], holders: &[usize]) -> (BattleState, [PokemonId; 4]) {
+        let (mut state, ids) = sample_battle::at_speeds(item, speeds);
+        let item = ItemId::new(item).unwrap();
+        for &holder in holders {
+            state.pokemon_for_test(ids[holder]).set_item(Some(item));
+        }
+        (state, ids)
+    }
+
+    /// The position of `side` and `slot`.
+    fn at(side: SideId, slot: Slot) -> Position {
+        Position::new(side, slot)
+    }
+
+    /// A tie traced: the groups tied, and whether it was rolled.
+    type Tie = (Vec<Vec<Position>>, bool);
+
+    /// Runs the effects of everyone on `state` as if all four had just come in, with the
+    /// order of everyone on the field set to `chosen`, if given. Gives back the Pokémon
+    /// whose effects ran, in order, the rolls taken and the ties traced, each with
+    /// whether it was rolled.
+    fn all_come_in(
+        state: &BattleState,
+        entering: [PokemonId; 4],
+        chosen: Option<RollValue>,
+    ) -> (Vec<PokemonId>, Vec<RollRecord>, Vec<Tie>) {
+        let mut naming = Battle::new(state, Rolls::likeliest(), false);
+        naming.moment = Moment::SwitchIn;
+        let name = naming.count_moment(Question::EffectOrder);
+        let chosen: BTreeMap<_, _> = chosen.map(|value| (name, value)).into_iter().collect();
+        let rolls = Rolls {
+            chosen: &chosen,
+            ..Rolls::likeliest()
+        };
+        let mut battle = Battle::new(state, rolls, true);
+        run_effects(&mut battle, &entering).unwrap();
+        assert!(battle.dice.records().iter().all(|record| record.chosen));
+        let rolled = battle.dice.records().to_vec();
+        let mut ran = Vec::new();
+        let mut ties = Vec::new();
+        for event in std::mem::take(&mut battle.recorder).finish() {
+            match event {
+                TraceEvent::Handler {
+                    holder: Holder::Pokemon(pokemon),
+                    ..
+                } => ran.push(pokemon.id),
+                TraceEvent::Tie {
+                    name: tied_at,
+                    tied,
+                    rolled,
+                    ..
+                } if tied_at == name => ties.push((tied, rolled)),
+                _ => {}
+            }
+        }
+        (ran, rolled, ties)
+    }
+
+    #[test]
+    fn everyone_on_the_field_is_sorted_though_only_some_have_an_effect() {
+        // All four tie on Speed, and only p1a and p2b hold a Misty Seed: Showdown
+        // shuffles all four, so the roll lists every order of the four, and the order set
+        // by name puts p2b first.
+        let (state, ids) = field_at("mistyseed", [100; 4], &[3]);
+        let [p1a, _, _, p2b] = ids;
+        let order = vec![
+            at(SideId::P2, Slot::B),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::A),
+        ];
+        let (ran, rolled, _) = all_come_in(&state, ids, Some(RollValue::Order(order.clone())));
+        assert_eq!(ran, vec![p2b, p1a]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert!(record.matters);
+        assert_eq!(
+            record.default,
+            RollValue::Order(vec![
+                at(SideId::P1, Slot::A),
+                at(SideId::P1, Slot::B),
+                at(SideId::P2, Slot::A),
+                at(SideId::P2, Slot::B),
+            ])
+        );
+        assert_eq!(record.options.len(), 24);
+        let odds = Odds {
+            numerator: 1,
+            denominator: 24,
+        };
+        assert!(record.options.iter().all(|option| option.odds == odds));
+        // One number for each place but the last, as Showdown's shuffle of four takes.
+        assert_eq!(record.numbers.len(), 3);
+    }
+
+    #[test]
+    fn one_with_an_effect_is_shuffled_with_those_it_ties_with() {
+        // p1a, p1b and p2a tie on Speed and only p1a holds a Misty Seed: no two with an
+        // effect tie, but Showdown still shuffles the three, so the roll is made, with
+        // every order of the three, and a value naming them all is taken.
+        let (state, ids) = field_at("mistyseed", [100, 100, 100, 50], &[]);
+        let order = vec![
+            at(SideId::P2, Slot::A),
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+        ];
+        let (ran, rolled, ties) = all_come_in(&state, ids, Some(RollValue::Order(order.clone())));
+        assert_eq!(ran, vec![ids[0]]);
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, RollValue::Order(order));
+        assert!(!record.matters);
+        assert_eq!(record.options.len(), 6);
+        assert_eq!(record.numbers.len(), 2);
+        let group = vec![
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+        ];
+        assert_eq!(ties, vec![(vec![group], true)]);
+    }
+
+    #[test]
+    fn a_tie_with_no_effect_to_act_is_traced_but_not_rolled() {
+        // All four tie on Speed and nobody has an effect that acts as it comes in: no
+        // order can change anything, so the tie is only traced.
+        let (state, ids) = field_at("leftovers", [100; 4], &[]);
+        let (ran, rolled, ties) = all_come_in(&state, ids, None);
+        assert!(ran.is_empty());
+        assert!(rolled.is_empty());
+        let everyone = vec![
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P2, Slot::B),
+        ];
+        assert_eq!(ties, vec![(vec![everyone], false)]);
+    }
 }

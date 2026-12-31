@@ -90,7 +90,10 @@ export interface Scenario {
 
 /** The result of a named roll, in the same form as the engine's `RollValue`. */
 export type RollValue =
-  { order: string[] } | { effect_order: [string, string][] } | { pick: { position: string } };
+  | { order: string[] }
+  | { effect_order: [string, string][] }
+  | { pick: { position: string } }
+  | { number: number };
 
 /** A tie that the engine's roll names don't cover. */
 export interface UnnamedTie {
@@ -157,6 +160,11 @@ export interface PokemonSnapshot {
   volatiles: Timed;
   /** Each move's id, PP and maximum PP. */
   moves: [string, number, number][];
+  /**
+   * Who Illusion disguises it as: that Pokémon's place in its team as entered, from 0,
+   * numbered as the side's `pokemon` are. Left out when it isn't disguised.
+   */
+  illusion?: number;
 }
 
 /** The parts of a battle's state that are compared. */

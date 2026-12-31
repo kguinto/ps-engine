@@ -9,6 +9,7 @@ use crate::{
 
 /// A request for each side.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Requests {
     /// Player 1's.
     pub p1: Request,
@@ -73,6 +74,7 @@ pub enum Request {
     clippy::struct_excessive_bools,
     reason = "each is a separate fact, as in Showdown's requests"
 )]
+#[non_exhaustive]
 pub struct ActiveOptions {
     /// The moves it can pick from. Empty when it's locked.
     pub moves: Vec<MoveOption>,
@@ -109,6 +111,7 @@ pub enum Locked {
 
 /// A move a Pokémon can pick.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct MoveOption {
     /// The move.
     pub id: MoveId,
@@ -125,6 +128,7 @@ pub struct MoveOption {
 
 /// A side, as its own player sees it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct SideInfo {
     /// Which side.
     pub id: SideId,
@@ -141,6 +145,7 @@ pub struct SideInfo {
     clippy::struct_excessive_bools,
     reason = "each is a separate fact, as in Showdown's requests"
 )]
+#[non_exhaustive]
 pub struct PokemonInfo {
     /// Its name.
     pub name: String,
@@ -172,6 +177,8 @@ pub struct PokemonInfo {
     pub item: Option<ItemId>,
     /// It's inside its partner's mouth, through Commander.
     pub commanding: bool,
-    /// Its slot is choosing who to bring back with Revival Blessing.
+    /// It used Revival Blessing this turn and hasn't revived anyone yet: its slot keeps
+    /// the move's mark, as Showdown's `reviving` shows, whether or not this request asks
+    /// it whom to bring back.
     pub reviving: bool,
 }

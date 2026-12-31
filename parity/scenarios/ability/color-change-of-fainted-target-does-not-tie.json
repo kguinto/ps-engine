@@ -1,0 +1,313 @@
+{
+  "about": "Misty Explosion knocks out its user and the ally Kecleon, then Showdown's AfterMoveSecondary event leaves out the fainted Kecleon's Color Change, as it asks a target's effects only while that target or the attacker is still on the field, so it doesn't tie with the foe Kecleon's (from random battle 1012695).",
+  "expect": [
+    "[spread] p1b,p2a",
+    "|faint|p1b: Kecleon",
+    "|-start|p2a: Kecleon|typechange|Fairy|[from] ability: Color Change"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000f73d7",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "kecleon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "colorchange",
+          "item": "widelens",
+          "nature": "careful",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot",
+            "powerwhip",
+            "chargebeam",
+            "screech"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowking",
+          "gender": "F",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": "silverpowder",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "bodyslam",
+            "chillyreception",
+            "earthquake",
+            "rocktomb"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "primarina",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": "occaberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "shadowball",
+            "storedpower",
+            "surf",
+            "irontail"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": "shucaberry",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "gunkshot",
+            "thunderbolt",
+            "darkpulse",
+            "clearsmog"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "azumarill",
+          "gender": "F",
+          "shiny": false,
+          "ability": "hugepower",
+          "item": "rawstberry",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "mistyexplosion",
+            "snowscape",
+            "drainingkiss",
+            "mudshot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "seviper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": "blackglasses",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "rest",
+            "powerwhip",
+            "sunnyday",
+            "nightslash"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "kecleon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "colorchange",
+          "item": "widelens",
+          "nature": "careful",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot",
+            "powerwhip",
+            "chargebeam",
+            "screech"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowking",
+          "gender": "F",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": "silverpowder",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "bodyslam",
+            "chillyreception",
+            "earthquake",
+            "rocktomb"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "primarina",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": "occaberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "shadowball",
+            "storedpower",
+            "surf",
+            "irontail"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": "shucaberry",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "gunkshot",
+            "thunderbolt",
+            "darkpulse",
+            "clearsmog"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "azumarill",
+          "gender": "F",
+          "shiny": false,
+          "ability": "hugepower",
+          "item": "rawstberry",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "mistyexplosion",
+            "snowscape",
+            "drainingkiss",
+            "mudshot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "seviper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": "blackglasses",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "rest",
+            "powerwhip",
+            "sunnyday",
+            "nightslash"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 5126",
+      "p2": "team 1425"
+    },
+    {
+      "p1": "move 3 2, move 1",
+      "p2": "move 2 2, move 2 2"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 3 2"
+    }
+  ]
+}

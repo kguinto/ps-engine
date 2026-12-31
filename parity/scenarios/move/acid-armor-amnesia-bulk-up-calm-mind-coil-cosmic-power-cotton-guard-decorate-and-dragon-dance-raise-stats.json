@@ -1,0 +1,145 @@
+{
+  "about": "Moves that only raise stats: Acid Armor raises its user's Defense by two stages, Amnesia its Special Defense by two, Bulk Up its Attack and Defense, Calm Mind its Special Attack and Special Defense, Coil its Attack, Defense and accuracy, Cosmic Power its Defense and Special Defense, Cotton Guard its Defense by three, and Dragon Dance its Attack and Speed. Decorate raises its target's Attack and Special Attack by two stages each, here its user's partner",
+  "subjects": [
+    "move:acidarmor",
+    "move:amnesia",
+    "move:bulkup",
+    "move:calmmind",
+    "move:coil",
+    "move:cosmicpower",
+    "move:cottonguard",
+    "move:decorate",
+    "move:dragondance"
+  ],
+  "expect": [
+    "|-boost|p1a: Alcremie|def|2",
+    "|-boost|p1b: Scrafty|spd|2",
+    "|-boost|p1a: Alcremie|spa|1\n|-boost|p1a: Alcremie|spd|1",
+    "|-boost|p1b: Scrafty|atk|1\n|-boost|p1b: Scrafty|def|1",
+    "|-boost|p2a: Lopunny|atk|1\n|-boost|p2a: Lopunny|def|1\n|-boost|p2a: Lopunny|accuracy|1",
+    "|-boost|p2a: Lopunny|def|1\n|-boost|p2a: Lopunny|spd|1",
+    "|-boost|p2b: Slurpuff|def|3",
+    "|-boost|p1b: Scrafty|atk|2\n|-boost|p1b: Scrafty|spa|2",
+    "|-boost|p1b: Scrafty|atk|1\n|-boost|p1b: Scrafty|spe|1"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "alcremie",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "acidarmor",
+            "calmmind",
+            "decorate"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "scrafty",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia",
+            "bulkup",
+            "dragondance"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "lopunny",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "coil",
+            "cosmicpower"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slurpuff",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonguard",
+            "amnesia",
+            "calmmind"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 2, move 2"
+    },
+    {
+      "p1": "move 3 -2, move 3",
+      "p2": "move 1, move 3"
+    }
+  ]
+}

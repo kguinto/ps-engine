@@ -17,6 +17,7 @@ use crate::{ConditionId, Effect, StatusId};
 /// A status, with its own state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id")]
+#[non_exhaustive]
 pub enum Status {
     /// Burn: physical attacks do half damage, and it hurts at the end of each turn.
     #[serde(rename = "brn")]
@@ -112,10 +113,12 @@ impl ConditionKind for Status {
 
 /// Burn's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Burn {}
 
 /// Freeze's state, as Champions has it: Showdown's `time` and `startTime`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Freeze {
     /// How many more times it will try to move before it surely thaws, counting the one
     /// it thaws on.
@@ -126,14 +129,17 @@ pub struct Freeze {
 
 /// Paralysis's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Paralysis {}
 
 /// Poison's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Poison {}
 
 /// Sleep's state: Showdown's `time` and `startTime`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Sleep {
     /// How many more times it will try to move before it wakes, counting the one it
     /// wakes on.
@@ -144,6 +150,7 @@ pub struct Sleep {
 
 /// Toxic poison's state: Showdown's `stage`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Toxic {
     /// How many ends of turns it has hurt at since it started or its holder came in, up
     /// to 15. It hurts by this many sixteenths of its holder's maximum HP.

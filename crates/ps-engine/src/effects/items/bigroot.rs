@@ -1,10 +1,10 @@
-//! Big Root: its holder heals 30% more from draining, and from Ingrain.
+//! Big Root: its holder heals 30% more from draining, Leech Seed, Ingrain, Aqua Ring and
+//! Strength Sap.
 //!
 //! Showdown's `onTryHeal` (priority 1) chains a multiplier of 5324/4096 into the heal
-//! (`try_heal.rs`) when it comes from draining (`drain_and_recoil.rs`) or Ingrain, and
-//! would for Leech Seed, Aqua Ring and Strength Sap, which aren't ported. The multiplier
-//! is applied once all the event's handlers have answered, so the target's Liquid Ooze
-//! hurts by the HP before it.
+//! (`try_heal.rs`) when it comes from one of those: draining (`drain_and_recoil.rs`) or
+//! the moves and their conditions (`moves/`). The multiplier is applied once all the
+//! event's handlers have answered, so the target's Liquid Ooze hurts by the HP before it.
 
 use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, TryHeal};

@@ -27,6 +27,7 @@ by step.
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it, or the maintainer left it out for now |
+| `showdown-code.txt` | Each function of Showdown's that a Champions battle can reach, with a hash of its source and the commit it was last checked against. Written by `cargo xtask parity showdown-changes --write`: don't edit it by hand |
 
 The files that say how parity stands are made from these, so they aren't committed. They go
 in `.cache/parity/status/`, which Git ignores:
@@ -52,6 +53,99 @@ cargo xtask showdown path         # where the newest patch's build is, or name a
 
 Builds go in `.cache/showdown/<commit>/`, which is also the easiest place to read
 Showdown's source. Building needs git and Node 26 or newer.
+
+To check a new patch, add its commit and regulation to `versions.toml` and fetch
+it. Then read the new build's `config/formats.ts`: when a new regulation arrives,
+Showdown can move the one before it onto a mod of its own (such as
+`championsregmb`), which the engine refuses. Update `OWN_MODS` in
+`crates/ps-engine/src/regulation_mod.rs` to match the build, and set its
+`CHECKED_THROUGH` to the new patch. A test fails while ps-data has a patch newer
+than `CHECKED_THROUGH`, so moving the ps-data pin can't skip this. Last, run
+`cargo xtask parity showdown-changes`, check the port of each function it names, and run it
+again with `--write` (see [When Showdown changes](#when-showdown-changes)).
+
+### When Showdown changes
+
+The engine is ported from one version of Showdown's code. When Showdown changes a function
+that a battle can reach, the port has to be checked again, so `showdown-code.txt` lists each
+one with a hash of its source and the commit it was last checked against:
+
+```sh
+cargo xtask parity showdown-changes              # against the newest patch's build
+cargo xtask parity showdown-changes <folder>     # against another build, such as Showdown's latest
+cargo xtask parity showdown-changes --write      # accept every change, once the port is checked
+cargo xtask parity showdown-changes --write ability:intimidate engine:battle  # or only these
+cargo xtask parity showdown-changes --older      # how each older patch's build differs from the newest's
+```
+
+The functions are those coverage measures (see [What the scenarios test](#what-the-scenarios-test)):
+every function of every effect, and every method of the battle engine and handler of the
+regulation's rules, using the newest patch's regulation even for a build in another folder.
+`harness/src/function-sources.ts` lists them with coverage's own code.
+Whatever `coverage-excluded.toml` leaves out as a whole, an effect or a function, isn't listed,
+unless it's `left-out`, which a battle can reach. A function's hash is of its source in the
+build, with every run of whitespace made one space. That's the source as the build's
+JavaScript has it, which keeps some of Showdown's comments, so a change to only such a comment
+is a false alarm. Runs of whitespace inside a string are made one space too, so a change to
+only the spacing in a string goes unseen, which is harmless for telling when code changed: a
+string that reaches the log is still checked against the recordings.
+
+The check fails if any function's hash differs, or one is new or gone, and names each. When
+the build of the commit a changed function was checked against is still in `.cache/showdown/`,
+it writes both versions of each into `.cache/parity/showdown-changes/`, for
+`git diff --no-index`, and it links to GitHub's diff between the two commits. A line's commit
+only changes when `--write` accepts a new hash, so it says which version the port was last
+checked against. A change to how Showdown builds its JavaScript also changes hashes: check the
+port again and write the file.
+
+`.github/workflows/showdown-changes.yml` runs the check on Showdown's latest commit every day.
+`--write` only accepts the newest patch's code, so a later change stays listed until the next
+patch. The run therefore fails only the first time it sees a set of changes, and after that
+just lists them in its summary.
+
+`--older` compares the same functions between each older patch's build and the newest's, by
+hash, each listed with its own patch's regulation, so the maintainer can say of each difference
+whether the game changed or Showdown was fixed. For each patch it gives how many functions are
+the same, names those that differ and those only one side has, links to GitHub's diff between
+the commits, and writes each of those functions into
+`.cache/parity/older-patch-changes/<patch>/`, the older build's under `before` and the newest's
+under `after`, for `git diff --no-index`. The effects listed are the pinned ps-data's, which
+has every patch's, so an older build lacks some, such as an ability added since: they're
+skipped and named, and their functions are counted and listed apart from the newest's other
+functions that the older build doesn't have. It's a report: it fails only if a build can't be
+listed, and it leaves `showdown-code.txt` alone. Builds that aren't there are named;
+`cargo xtask showdown fetch all` builds them.
+
+Three changes in this repo change what's listed, so the check fails after them until
+`cargo xtask parity showdown-changes --write` is run, once the port of each function it names
+is checked:
+
+- **Adding a patch to `versions.toml`:** the newest patch's build and regulation are what's
+  compared, so each function of the new build whose source differs is changed, and each one
+  that it or its regulation's rules add or drop is new or gone. `--write` gives those the new
+  patch's commit. A function whose hash is the same keeps its line and its old commit, so if
+  none differs, the file stays as it is.
+- **Moving the ps-data pin:** the effects listed are ps-data's, so an ability, item or move
+  that the pin adds or drops makes its functions new or gone. A dropped move's
+  condition stays listed, since another move can start it.
+- **Excluding a whole effect or a whole function in `coverage-excluded.toml`, or no longer
+  excluding one:** its functions drop out as gone, or come back as new. An exclusion of kind
+  `left-out`, or of only some blocks of a function, changes nothing, since those functions
+  stay listed.
+
+Two rarer changes do the same:
+
+- **Changing how functions are found or hashed:** the harness's finders (`effects.ts`,
+  `engine-code.ts` and `function-sources.ts`) decide what's listed, and `code_hashes::hash` in
+  `xtask` makes every hash, so a change to either can make functions new, gone or changed.
+- **Changing the newest patch's commit or regulation in `versions.toml` without adding a
+  patch:** another commit is another build to compare, and another regulation has other rules,
+  whose handlers are new or gone.
+
+The check compares only the newest patch's build: older patches' commits are pinned, so their
+code can't change. Recording everything runs the check too, so CI fails if the newest build's
+code isn't as the file says. To see how an older patch's build differs from the newest's, use
+`--older`, above.
 
 ### Random numbers
 
@@ -148,6 +242,105 @@ recording has the same path under `recordings/`, so renaming one means moving bo
 recording again isn't needed, since a recording notes what the scenario says, not where
 it is.
 
+A new scenario's teams have to be legal in its regulation and patch, as Showdown's own team
+validator judges them: six Pokémon on each side with abilities and moves they can have, no
+species or item twice on a side, and legal Stat Points. Showdown plays teams that aren't, since
+the harness doesn't ask the validator, so nothing fails yet if one isn't. Many older scenarios
+aren't legal, and `make-legal` rewrites them:
+
+```sh
+cargo xtask parity make-legal --dry-run             # what it can and can't rewrite, and why
+cargo xtask parity make-legal turn/order-by-speed   # rewrite and record one, or a folder
+cargo xtask parity make-legal --hints .cache/parity/legal-hints move  # with rewrites written by hand
+```
+
+It keeps each Pokémon if it can, with a legal ability and a filler move in place of what it can't
+have (or, for Ditto, which learns no filler, its own Transform). Otherwise it finds another species
+that has everything the scenario needs, as close as possible, with the same Speed
+(`harness/src/legal-variants.ts`). A Pokémon with more than the 66 Stat Points a set may have keeps
+its Speed and loses the rest from its other stats, a point at a time from whichever has most, and
+the report notes it, since a hit may then do other damage. It tries these together until the
+battle goes the same way (`legal-search.ts`), and then looks for fillers and abilities that change
+nothing the battle uses (below). For each try, it fills each side to six with quiet Pokémon picked
+at random, always the same ones for the same `--seed`, plays the battle and compares it
+(`team-trial.ts`). `make-legal.ts` is the program that runs this, and `kept-code.ts` the one that
+then checks which code ran. A scenario is only rewritten if all of this holds:
+
+- **It goes the same way:** the log has the same moves, misses, critical hits, blocks and
+  effects, in the same order, for the Pokémon in the same places, and the same conditions after
+  each step. How much damage a hit did isn't compared. A scenario about a tie also has to have the
+  same ties, settled the same way.
+- **Its `expect` still holds.** Only what follows from another Pokémon is written again: its
+  name, its full HP, the filler it uses, and an ability it has in place of another where a line
+  such as Skill Swap's shows the ability it had (only ever Honey Gather's replacement, since any
+  other ability that `expect` names is kept). Any other number has to be the same.
+- **It runs the same code** of Showdown's, measured as coverage does: every block and every roll's
+  answer, for its subjects and everything else. The exceptions are what was replaced, the battle
+  engine's code that only ran while a replaced filler was used (`filler-stretches.ts`), passing over
+  an empty bench, bringing a single Pokémon, sorting ties it isn't about, and leaving a fainted
+  Pokémon in its place where the full team now replaces it.
+- **Its `about` still says who it means:** a name in it can change, but not if it could then mean
+  two Pokémon. No other Pokémon, on the bench or off it, becomes one that it names either.
+- **The engine matches it:** the checker's `verdicts` command plays every rewrite on the engine before
+  any is copied into the repo.
+
+A new filler or ability can still hide what a scenario shows, such as a boost to a move, by raising
+the Defense that the move's damage is measured against. So `battle-uses.ts` watches what the battle
+uses: the stat stages in its hits, the abilities that change a hit, stat changes that are reset or
+passed on, healing, and the Speed stage and priority that decide who moves first. Where the first
+choice changes one of those, every other filler, ability and species that could take its place is
+tried (`quieter-rewrites.ts`). If none is better, the scenario is still rewritten, with a note in
+the report. The same goes for a stand-in of a species that the other side has too, which is legal
+but hard to read: it's kept only where nothing as quiet avoids it. One thing isn't left to a note:
+whether the target's types would have blocked a hit, as Ghost blocks Fighting. A hit only gets past
+that if something set the immunity aside, such as Scrappy, and the log looks the same whatever the
+target is, so a rewrite that changes it doesn't count as going the same way. A change to Speed
+with no stage isn't watched, such as from a new ability or item (Choice Scarf, Quick Feet) or a
+stand-in's base Speed, so the move order has to be read for those.
+
+It may give a scenario another seed, and add a step where a Pokémon that had nobody to replace it
+now has. The rest are left as they are, and `.cache/parity/legal-teams/report.md` says why: often
+nobody legal has what the scenario needs, or it ends when a side has no one left. Read each new
+recording and its `about`, as for any other. The report has notes on those to read most
+carefully: a name in the `about` changed, a filler or ability changes something the battle uses,
+the `about` seems to compare amounts, such as damage, between Pokémon that are now different, or it
+has another seed and its `expect` pins HP, which may now come from another roll.
+
+Some scenarios can't keep their turns once both teams are legal. Revival Blessing needs a side
+with nobody left to send in, and a battle that ended when a side ran out goes on with six. Those
+can be written again by hand, with other turns, as long as each still tests the same thing. Write
+the whole new scenario, with six Pokémon a side and a seed, in a hint file at the scenario's name
+in a folder of hints, such as `.cache/parity/legal-hints/move/revival-blessing-brings-back-ally.json`:
+
+```json
+{ "why": "one line saying why the turns had to change", "scenario": { "about": "...", ... } }
+```
+
+Then run `make-legal --hints <folder>` with the scenarios. A scenario with a hint gets it in place
+of a search (`harness/src/hand-rewrite.ts`). Hints aren't committed: once a rewrite lands, its
+scenario is legal, and its `why` belongs in the PR. A hint that can't be used stops the command:
+one for a scenario not being rewritten or already legal, a team that isn't legal, or a file that
+isn't a hint. Its turns aren't compared with the scenario's, since they're meant to differ, and
+nothing fills its teams or tries other seeds. Everything else holds, and more strictly:
+
+- **Its subjects are the same, and it runs all of their code** that the scenario did, every block
+  and roll answer, with no exception.
+- **It runs all the other code the scenario did,** except for a move, ability or item that no
+  Pokémon in it has any more, wherever it was (`harness/src/replaced-effects.ts`): a move that's
+  moved to another Pokémon still has to run. The battle engine's exceptions are the same as above,
+  with passing over a fainted Pokémon always allowed. A rewrite that loses any other block of the
+  battle engine is refused.
+- **Its `expect` holds as written,** and its `about` names no species that two of its Pokémon
+  are.
+- **The engine matches it.**
+
+The report lists the ones kept under "rewritten by hand", with the `why`, how much of the subjects'
+code they still run, the lines of `about` and `expect` that changed, the number of turns before
+and after, and the command to read the new recording.
+
+If a scenario's recording doesn't play back the same, the command stops, since the recording is
+stale and `cargo xtask parity check` fails on it too. Record it again first.
+
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
 recording afterwards to make sure it shows what the scenario is for.
@@ -169,9 +362,10 @@ The checker plays each recording on the engine with Showdown's random results, a
 compares each step in order: the rolls and ties, then the log, the requests and the
 state. The state includes the number Showdown gave each effect's state as it started (its
 `effectOrder`), which breaks some ties; those are compared last, once the rest of the state
-matches. It reports the first difference, with what came just before. The engine's
-log, requests and state are typed, and know nothing of Showdown's text formats;
-`checker/src/showdown/` writes them in Showdown's form to be compared. The log is
+matches. It also includes who Illusion disguises each Pokémon as, on the field or off it,
+which the log doesn't always show. It reports the first difference, with what came just
+before. The engine's log, requests and state are typed, and know nothing of Showdown's
+text formats; `checker/src/showdown/` writes them in Showdown's form to be compared. The log is
 compared with both halves of each `|split|`, so HP is checked both as its own player
 sees it and as everyone else does. Speed ties are given to the engine by name, and each
 name it used has to fit the step: Showdown has a tie under it that orders every Pokémon
@@ -196,8 +390,12 @@ folders `start`, `turn`, `attack` and `choice`) and for effects (`ability`, `ite
 `parity/checker/src/scenario_kinds.rs`, or the check fails.
 
 Both also count the effects that Showdown has code for (`crates/ps-engine/effects-with-code.txt`)
-by kind, as the engine has them: ported, quiet (nothing to do yet in the battles it can play)
-or unported. `status.json` keeps those counts. Then they rank the `unported: …` reasons by how
+by kind. Those that Champions has are counted as the engine has them: ported, quiet (nothing
+to do yet in the battles it can play) or unported. The rest, those that
+`parity/coverage-excluded.toml` excludes as a whole for any reason but `left-out`, are
+counted apart as not in Champions, even one the engine has. A `left-out` effect is in
+Champions, since a battle can reach it, so it's a gap until it's ported. `status.json` keeps
+those counts. Then they rank the `unported: …` reasons by how
 many scenarios stop at each, which shows what one port would let the most scenarios go
 further. The page has every reason. The comment has the top 10 now and the top 10 before, so
 a reason that a change clears shows going to 0.
@@ -240,6 +438,41 @@ The site shows `main`'s `status.md` as its
 [status page](https://ps-engine-parity.pages.dev/status.html), from the same CI run's
 artifact.
 
+### New random battles
+
+The check plays the same 1,000 random battles every time. New ones find problems nobody
+thought to test:
+
+```sh
+cargo xtask parity explore 500                          # battles 1001 to 1500
+cargo xtask parity explore 100000 --from 50001 --minutes 30
+cargo xtask parity keep 50123 attack/fling-effect-order  # save one as a scenario
+```
+
+`explore` records random battles the same way `parity record` does, numbered from
+`--from` (1001 by default, past the fixed ones), into `.cache/parity/explore/battles/`,
+which each run empties. A battle is made from its number alone, so the same numbers always
+give the same battles. They're recorded in rounds; with `--minutes`, no round starts after
+the time is up, and the report says how far the run got. Then it checks them on the engine,
+and writes `report.md` and `report.json` in `.cache/parity/explore/`.
+
+The report groups the battles that don't match by their first difference, so one bug
+doesn't make a hundred entries: a log line without who it's about or its numbers, a path
+into the state or a request without its numbers, how many results a roll could have, a tie's
+kind without its turn or Pokémon, or an unported reason. Differences from Showdown come
+first, then unported reasons, each most battles first. Each group has its count and its
+smallest example: the battle that goes wrong soonest, then the shortest. Numbers the harness
+failed on, such as a battle that doesn't play back the same, are listed apart, with the
+error in its output.
+
+`keep` copies one of the battles into `scenarios/` with the same teams, seed and choices,
+so it records as the same battle, and says in its `about` where it first goes wrong. It
+expects nothing yet: cut it down by hand, give it an `expect`, then record and view it.
+
+`.github/workflows/nightly-random-battles.yml` runs `explore` for 30 minutes every night, on
+numbers no other night plays. The report is in the run's summary and its artifact, and the run
+fails if a battle differs from Showdown or couldn't be recorded.
+
 ### The same result everywhere
 
 ```sh
@@ -272,11 +505,45 @@ taken, and a sample of others, which have to be refused. It runs with the other 
 the scenarios alone when the random battles aren't recorded, and CI's parity job runs it
 again after recording them.
 
+### Mutation testing
+
+[cargo-mutants](https://mutants.rs) plants bugs in the engine, one at a time, and reports
+those that no test notices. It can only run `cargo test` or `cargo nextest`, so the
+checker has a test that does what the check does: `still_matching` plays every scenario,
+and the random battles if they're recorded, and fails, naming them, if any that should
+match doesn't. Every scenario should match, unless `.cache/parity/status/status.json` says
+it didn't when it was written, and as many random battles as it says matched, or all of them
+without one. Without the random battles, it plays the scenarios alone and says so. It's
+ignored by default, so the workspace's tests and CI skip it:
+
+```sh
+cargo test -p parity --profile parity --locked --test still_matching -- --include-ignored --nocapture
+```
+
+To find the bugs in one file that no scenario notices, run that first, to see that it passes
+as things are, then:
+
+```sh
+cargo mutants -p ps-engine --file crates/ps-engine/src/dice/repeated_order.rs \
+  --test-package parity --profile parity --baseline skip --timeout 300 -j 1 \
+  -o <folder> -- --test still_matching -- --include-ignored
+```
+
+`--baseline skip` is needed because cargo-mutants tests the unmutated tree with the mutated
+package's tests, not `--test-package`'s, and `ps-engine` has no `still_matching`; so
+`--timeout` has to be given too. cargo-mutants builds in a copy of the repo, which takes
+`.cache/` with it, status and random battles included. Each mutant rebuilds `ps-engine`
+and the checker with the `parity` profile, 30 to 75 seconds on a 10-core Mac, then plays
+everything in a few seconds. The results are in `<folder>/mutants.out/`: `missed.txt` has
+the bugs no scenario noticed. Some of those change nothing (equivalent code), and some are
+in what the check doesn't compare, such as a roll's odds, which needs a unit test. Keep
+`<folder>` outside the repo, or delete it: it's not to be committed.
+
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.
-`exercised.json` says which code the scenarios run: for each ability and item, for each move
-and condition that has functions of its own in Showdown, and for Showdown's battle engine:
+`exercised.json` says which code the scenarios run: for each ability, item and move in ps-data,
+for each condition that has functions of its own in Showdown, and for Showdown's battle engine:
 
 ```sh
 cargo xtask parity coverage      # after adding or changing a scenario
@@ -337,6 +604,20 @@ attributed.
 A move that isn't in ps-data is listed for its condition alone, because something else can
 start that, as Psychic Noise does with Heal Block's.
 
+A move with no function of its own, such as Thunderbolt, does only what its data says: its
+side effects, number of hits, drain, recoil and the like. The battle engine's code does that,
+and is counted there, but the move is listed too. It counts as run in a battle when Showdown
+uses it, including when another move, such as Copycat, calls it. The rolls its data makes
+count towards its own `outcomes` as well as the engine's: its accuracy, crits, number of hits,
+each of its side effects' chances, and who Roar drags in. Not the damage roll, which is the
+same for every move, nor a side effect or a switch that something else adds, such as King's
+Rock's flinch or Red Card's switch. So such a move is tested in full only once each of those
+has gone every way it can. A move with functions, such as Knock Off, gets the same outcomes
+from its data, as well as its code. `status.md`, the pull request's comment and the site count
+moves without functions apart, as well as among all effects.
+A move that no Pokémon in ps-data learns is left out only by an entry in
+`coverage-excluded.toml`, as for anything else.
+
 Some abilities and items have no function of their own, such as Levitate, Light Clay and
 Battle Armor. They're listed too, and count as run in a battle when Showdown asks whether a
 Pokémon has one and it does, or uses its fixed value. Which code that leads to is counted
@@ -359,7 +640,8 @@ an ability that no Pokémon in ps-data has, such as Dancer.
 
 CI records everything again, so it fails if the list is out of date. A pull request's
 comment has the totals before and after, and names the effects that are newly in a scenario
-or no longer in one.
+or no longer in one. Effects that the base didn't count at all, as for every move without
+functions before they were listed, are only counted, not named.
 
 The [pages for viewing battles](#viewing-a-battle) show all of this, with a page for each
 effect.
@@ -446,7 +728,8 @@ The pages are in four sections:
   many blocks of the battle engine no scenario runs, if that changes.
 - **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
   each has got. An effect that needs nothing yet in the battles the engine can play (quiet)
-  counts as ported. Each effect has a page, with the scenarios
+  counts as ported, and so does one Showdown has no code for, such as a move that only its data
+  describes. Each effect has a page, with the scenarios
   written to test it, the others that run it, and the code none of them runs. The list ends
   with what of the effects isn't counted.
 - **Battle engine**: the same for Showdown's battle engine, counted in methods: a row for each

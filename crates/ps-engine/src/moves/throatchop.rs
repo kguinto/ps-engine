@@ -34,7 +34,7 @@ use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
 
-fn effect() -> Effect {
+pub(crate) fn effect() -> Effect {
     Effect::Move(MoveId::new("throatchop").expect("Throat Chop is a move"))
 }
 
@@ -129,4 +129,5 @@ fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
 
 /// Throat Chop's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ThroatChop {}

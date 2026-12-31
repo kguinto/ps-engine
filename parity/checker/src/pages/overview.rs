@@ -7,8 +7,6 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use ps_engine::Porting;
-
 use super::battles::table;
 use super::coverage_levels;
 use super::{Contents, Entry, Main};
@@ -121,12 +119,7 @@ fn progress(coverage: &Coverage) -> String {
     let effects_ported = if coverage.ported.is_empty() {
         not_counted.to_owned()
     } else {
-        let ported = effects.keys().filter(|name| {
-            matches!(
-                coverage.ported.get(name.as_str()),
-                Some(Porting::Ported | Porting::Quiet)
-            )
-        });
+        let ported = effects.keys().filter(|name| coverage.is_ported(name));
         format!(
             "<td class=\"r\"><a href=\"effects.html?is=ported\">{}</a></td>",
             ported.count()

@@ -11,38 +11,38 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Weather};
-use crate::{Effect, MoveId, PokemonId};
+use crate::{Effect, MoveId, PokemonId, StepError};
 
 /// Rain Dance's.
 pub(super) const RAIN_DANCE: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Weather::RainDance)),
+    hit: |battle, user, _| set(battle, user, Weather::RainDance),
 };
 
 /// Sunny Day's.
 pub(super) const SUNNY_DAY: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Weather::SunnyDay)),
+    hit: |battle, user, _| set(battle, user, Weather::SunnyDay),
 };
 
 /// Sandstorm's.
 pub(super) const SANDSTORM: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Weather::Sandstorm)),
+    hit: |battle, user, _| set(battle, user, Weather::Sandstorm),
 };
 
 /// Snowscape's.
 pub(super) const SNOWSCAPE: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Weather::Snowscape)),
+    hit: |battle, user, _| set(battle, user, Weather::Snowscape),
 };
 
 /// Sets the weather, from the move of the same name, and says whether it did.
-fn set(battle: &mut Battle<'_>, user: PokemonId, weather: Weather) -> bool {
+fn set(battle: &mut Battle<'_>, user: PokemonId, weather: Weather) -> Result<bool, StepError> {
     let id = MoveId::new(weather.id()).expect("each weather is named for its move");
     battle.set_weather(weather, user, Effect::Move(id))
 }

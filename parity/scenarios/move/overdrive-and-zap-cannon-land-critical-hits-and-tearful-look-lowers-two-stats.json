@@ -1,0 +1,111 @@
+{
+  "about": "Overdrive and Zap Cannon each land a critical hit, from Super Luck and a Scope Lens. Zap Cannon, with 50% accuracy, hits and always paralyzes, and Tearful Look lowers the target's Attack and Special Attack",
+  "subjects": [
+    "move:overdrive",
+    "move:tearfullook",
+    "move:zapcannon"
+  ],
+  "expect": [
+    "|move|p1a: Toxtricity|Overdrive|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Toxtricity|Zap Cannon|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|-unboost|p2a: Musharna|atk|1"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "toxtricity",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "overdrive",
+            "tearfullook",
+            "zapcannon"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind",
+            "moonlight",
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 1"
+    }
+  ]
+}

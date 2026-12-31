@@ -152,6 +152,7 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
 /// The Choice lock's state: the move its holder is locked into, which Showdown keeps
 /// as `effectState.move`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ChoiceLock {
     /// The move.
     #[serde(rename = "move")]

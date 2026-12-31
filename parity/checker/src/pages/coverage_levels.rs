@@ -6,7 +6,8 @@
 //! no ported), drawn by [`strip`] too.
 //!
 //! Ported is what the engine says of each effect (`ps_engine::effects_with_code`): an effect
-//! that needs nothing yet in the battles it can play (quiet) counts as ported. Verified comes
+//! that needs nothing yet in the battles it can play (quiet) counts as ported, and so does one
+//! that Showdown has no code for, such as a move that only its data describes. Verified comes
 //! from `verified.json` (`verified.rs`). In data from before either was counted, it's
 //! shown as not counted, rather than as none.
 
@@ -46,7 +47,7 @@ impl CoverageLevel {
 
     fn means(self) -> &'static str {
         match self {
-            Self::Listed => "has code in Showdown",
+            Self::Listed => "it's in ps-data, or Showdown has code for it",
             Self::HasScenario => "one is written to test it",
             Self::Ported => "the engine has it",
             Self::Verified => "scenarios the engine matches test all of it",
@@ -59,12 +60,7 @@ impl CoverageLevel {
         match self {
             Self::Listed => Some(true),
             Self::HasScenario => Some(!effect.subject_of.is_empty()),
-            Self::Ported => (!coverage.ported.is_empty()).then(|| {
-                matches!(
-                    coverage.ported.get(name),
-                    Some(Porting::Ported | Porting::Quiet)
-                )
-            }),
+            Self::Ported => (!coverage.ported.is_empty()).then(|| coverage.is_ported(name)),
             Self::Verified => verified.is_measured().then(|| verified.effect(name)),
         }
     }
@@ -172,6 +168,9 @@ pub(super) fn of_one(coverage: &Coverage, name: &str, effect: &Effect) -> String
                 if coverage.ported.get(name) == Some(&Porting::Quiet) =>
             {
                 "it needs nothing yet in the battles the engine can play"
+            }
+            (CoverageLevel::Ported, Some(true)) if !coverage.ported.contains_key(name) => {
+                "Showdown has no code of its own for it, so there's nothing to port"
             }
             (CoverageLevel::Ported, Some(false)) => "a battle that reaches it stops",
             (CoverageLevel::Verified, Some(false)) if tested_by_a_match => {

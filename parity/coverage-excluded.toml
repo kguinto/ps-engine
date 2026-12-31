@@ -45,8 +45,9 @@
 #
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
 # checks that ps-data has none of the abilities, items, moves and Pokémon that an entry says
-# are missing, in `effects` or `needs`. ps-data has no list of conditions, so an entry for one
-# has to say in `needs` what would bring it into a battle.
+# are missing, in `effects` or `needs`, unless its kind is `left-out`, since a battle can reach
+# those. ps-data has no list of conditions, so an entry for one has to say in `needs` what
+# would bring it into a battle.
 #
 # When moving to a newer version of Showdown or ps-data, read every entry again, even if the
 # tests pass. They can't tell that a `needs` list is missing something new, such as another
@@ -157,6 +158,8 @@ kind = "not-in-champions"
 reason = "no Pokémon in ps-data learns the move"
 effects = [
   "move:powershift",
+  "move:softboiled",
+  "move:spore",
 ]
 
 [[excluded]]
@@ -1348,6 +1351,13 @@ blocks = [
   { effect = "engine:side", callback = "chooseMove", code = 'this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…' },
 ]
 
+[[excluded]]
+kind = "left-out"
+reason = "only Politoed learned the move, and only before 2026.9.9, so no Pokémon can use it on the newest patch, which is where coverage is measured: the maintainer chose to leave it out for now (#531), though a battle can reach it on 2026.4.11 and 2026.6.17"
+effects = [
+  "move:pound",
+]
+
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
 
 [[excluded]]
@@ -2529,17 +2539,9 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "every caller removes a slot condition that's there: slot conditions stay with the place, Future Sight and Wish look up the place they were set on, Healing Wish removes only its own, and Revival Blessing's revive comes straight after the move, before its one turn runs out"
+reason = "every caller removes a slot condition that's there: slot conditions stay with the place, Future Sight and Wish look up the place they were set on, Healing Wish removes only its own, and Revival Blessing's player is asked whom to revive only while its condition is there, which the revive then removes"
 blocks = [
   { effect = "engine:side", callback = "removeSlotCondition", code = 'return false;' },
-]
-
-[[excluded]]
-kind = "cant-happen"
-reason = "Showdown ignores the abilities and items of a Pokémon that has left the field, and switching clears its volatiles. Only Future Sight hits for a user that has left, and nothing it sets off raises the user's stats or heals it: Gooey and Tangling Hair need contact"
-blocks = [
-  { effect = "engine:battle", callback = "boost", code = 'return false;' },
-  { effect = "engine:battle", callback = "heal", code = 'return false; (2)' },
 ]
 
 [[excluded]]
@@ -2548,13 +2550,6 @@ reason = "there's always a move line by then. Only `[still]` after an `-anim` li
 blocks = [
   { effect = "engine:battle", callback = "attrLastMove", code = 'return;' },
   { effect = "engine:battle", callback = "retargetLastMove", code = 'return;' },
-]
-
-[[excluded]]
-kind = "cant-happen"
-reason = "a target is dropped before secondaries only when it becomes immune to a Ground move between hits, and no Ground move that hits more than once has a secondary effect: Bone Rush has none, and Parental Bond doesn't double Earthquake or Bulldoze while the target's ally is on the field"
-blocks = [
-  { effect = "engine:actions", callback = "secondaries", code = 'continue;' },
 ]
 
 [[excluded]]

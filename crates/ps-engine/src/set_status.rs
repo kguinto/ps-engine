@@ -29,6 +29,7 @@ use crate::after_set_status::StatusSet;
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Status};
 use crate::id::status_condition;
+use crate::moves::{banefulbunker, beakblast};
 use crate::status_guards::Refusal;
 use crate::status_immunity::{self, ImmunityTo};
 use crate::trace::Bearer;
@@ -89,11 +90,20 @@ pub(crate) fn move_data(battle: &Battle<'_>, effect: Effect) -> Option<&'static 
 /// `effect.effectType === 'Move' && !effect.secondaries`, which decides whether some
 /// effects that stop a status say so. A side's condition named after the move that set
 /// it, as Toxic Spikes poisoning a Pokémon coming in, is a condition to Showdown, not a
-/// move.
+/// move, nor is Baneful Bunker's condition poisoning before patch 2026.9.9
+/// (`moves/banefulbunker.rs`), nor Beak Blast's condition burning
+/// (`moves/beakblast.rs`). Showdown asks the move in use, so side effects added to it
+/// count, as Fling's from the item it throws.
 pub(crate) fn plain_move(battle: &Battle<'_>, effect: Effect) -> bool {
-    move_data(battle, effect).is_some_and(|data| {
-        data.secondary.is_none() && data.secondaries.is_none() && data.side_condition.is_none()
-    })
+    let added = battle
+        .active_move
+        .is_some_and(|active| active.secondaries_added && effect == Effect::Move(active.id));
+    !added
+        && !banefulbunker::poisons_as_condition(battle, effect)
+        && !beakblast::burns_as_condition(effect)
+        && move_data(battle, effect).is_some_and(|data| {
+            data.secondary.is_none() && data.secondaries.is_none() && data.side_condition.is_none()
+        })
 }
 
 /// The status a move's data gives, if the effect is such a move: Showdown's
@@ -191,7 +201,12 @@ impl Battle<'_> {
         cause: Cause,
     ) -> Result<Outcome, StepError> {
         let pokemon = self.state.pokemon(target);
-        if pokemon.hp() == 0 || self.state.position(target).is_none() {
+        // Showdown gives no status to a Pokémon off the field, or one Revival Blessing
+        // brought back that isn't active yet (`Battle::inactive_in_slot`).
+        if pokemon.hp() == 0
+            || self.state.position(target).is_none()
+            || self.inactive_in_slot.contains(&target)
+        {
             return Ok(Outcome::Failed);
         }
         let Cause {

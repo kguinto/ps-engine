@@ -6,8 +6,9 @@
 // why. A speed that a move reads for its power, such as Gyro Ball, isn't this one: it calls
 // `getStat` itself.
 
-import { asNumber, chains, wrap } from './calculation.ts';
+import { asNumber, chains } from './calculation.ts';
 import type { Tracing } from './calculation.ts';
+import { wrapMethod } from './method-wrap.ts';
 import type { CalculationStep, EffectTrace } from './scenario.ts';
 import type { Pokemon } from './showdown.ts';
 
@@ -18,7 +19,7 @@ export function watchSpeed(tracing: Tracing) {
   let frame: { depth: number; steps: CalculationStep[] } | null = null;
   let stage: { value: number; effects: EffectTrace[] } | null = null;
 
-  wrap(battle, 'runEvent', (run, args) => {
+  wrapMethod(battle, 'runEvent', (run, args) => {
     const [event, , , , relayed] = args as [string, unknown, unknown, unknown, unknown];
 
     if (!frame || tracing.depth() !== frame.depth) {
@@ -68,7 +69,7 @@ export function watchSpeed(tracing: Tracing) {
   const last = new Map<Pokemon, string>();
 
   const watchPokemon = (pokemon: Pokemon) => {
-    wrap(pokemon, 'getActionSpeed', (getActionSpeed, args) => {
+    wrapMethod(pokemon, 'getActionSpeed', (getActionSpeed, args) => {
       const outer = frame;
       const steps: CalculationStep[] = [
         {
