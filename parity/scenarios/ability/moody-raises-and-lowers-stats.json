@@ -4,7 +4,7 @@
     "ability:moody"
   ],
   "expect": [
-    "|-boost|p1a: Glalie|",
+    "|-ability|p1a: Glalie|Moody|boost\n|-boost|p1a: Glalie|",
     "|-unboost|p1a: Glalie|"
   ],
   "regulation": "M-D",
