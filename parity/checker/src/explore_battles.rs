@@ -111,7 +111,7 @@ mod tests {
             .collect()
     }
 
-    /// Matches battles with an even number, can't read 1003, and panics on 1005.
+    /// Matches every battle except 1003, which it can't read, and 1005, which panics.
     fn check(number: u32, _: &Path) -> Result<Played, String> {
         match number {
             1003 => Err("not a position such as p1a: \"p2c\"".to_owned()),
