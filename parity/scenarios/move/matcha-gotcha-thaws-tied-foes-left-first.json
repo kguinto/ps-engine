@@ -1,14 +1,17 @@
 {
   "about": "Matcha Gotcha thaws both foes once its hits are done; the two are as fast as each other, and the tie puts p2a's thaw first",
-  "subjects": ["move:matchagotcha", "condition:frz"],
+  "subjects": [
+    "move:matchagotcha",
+    "condition:frz"
+  ],
   "expect": [
     "|-status|p2a: Snorlax|frz",
-    "|-status|p2b: Snorlax|frz",
-    "|-curestatus|p2a: Snorlax|frz|[msg]\n|-curestatus|p2b: Snorlax|frz|[msg]"
+    "|-status|p2b: Cofagrigus|frz",
+    "|-curestatus|p2a: Snorlax|frz|[msg]\n|-curestatus|p2b: Cofagrigus|frz|[msg]"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000314",
+  "seed": "sodium,00000000000000000000000000001170",
   "players": [
     {
       "name": "Red",
@@ -16,11 +19,11 @@
         {
           "nickname": null,
           "species": "froslass",
-          "gender": "M",
+          "gender": "F",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "snowcloak",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -29,16 +32,19 @@
             "spd": 0,
             "spe": 0
           },
-          "moves": ["icebeam", "nastyplot"]
+          "moves": [
+            "icebeam",
+            "nastyplot"
+          ]
         },
         {
           "nickname": null,
           "species": "sinistcha",
-          "gender": "M",
+          "gender": "N",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "heatproof",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -47,7 +53,90 @@
             "spd": 0,
             "spe": 0
           },
-          "moves": ["matchagotcha", "nastyplot"]
+          "moves": [
+            "matchagotcha",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
         }
       ]
     },
@@ -59,9 +148,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "immunity",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -70,16 +159,18 @@
             "spd": 0,
             "spe": 0
           },
-          "moves": ["nastyplot"]
+          "moves": [
+            "amnesia"
+          ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "cofagrigus",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "mummy",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -88,7 +179,89 @@
             "spd": 0,
             "spe": 0
           },
-          "moves": ["nastyplot"]
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
         }
       ]
     }
