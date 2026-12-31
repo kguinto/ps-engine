@@ -1,6 +1,8 @@
 {
   "about": "Transform fails on a Pokémon disguised by Illusion",
-  "subjects": ["move:transform"],
+  "subjects": [
+    "move:transform"
+  ],
   "expect": [
     "|-fail|p1a: Ditto"
   ],
@@ -16,9 +18,9 @@
           "species": "ditto",
           "gender": "N",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "limber",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -36,9 +38,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -48,7 +50,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
           ]
         }
       ]
@@ -63,7 +145,7 @@
           "shiny": false,
           "ability": "illusion",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -81,9 +163,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -93,7 +175,27 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         },
         {
@@ -101,9 +203,9 @@
           "species": "gyarados",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "moxie",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -113,7 +215,47 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "dragondance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -122,7 +264,7 @@
   "choices": [
     {
       "p1": "team 12",
-      "p2": "team 123"
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",
