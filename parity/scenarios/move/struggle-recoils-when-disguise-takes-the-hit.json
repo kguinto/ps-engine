@@ -19,9 +19,29 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -36,12 +56,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "meowstic",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "infiltrator",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -52,6 +72,66 @@
           },
           "moves": [
             "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kangaskhan",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -66,7 +146,7 @@
           "shiny": false,
           "ability": "disguise",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -81,12 +161,12 @@
         },
         {
           "nickname": null,
-          "species": "mimikyu",
+          "species": "grumpig",
           "gender": "M",
           "shiny": false,
-          "ability": "disguise",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -98,14 +178,94 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "meowstic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kangaskhan",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",

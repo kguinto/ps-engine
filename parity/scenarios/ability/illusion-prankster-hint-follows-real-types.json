@@ -1,12 +1,12 @@
 {
-  "about": "Two Pokémon that look like Liepard take Prankster's Taunt: Hisuian Zoroark, which isn't Dark, is taunted, and Zoroark, which is, is immune, with the hint",
+  "about": "Two Pokémon that Illusion disguises as a Dark type take Prankster's Taunt: the one that isn't Dark is taunted, and the one that is, is immune, with the hint",
   "subjects": [
     "ability:illusion",
     "ability:prankster"
   ],
   "expect": [
     "|-start|p1a: Liepard|move: Taunt",
-    "|-hint|Since gen 7, Dark is immune to Prankster moves.\n|-immune|p1b: Liepard"
+    "|-hint|Since gen 7, Dark is immune to Prankster moves.\n|-immune|p2a: Liepard"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -22,7 +22,7 @@
           "shiny": false,
           "ability": "illusion",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -37,12 +37,32 @@
         },
         {
           "nickname": null,
-          "species": "zoroark",
+          "species": "sableye",
           "gender": "M",
           "shiny": false,
-          "ability": "illusion",
+          "ability": "prankster",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "taunt"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -62,7 +82,7 @@
           "shiny": false,
           "ability": "limber",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -74,6 +94,46 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
         }
       ]
     },
@@ -82,12 +142,32 @@
       "team": [
         {
           "nickname": null,
-          "species": "sableye",
+          "species": "zoroark",
+          "gender": "M",
+          "shiny": false,
+          "ability": "illusion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "whimsicott",
           "gender": "M",
           "shiny": false,
           "ability": "prankster",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -102,12 +182,12 @@
         },
         {
           "nickname": null,
-          "species": "whimsicott",
+          "species": "meowstic",
           "gender": "M",
           "shiny": false,
-          "ability": "prankster",
+          "ability": "infiltrator",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -117,7 +197,67 @@
             "spe": 0
           },
           "moves": [
-            "taunt"
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "liepard",
+          "gender": "F",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -125,12 +265,12 @@
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 1, move 1",
-      "p2": "move 1 1, move 1 2"
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1 1"
     }
   ]
 }
