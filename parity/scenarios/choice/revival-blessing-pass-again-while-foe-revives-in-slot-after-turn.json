@@ -1,10 +1,10 @@
 {
-  "about": "A side with no one on its bench passes on Revival Blessing, and the foe's Gardevoir and its own Whimsicott faint from Memento in their slots. The foe's slower Pawmot uses its own, so one request asks both sides whom to revive. The side passes again while the foe revives Gardevoir where it fainted. Showdown asks the side again before it sorts its queue, so Gardevoir waits in its slot, not active, through the request. The side passes once more, and with no move left, Gardevoir switches back in after the end of the turn",
+  "about": "A side with no one on its bench passes on Revival Blessing, and the foe's Gardevoir and its own Whimsicott faint from Memento in their slots. The foe's slower Revival Blessing user uses its own, so one request asks both sides whom to revive. The side passes again while the foe revives Gardevoir where it fainted. Showdown asks the side again before it sorts its queue, so Gardevoir waits in its slot, not active, through the request. The side passes once more, and with no move left, Gardevoir switches back in after the end of the turn",
   "subjects": [
     "move:revivalblessing"
   ],
   "expect": [
-    "|\n|\n|upkeep\n|split|p2\n|switch|p2b: Gardevoir|Gardevoir, L50, M|71/143\n|switch|p2b: Gardevoir|Gardevoir, L50, M|49/100\n|turn|3"
+    "|\n|\n|upkeep\n|split|p2\n|switch|p2b: Gardevoir|Gardevoir, L50, M|71/143\n|switch|p2b: Gardevoir|Gardevoir, L50, M|49/100\n|turn|4"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -42,7 +42,7 @@
           "shiny": false,
           "ability": "corrosion",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -63,7 +63,7 @@
           "shiny": false,
           "ability": "infiltrator",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -74,6 +74,66 @@
           },
           "moves": [
             "memento",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "zangoose",
+          "gender": "M",
+          "shiny": false,
+          "ability": "immunity",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "finalgambit"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "marvelscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
             "protect"
           ]
         }
@@ -89,7 +149,7 @@
           "shiny": false,
           "ability": "voltabsorb",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -111,7 +171,7 @@
           "shiny": false,
           "ability": "corrosion",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -145,14 +205,82 @@
             "memento",
             "protect"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "toxapex",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kangaskhan",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tyranitar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unnerve",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 123"
+      "p1": "team 1432",
+      "p2": "team 1432"
+    },
+    {
+      "p1": "move 3 -2, move 1 2",
+      "p2": "move 3 -2, move 1"
+    },
+    {
+      "p1": "pass, switch 4",
+      "p2": "pass, switch 4"
     },
     {
       "p1": "move 3 -2, move 1 1",
