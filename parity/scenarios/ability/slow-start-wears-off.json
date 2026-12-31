@@ -1,13 +1,15 @@
 {
-  "about": "Slow Start halves the damage and Speed of Regigigas for five turns, so in the sixth it hits harder and acts before Machamp",
-  "subjects": ["ability:slowstart"],
+  "about": "Slow Start halves the damage and Speed of Regigigas for five turns, so in the sixth it hits harder and acts before Decidueye",
+  "subjects": [
+    "ability:slowstart"
+  ],
   "expect": [
     "|-start|p1a: Regigigas|ability: Slow Start",
     "|-end|p1a: Regigigas|Slow Start"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000002",
+  "seed": "sodium,00000000000000000000000000000013",
   "players": [
     {
       "name": "Red",
@@ -19,7 +21,7 @@
           "shiny": false,
           "ability": "slowstart",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -30,17 +32,77 @@
           },
           "moves": [
             "facade",
-            "nastyplot"
+            "rest"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "reuniclus",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "magicguard",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mamoswine",
+          "gender": "M",
+          "shiny": false,
+          "ability": "snowcloak",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "avalugg",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sturdy",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pikachu",
+          "gender": "M",
+          "shiny": false,
+          "ability": "static",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,6 +113,26 @@
           },
           "moves": [
             "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "samurott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "torrent",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -63,9 +145,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -75,17 +157,38 @@
             "spe": 0
           },
           "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueyehisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": null,
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 4
+          },
+          "moves": [
+            "round",
             "nastyplot"
           ]
         },
         {
           "nickname": null,
-          "species": "machamp",
+          "species": "conkeldurr",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "guts",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -95,8 +198,67 @@
             "spe": 0
           },
           "moves": [
-            "round",
-            "nastyplot"
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragapult",
+          "gender": "M",
+          "shiny": false,
+          "ability": "clearbody",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "whimsicott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "chlorophyll",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonguard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "klefki",
+          "gender": "M",
+          "shiny": false,
+          "ability": "magician",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
           ]
         }
       ]
@@ -104,8 +266,8 @@
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",
