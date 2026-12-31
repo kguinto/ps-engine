@@ -1,5 +1,5 @@
 {
-  "about": "Against Bright Powder and Double Team, Snipe Shot and Air Cutter each miss at least once. Super Luck alone, with Snipe Shot's high critical-hit ratio, makes a critical hit 1 in 2, and Snipe Shot lands one",
+  "about": "Against Bright Powder and Double Team, Snipe Shot and Air Cutter each miss at least once. Snipe Shot's high critical-hit ratio makes a critical hit 1 in 8, and it lands one",
   "subjects": [
     "move:snipeshot",
     "move:aircutter"
@@ -22,9 +22,9 @@
           "species": "inteleon",
           "gender": "M",
           "shiny": false,
-          "ability": "superluck",
+          "ability": "torrent",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -37,6 +37,106 @@
             "snipeshot",
             "aircutter"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "barbaracle",
+          "gender": "M",
+          "shiny": false,
+          "ability": "pickpocket",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kommoo",
+          "gender": "M",
+          "shiny": false,
+          "ability": "bulletproof",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "samurotthisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sharpness",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pikachu",
+          "gender": "M",
+          "shiny": false,
+          "ability": "static",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "avalugghisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "strongjaw",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
         }
       ]
     },
@@ -48,15 +148,15 @@
           "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "synchronize",
           "item": "brightpowder",
           "nature": "serious",
           "stat_points": {
-            "hp": 32,
+            "hp": 22,
             "atk": 0,
-            "def": 32,
+            "def": 22,
             "spa": 0,
-            "spd": 32,
+            "spd": 22,
             "spe": 0
           },
           "moves": [
@@ -65,14 +165,114 @@
             "calmmind",
             "amnesia"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "toxtricity",
+          "gender": "M",
+          "shiny": false,
+          "ability": "plus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "farfetchd",
+          "gender": "M",
+          "shiny": false,
+          "ability": "defiant",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "liepard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "prankster",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cinderace",
+          "gender": "M",
+          "shiny": false,
+          "ability": "libero",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 1",
-      "p2": "team 1"
+      "p1": "team 123",
+      "p2": "team 123"
     },
     {
       "p1": "move 1",
