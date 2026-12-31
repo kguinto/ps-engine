@@ -28,9 +28,11 @@
 // - **Order:** the priority and Speed stage that each move or switch is queued with, which decide
 //   who moves first. The outline has the order itself, but not why: with Dragon Dance in place of
 //   a filler, a Pokémon at +2 can move first after Simple Beam has ended Unburden whether or not
-//   the beam worked, and the order looks the same. Only the stage is read, not the Speed it gives,
-//   since a stand-in species may only come close to the Speed it replaces (legal-variants.ts), and
-//   reading it would run Showdown's code for Speed, which kept-code.ts measures.
+//   the beam worked, and the order looks the same. Only the stage is read, not the Speed that
+//   Showdown worked out with it: a stand-in species may only come close to the Speed it replaces
+//   (legal-variants.ts), so that would differ for every stand-in. A change to Speed with no stage,
+//   such as from a new ability or item (Choice Scarf, Iron Ball, Quick Feet, Unburden) or a
+//   stand-in's base Speed, isn't seen, so the move order has to be read for those.
 //
 // What an ability does outside a hit isn't watched, as the log shows it.
 

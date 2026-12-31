@@ -288,7 +288,9 @@ the report. The same goes for a stand-in of a species that the other side has to
 but hard to read: it's kept only where nothing as quiet avoids it. One thing isn't left to a note:
 whether the target's types would have blocked a hit, as Ghost blocks Fighting. A hit only gets past
 that if something set the immunity aside, such as Scrappy, and the log looks the same whatever the
-target is, so a rewrite that changes it doesn't count as going the same way.
+target is, so a rewrite that changes it doesn't count as going the same way. A change to Speed
+with no stage isn't watched, such as from a new ability or item (Choice Scarf, Quick Feet) or a
+stand-in's base Speed, so the move order has to be read for those.
 
 It may give a scenario another seed, and add a step where a Pokémon that had nobody to replace it
 now has. The rest are left as they are, and `.cache/parity/legal-teams/report.md` says why: often

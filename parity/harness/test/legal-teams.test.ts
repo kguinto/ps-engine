@@ -331,12 +331,13 @@ test("a filler that doesn't change who could move first is preferred", () => {
   );
   const found = rewrite(original, 'move/a-test');
   assert.ok('rewrites' in found, JSON.stringify(found));
-  const dragapult = found.rewrites[0]?.players[1].team[1];
-  assert.equal(dragapult?.species, 'dragapult');
-  assert.deepEqual(
-    dragapult.moves.filter(move => ['agility', 'dragondance'].includes(move)),
-    [],
-  );
+  const legal = found.rewrites[0] as Scenario;
+  assert.equal(legal.players[1].team[1]?.species, 'dragapult');
+  // Its Speed stage stays at 0 in every step: a move that raises or lowers it would show here.
+  const log = recorded(legal)
+    .steps.flatMap(step => step.log)
+    .join('\n');
+  assert.doesNotMatch(log, /\|-(?:un)?boost\|p2b: [^|]*\|spe\|/);
 });
 
 test('what decides who moves first is watched, once for each move or switch', () => {
