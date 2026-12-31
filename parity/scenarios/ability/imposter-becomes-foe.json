@@ -1,6 +1,8 @@
 {
   "about": "Ditto becomes the foe facing it as it comes in",
-  "subjects": ["ability:imposter"],
+  "subjects": [
+    "ability:imposter"
+  ],
   "expect": [
     "|-transform|p1a: Ditto|p2b: Lucario|[from] ability: Imposter",
     "|move|p1a: Ditto|Aura Sphere|p2a: Garchomp"
@@ -19,7 +21,7 @@
           "shiny": false,
           "ability": "imposter",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -29,7 +31,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "transform"
           ]
         },
         {
@@ -37,9 +39,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -49,7 +51,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "glimmora",
+          "gender": "M",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "avalugg",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sturdy",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "altaria",
+          "gender": "M",
+          "shiny": false,
+          "ability": "naturalcure",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "cottonguard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "rhyperior",
+          "gender": "M",
+          "shiny": false,
+          "ability": "reckless",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
           ]
         }
       ]
@@ -62,9 +144,9 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "roughskin",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -82,9 +164,9 @@
           "species": "lucario",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "justified",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -96,14 +178,94 @@
           "moves": [
             "aurasphere"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "dragalge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "acidarmor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "forretress",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overcoat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "orthworm",
+          "gender": "M",
+          "shiny": false,
+          "ability": "eartheater",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1",
