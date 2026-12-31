@@ -25,9 +25,14 @@
 //   them to act on. By how much, and mostly which, doesn't matter for that.
 // - **Healing:** whether a move restored its user's HP, as Recover does in place of a filler once
 //   its user is hurt.
+// - **Order:** the priority and Speed stage that each move or switch is queued with, which decide
+//   who moves first. The outline has the order itself, but not why: with Dragon Dance in place of
+//   a filler, a Pokémon at +2 can move first after Simple Beam has ended Unburden whether or not
+//   the beam worked, and the order looks the same. Only the stage is read, not the Speed it gives,
+//   since a stand-in species may only come close to the Speed it replaces (legal-variants.ts), and
+//   reading it would run Showdown's code for Speed, which kept-code.ts measures.
 //
-// Speed's part in the order of moves isn't watched, as the outline has that order already, and
-// neither is what an ability does outside a hit, which the log shows.
+// What an ability does outside a hit isn't watched, as the log shows it.
 
 import type { Traced } from './calculation.ts';
 import { wrapCall } from './method-wrap.ts';
@@ -40,12 +45,12 @@ export interface BattleUse {
   /** Its place in the team as it was entered. */
   member: number;
   /** The stat, `boosts` for how many stats a hit counts as raised, `changes` for whatever acts on
-   * all its stat changes, `ability` for a hit, `healing` for a move it used, or `immunity` for a
-   * hit on it. */
+   * all its stat changes, `ability` for a hit, `healing` for a move it used, `immunity` for a
+   * hit on it, or `order` for what a move or switch it was queued for was worked out with. */
   what: string;
   /** What was used: a stage, a count of raised stats, which ways its stats were changed, the
-   * ability if it did anything, whether it was healed, or the hit's type and whether its own
-   * types block that. */
+   * ability if it did anything, whether it was healed, the hit's type and whether its own types
+   * block that, or the action with each priority and Speed stage it was queued with. */
   used: string;
   /** Whether its stats were changed at all, even if that was ignored. */
   changed: boolean;
@@ -56,6 +61,17 @@ interface Handling {
   callback?: unknown;
   effect: Effect;
   effectHolder: unknown;
+}
+
+/** What Showdown queues for one Pokémon, as far as the order of a turn needs. */
+interface Action {
+  choice: string;
+  pokemon?: Pokemon;
+  /**
+   * Set when it's queued, and for a move each time its speed is worked out. Showdown gives a
+   * switch none, so the key uses `priority ?? 0`.
+   */
+  priority?: number;
 }
 
 /** A place where the copy uses something else. */
@@ -279,6 +295,37 @@ export function watchBattleUses(battle: Battle, members: readonly number[]): Bat
     });
   }
 
+  // Showdown works out a queued action's priority and speed when it's queued, and again for those
+  // still waiting after each action, so how many times depends on what else happens in the turn.
+  // So each move or switch a Pokémon is queued for gets one use, holding every different priority
+  // and Speed stage it was worked out with, rather than one for each time. Two battles that go the
+  // same way queue the same moves and switches in the same order, so these line up one by one.
+  // Only those chosen at the start of a turn count, not a switch in the middle of one, as after a
+  // faint or U-turn: a full team can add one of those where the scenario's side had nobody left to
+  // switch in, which would put the rest out of line.
+  const queued = new WeakMap<Action, { use: BattleUse; ways: Set<string> }>();
+  wrapCall(battle, 'getActionSpeed', (get, action: Action) => {
+    const result = get();
+    const { pokemon } = action;
+    const who = pokemon && watched.get(pokemon);
+
+    if (pokemon && who && ['move', 'switch'].includes(action.choice)) {
+      let now = queued.get(action);
+
+      if (!now) {
+        now = { use: { ...who, what: 'order', used: '', changed: false }, ways: new Set() };
+        queued.set(action, now);
+        uses.push(now.use);
+      }
+
+      const stage = pokemon.boosts['spe'] ?? 0;
+      now.ways.add(`${action.choice} at priority ${action.priority ?? 0}, Speed ${signed(stage)}`);
+      now.use.used = [...now.ways].toSorted().join('; ');
+      now.use.changed ||= stage !== 0;
+    }
+
+    return result;
+  });
   wrapCall(battle.actions, 'useMove', (use, _move: unknown, user: Pokemon) => {
     healed.delete(user);
     const result = use();
@@ -373,6 +420,13 @@ export function useNotes(others: ChangedUse[], nameOf: (use: BattleUse) => strin
       return (
         `an ability changes a hit: ${name}'s is ${after?.used ?? 'nothing'}, ` +
         `where it was ${used}`
+      );
+    }
+
+    if (what === 'order') {
+      return (
+        `a replacement changes what decides who moves first: ${name}'s action is ` +
+        `${after?.used ?? 'not there'}, where it was ${used}`
       );
     }
 
