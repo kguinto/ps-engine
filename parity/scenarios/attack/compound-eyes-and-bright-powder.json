@@ -5,11 +5,11 @@
     "item:brightpowder"
   ],
   "expect": [
-    "|-damage|p2a: Snorlax|211/235"
+    "|-damage|p2a: Snorlax|163/235"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000003",
+  "seed": "sodium,00000000000000000000000000000005",
   "players": [
     {
       "name": "Red",
@@ -158,7 +158,7 @@
             "spe": 0
           },
           "moves": [
-            "amnesia"
+            "recycle"
           ]
         },
         {

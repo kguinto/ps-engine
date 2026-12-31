@@ -5,8 +5,8 @@
     "ability:clearbody"
   ],
   "expect": [
-    "|-fail|p2a: Metagross|unboost|[from] ability: Clear Body|[of] p2a: Metagross",
-    "|-heal|p1a: Vileplume|182/182"
+    "|-fail|p2a: Regice|unboost|[from] ability: Clear Body|[of] p2a: Regice",
+    "|-heal|p1a: Vileplume|161/182"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -142,7 +142,7 @@
       "team": [
         {
           "nickname": null,
-          "species": "metagross",
+          "species": "regice",
           "gender": "N",
           "shiny": false,
           "ability": "clearbody",
@@ -154,10 +154,10 @@
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 8
+            "spe": 28
           },
           "moves": [
-            "irondefense"
+            "amnesia"
           ]
         },
         {
