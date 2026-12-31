@@ -21,7 +21,7 @@
 import type { Traced } from './calculation.ts';
 import { callbackOwners } from './effects.ts';
 import { wrapMethod } from './method-wrap.ts';
-import type { Dex, Effect, Pokemon, Side } from './showdown.ts';
+import type { Dex, Effect, Side } from './showdown.ts';
 
 type Callback = (...args: unknown[]) => unknown;
 
@@ -233,7 +233,7 @@ export function watchEffects(battle: Traced, watcher: Watcher) {
             callback as Callback,
             name,
             { ...(active as unknown as Effect), effectType: 'Move' },
-            user => user as Pokemon,
+            user => user,
           );
         }
       }
