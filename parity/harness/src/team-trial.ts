@@ -168,6 +168,7 @@ export class TeamTrial {
       step,
       move => this.#nameOf(move),
       species => this.#dex.species.get(species).baseSpecies,
+      ability => this.#dex.abilities.get(ability).name,
     );
   }
 

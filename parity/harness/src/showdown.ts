@@ -97,6 +97,8 @@ export interface Request {
       condition: string;
       active: boolean;
       moves: string[];
+      /** The id of the ability it started the battle with. */
+      baseAbility: string;
       commanding?: boolean;
       reviving?: boolean;
     }[];

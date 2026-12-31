@@ -8,8 +8,22 @@
 // matters most: with the same Speed, the same moves come in the same order and the same ties
 // draw the same numbers.
 //
-// What the scenario needs is every move that isn't only a filler, and the ability, unless it's
-// Honey Gather or never named. A move or ability that the scenario names is always needed.
+// What the scenario needs is every move that isn't only a filler, and the ability if the scenario
+// names it. A move or ability that the scenario names is always needed, but for Honey Gather:
+// nobody can have it, and a scenario names it only as the ability that a move such as Skill Swap
+// or Worry Seed replaced, as in `|-ability|p2a: Snorlax|Insomnia|Honey Gather|[from] move: Worry
+// Seed`. rewritten-text.ts writes the new ability into that line instead.
+//
+// Many scenarios gave a Pokémon more Stat Points than the 66 a set may have, such as 32 each in
+// HP, Defense and Special Defense to make it last. Both kinds of variant keep its Speed and take
+// what's over from the other stats, a point at a time from whichever has most, HP first where
+// they tie, rather than the same share of each. Which stat a hit uses depends on the hit, so this
+// keeps the stat that moves most as close as it can be, whichever that is; HP goes first since no
+// damage is worked out from it. The battle still has to go the same way, and the report notes the
+// lowered points.
+//
+// Ditto learns no filler, only Transform, so a species with none fills the turn with a move of
+// its own.
 
 import { NO_POINTS, PLAIN_NATURE, toId } from './legal-pool.ts';
 import type { LegalPool } from './legal-pool.ts';
@@ -24,6 +38,40 @@ const MOST_STAND_INS = 24;
 /** Natures that change Speed, and one that changes nothing. */
 const NATURES = [PLAIN_NATURE, 'sassy', 'timid'];
 
+/** The most Stat Points a set can have in all. */
+export const MOST_POINTS = 66;
+
+/** The most Stat Points a set can have in one stat. */
+const MOST_IN_ONE = 32;
+
+/** The stats other than Speed, in the order they lose a point when they have as many. */
+const LOWERED_FIRST: (keyof Stats)[] = ['hp', 'atk', 'def', 'spa', 'spd'];
+
+/** All the Stat Points but Speed's. */
+export const othersThanSpeed = (points: Stats) =>
+  LOWERED_FIRST.reduce((sum, stat) => sum + points[stat], 0);
+
+/**
+ * The Stat Points with Speed's kept, and the rest lowered until they add up to no more than
+ * `most`: a point at a time from whichever has most, HP first where they tie.
+ */
+export function withinPoints(points: Stats, most: number): Stats {
+  const lowered = { ...points };
+
+  for (let over = othersThanSpeed(points) - most; over > 0; over -= 1) {
+    const top = LOWERED_FIRST.reduce((a, b) => (lowered[b] > lowered[a] ? b : a));
+    lowered[top] -= 1;
+  }
+
+  return lowered;
+}
+
+/** The set with its Stat Points lowered to the limit, as {@link withinPoints} does. */
+const withinLimit = (set: PokemonSet): PokemonSet =>
+  othersThanSpeed(set.stat_points) + set.stat_points.spe > MOST_POINTS
+    ? { ...set, stat_points: withinPoints(set.stat_points, MOST_POINTS - set.stat_points.spe) }
+    : set;
+
 /** A Pokémon's Speed as Showdown works it out for Champions, at level 50. */
 export function speedOf(dex: Dex, set: PokemonSet): number {
   const stat = dex.species.get(set.species).baseStats.spe + set.stat_points.spe + 20;
@@ -37,24 +85,25 @@ export function speedOf(dex: Dex, set: PokemonSet): number {
 }
 
 /**
- * The nature and Speed points that give a species this Speed, keeping `others` in the other
- * stats, or null if none do.
+ * The nature and Speed points that give a species this Speed, keeping the set's points in the
+ * other stats if there's room, or else lowering them as {@link withinPoints} does, or null if
+ * none do.
  */
 export function pointsForSpeed(
   dex: Dex,
   set: PokemonSet,
   speed: number,
 ): { nature: string; stat_points: Stats } | null {
-  const others = Object.entries(set.stat_points)
-    .filter(([stat]) => stat !== 'spe')
-    .reduce((sum, [, points]) => sum + (points as number), 0);
+  const room = MOST_POINTS - othersThanSpeed(set.stat_points);
 
-  for (const nature of NATURES) {
-    for (let spe = 0; spe <= Math.min(32, 66 - others); spe += 1) {
-      const stat_points = { ...set.stat_points, spe };
+  for (const lowering of [false, true]) {
+    for (const nature of NATURES) {
+      for (let spe = 0; spe <= (lowering ? MOST_IN_ONE : Math.min(MOST_IN_ONE, room)); spe += 1) {
+        const stat_points = withinPoints({ ...set.stat_points, spe }, MOST_POINTS - spe);
 
-      if (speedOf(dex, { ...set, nature, stat_points }) === speed) {
-        return { nature, stat_points };
+        if (speedOf(dex, { ...set, nature, stat_points }) === speed) {
+          return { nature, stat_points };
+        }
       }
     }
   }
@@ -118,7 +167,7 @@ export class LegalVariants {
 
   /** What a set could become. */
   of(original: PokemonSet): Variants {
-    const set = withPlainNature(original);
+    const set = withPlainNature(withinLimit(original));
     const dex = this.#dex;
     const { name } = dex.species.get(set.species);
     const pinned =
@@ -146,7 +195,8 @@ export class LegalVariants {
 
   /** The ability a stand-in has to have, or null for any. */
   #neededAbility({ ability }: PokemonSet): string | null {
-    return this.#named.has(ability, this.#dex.abilities.get(ability).name) ? ability : null;
+    const named = this.#named.has(ability, this.#dex.abilities.get(ability).name);
+    return named && ability !== 'honeygather' ? ability : null;
   }
 
   /** The same species with only what it can't have replaced. */
@@ -168,7 +218,8 @@ export class LegalVariants {
     const dex = this.#dex;
     const known = dex.species.getMovePool(set.species);
     const isGap = (move: string) => !known.has(move) && isFiller(dex, this.#named, move);
-    const spare = fillerMoves(dex, set.species).filter(move => !set.moves.includes(move));
+    const fillers = fillerMoves(dex, set.species);
+    const spare = (fillers.length > 0 ? fillers : [...known]).filter(m => !set.moves.includes(m));
     const gaps = set.moves.filter(isGap).length;
     const choices = gaps === 0 ? 1 : Math.min(most, spare.length - gaps + 1);
 
