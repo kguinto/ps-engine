@@ -1,15 +1,16 @@
 {
-  "about": "Sheer Force removes Crunch's added effect, and King's Rock can't add a flinch",
+  "about": "Sheer Force removes Crunch's added effect, then King's Rock adds its flinch, which still works",
   "subjects": [
     "ability:sheerforce",
     "item:kingsrock"
   ],
   "expect": [
-    "|-damage|p2a: Snorlax|174/235"
+    "|-damage|p2a: Snorlax|174/235",
+    "|cant|p2a: Snorlax|flinch"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000012",
+  "seed": "sodium,0000000000000000000000000000009d",
   "players": [
     {
       "name": "Red",
