@@ -1,5 +1,5 @@
 {
-  "about": "Sand Tomb, Snap Trap and Thunder Cage trap their targets, hurting them at the end of each turn. Over five turns each lands a critical hit one turn and not another, and Sand Tomb, with 85% accuracy, and Thunder Cage, with 90%, each miss once",
+  "about": "Sand Tomb, Snap Trap and Thunder Cage trap their targets, hurting them at the end of each turn. Over five turns each lands a critical hit one turn and not another, and Sand Tomb, with 85% accuracy, misses once, and Thunder Cage, with 90%, misses twice",
   "subjects": [
     "move:sandtomb",
     "move:snaptrap",
