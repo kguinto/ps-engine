@@ -7,7 +7,7 @@
     "move:focusenergy"
   ],
   "expect": [
-    "|move|p1b: Kangaskhan|Roost|p1b: Kangaskhan\n|-start|p1b: Kangaskhan|typechange|Flying|[from] ability: Protean\n|split|p1\n|-heal|p1b: Kangaskhan|119/180\n|-heal|p1b: Kangaskhan|66/100\n|-singleturn|p1b: Kangaskhan|move: Roost\n|move|p1a: Ditto|Transform|p1b: Kangaskhan"
+    "|move|p1b: Scizor|Roost|p1b: Scizor\n|-start|p1b: Scizor|typechange|Flying|[from] ability: Protean\n|split|p1\n|-heal|p1b: Scizor|142/145\n|-heal|p1b: Scizor|97/100\n|-singleturn|p1b: Scizor|move: Roost\n|move|p1a: Ditto|Transform|p1b: Scizor"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -18,12 +18,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "ditto",
-          "gender": "N",
+          "species": "umbreon",
+          "gender": "M",
           "shiny": false,
-          "ability": "limber",
+          "ability": "synchronize",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -33,18 +33,17 @@
             "spe": 0
           },
           "moves": [
-            "transform",
-            "nastyplot"
+            "calmmind"
           ]
         },
         {
           "nickname": null,
-          "species": "kangaskhan",
-          "gender": "F",
+          "species": "scizor",
+          "gender": "M",
           "shiny": false,
-          "ability": "protean",
+          "ability": "technician",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -55,6 +54,86 @@
           },
           "moves": [
             "focusenergy",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ditto",
+          "gender": "N",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "transform"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "goodra",
+          "gender": "M",
+          "shiny": false,
+          "ability": "gooey",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "acidarmor"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "camerupt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
             "roost"
           ]
         }
@@ -68,9 +147,30 @@
           "species": "garchomp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "sandveil",
           "item": null,
-          "nature": "serious",
+          "nature": "adamant",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance",
+            "dragonclaw"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kecleon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "protean",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -80,17 +180,38 @@
             "spe": 0
           },
           "moves": [
-            "dragonclaw"
+            "skillswap",
+            "nastyplot"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "typhlosion",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "blaze",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "infernape",
+          "gender": "M",
+          "shiny": false,
+          "ability": "ironfist",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -102,22 +223,62 @@
           "moves": [
             "nastyplot"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "salazzle",
+          "gender": "F",
+          "shiny": false,
+          "ability": "corrosion",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "quaquaval",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
-      "p1": "move 2, move 1",
-      "p2": "move 1 2, move 1"
+      "p1": "switch 3, move 1",
+      "p2": "move 1, move 1 2"
     },
     {
       "p1": "move 1 -2, move 2",
-      "p2": "move 1 2, move 1"
+      "p2": "move 2 2, move 2"
     }
   ]
 }
