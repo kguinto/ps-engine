@@ -463,7 +463,10 @@ kind without its turn or Pokémon, or an unported reason. Differences from Showd
 first, then unported reasons, each most battles first. Each group has its count and its
 smallest example: the battle that goes wrong soonest, then the shortest. Numbers the harness
 failed on, such as a battle that doesn't play back the same, are listed apart, with the
-error in its output.
+error in its output. So are battles that were recorded but couldn't be checked, such as one
+whose file can't be read or whose check panics, by number and reason (`not_checked` in
+`report.json`). Every other battle is still checked and grouped, and the command fails once
+the report is written.
 
 `keep` copies one of the battles into `scenarios/` with the same teams, seed and choices,
 so it records as the same battle, and says in its `about` where it first goes wrong. It
@@ -471,7 +474,7 @@ expects nothing yet: cut it down by hand, give it an `expect`, then record and v
 
 `.github/workflows/nightly-random-battles.yml` runs `explore` for 30 minutes every night, on
 numbers no other night plays. The report is in the run's summary and its artifact, and the run
-fails if a battle differs from Showdown or couldn't be recorded.
+fails if a battle differs from Showdown or couldn't be recorded or checked.
 
 ### The same result everywhere
 

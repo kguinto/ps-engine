@@ -15,6 +15,9 @@
 //! A battle's number is all it takes to make it again: the harness makes the teams, the
 //! choices and Showdown's seed from it. Numbers the run meant to play but has no battle for
 //! are listed apart, since the harness failed on them, and the error is in its output.
+//! So are battles it recorded that couldn't be checked, such as one whose file can't be
+//! read, with the reason, as [`explore_battles`](crate::explore_battles) explains: they're
+//! counted as played, but in no group.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -47,14 +50,25 @@ pub struct Report {
     pub first: u32,
     /// The last battle's number that it got to.
     pub last: u32,
-    /// How many battles were played.
+    /// How many battles were played, including those that couldn't be checked.
     pub played: usize,
     /// How many of those the engine matched from start to end.
     pub matched: usize,
     /// The numbers from `first` to `last` that have no battle, because the harness failed.
     pub not_recorded: Vec<u32>,
+    /// The battles that were recorded but couldn't be checked, by number.
+    pub not_checked: Vec<NotChecked>,
     /// The battles that don't match, grouped.
     pub groups: Vec<Group>,
+}
+
+/// A battle that was recorded but couldn't be checked.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct NotChecked {
+    /// Its number.
+    pub number: u32,
+    /// Why not, such as the error reading its file.
+    pub reason: String,
 }
 
 /// Battles that first go wrong the same way.
@@ -86,9 +100,10 @@ pub struct Example {
 }
 
 impl Report {
-    /// Groups the battles played from `first` to `last`.
+    /// Groups the battles played from `first` to `last`, and lists those that couldn't be
+    /// checked.
     #[must_use]
-    pub fn new(first: u32, last: u32, played: &[Played]) -> Self {
+    pub fn new(first: u32, last: u32, played: &[Played], not_checked: &[NotChecked]) -> Self {
         let mut grouped: BTreeMap<String, Vec<&Played>> = BTreeMap::new();
         for battle in played {
             if let Some(key) = first_difference::key(&battle.verdict) {
@@ -124,12 +139,18 @@ impl Report {
                 &b.key,
             ))
         });
-        let mut numbers: Vec<u32> = played.iter().map(|b| b.number).collect();
+        let mut numbers: Vec<u32> = played
+            .iter()
+            .map(|b| b.number)
+            .chain(not_checked.iter().map(|b| b.number))
+            .collect();
         numbers.sort_unstable();
+        let mut not_checked = not_checked.to_vec();
+        not_checked.sort_by_key(|b| b.number);
         Self {
             first,
             last,
-            played: played.len(),
+            played: numbers.len(),
             matched: played
                 .iter()
                 .filter(|b| b.verdict == Verdict::Match)
@@ -137,6 +158,7 @@ impl Report {
             not_recorded: (first..=last)
                 .filter(|n| numbers.binary_search(n).is_err())
                 .collect(),
+            not_checked,
             groups,
         }
     }
@@ -180,6 +202,16 @@ impl Report {
                 numbers.len(),
                 numbers.join(", ")
             );
+        }
+        if !self.not_checked.is_empty() {
+            let _ = writeln!(
+                md,
+                "\n{} of them couldn't be checked, so they're in no group:\n",
+                self.not_checked.len()
+            );
+            for NotChecked { number, reason } in &self.not_checked {
+                let _ = writeln!(md, "- battle {number}: {}", code(&one_line(reason)));
+            }
         }
         for (kind, title) in [
             (Kind::Mismatch, "Differences from Showdown"),
@@ -238,6 +270,11 @@ fn kind(key: &str) -> Kind {
     Kind::read(key).map_or(Kind::Mismatch, |(kind, _)| kind)
 }
 
+/// Text on one line, for a list item.
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// Text as inline code, with enough backticks around it that one inside doesn't end it.
 fn code(text: &str) -> String {
     if text.contains('`') {
@@ -290,7 +327,7 @@ mod tests {
 
     #[test]
     fn battles_are_grouped_by_their_first_difference() {
-        let report = Report::new(1001, 1007, &battles());
+        let report = Report::new(1001, 1007, &battles(), &[]);
         let summary: Vec<(&str, usize, u32)> = report
             .groups
             .iter()
@@ -327,17 +364,17 @@ mod tests {
     fn the_report_is_the_same_whatever_order_the_battles_come_in() {
         let mut reversed = battles();
         reversed.reverse();
-        let report = Report::new(1001, 1007, &battles());
-        assert_eq!(Report::new(1001, 1007, &reversed), report);
+        let report = Report::new(1001, 1007, &battles(), &[]);
+        assert_eq!(Report::new(1001, 1007, &reversed, &[]), report);
         assert_eq!(
-            Report::new(1001, 1007, &reversed).to_markdown(),
+            Report::new(1001, 1007, &reversed, &[]).to_markdown(),
             report.to_markdown()
         );
     }
 
     #[test]
     fn the_markdown_has_one_entry_per_group() {
-        let md = Report::new(1001, 1007, &battles()).to_markdown();
+        let md = Report::new(1001, 1007, &battles(), &[]).to_markdown();
         assert!(md.contains(
             "`cargo xtask parity explore 7 --from 1001`: 6 played, 1 match the engine, 3 differ \
              from Showdown (2 groups), and 2 stop at something unported (1 group)."
@@ -363,6 +400,7 @@ mod tests {
                 played(1, 5, Some(3), failed(Some(3), "refused p1's move 1")),
                 played(2, 50, None, failed(None, "refused p1's move 2")),
             ],
+            &[],
         );
         assert_eq!(report.groups.len(), 1);
         assert_eq!(report.groups[0].count, 2);
@@ -372,10 +410,51 @@ mod tests {
 
     #[test]
     fn a_run_where_everything_matches_has_no_groups() {
-        let report = Report::new(1, 1, &[played(1, 3, None, Verdict::Match)]);
+        let report = Report::new(1, 1, &[played(1, 3, None, Verdict::Match)], &[]);
         assert!(report.groups.is_empty() && report.not_recorded.is_empty());
+        assert!(report.not_checked.is_empty());
         let md = report.to_markdown();
         assert!(!md.contains("##"));
         assert!(md.contains("1 played, 1 match the engine, 0 differ from Showdown (0 groups)"));
+    }
+
+    #[test]
+    fn battles_that_couldnt_be_checked_are_listed_apart() {
+        let not_checked = [
+            NotChecked {
+                number: 1005,
+                reason: "the check panicked: no\nway".to_owned(),
+            },
+            NotChecked {
+                number: 1000,
+                reason: "not a position such as p1a: \"p2c\" at line 1 column 193708".to_owned(),
+            },
+        ];
+        let report = Report::new(1000, 1007, &battles(), &not_checked);
+        assert_eq!((report.played, report.matched), (8, 1));
+        assert_eq!(report.not_recorded, [] as [u32; 0]);
+        let numbers: Vec<u32> = report.not_checked.iter().map(|b| b.number).collect();
+        assert_eq!(numbers, [1000, 1005]);
+        assert_eq!(
+            report.groups,
+            Report::new(1000, 1007, &battles(), &[]).groups
+        );
+
+        let md = report.to_markdown();
+        assert!(
+            md.contains(
+                "\n2 of them couldn't be checked, so they're in no group:\n\n\
+                 - battle 1000: `not a position such as p1a: \"p2c\" at line 1 column \
+                 193708`\n- battle 1005: `the check panicked: no way`\n"
+            ),
+            "{md}"
+        );
+
+        let json: serde_json::Value = serde_json::from_str(&report.to_json()).unwrap();
+        assert_eq!(json["not_checked"][1]["number"], 1005);
+        assert_eq!(
+            json["not_checked"][1]["reason"],
+            "the check panicked: no\nway"
+        );
     }
 }

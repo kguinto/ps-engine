@@ -15,8 +15,9 @@
 //! [`fingerprint`] hashes everything the engine gives back for each battle, so that runs
 //! in other processes, on other machines or as WebAssembly can be compared.
 //!
-//! [`explore_report`] groups new random battles by their [`first_difference`], so that one
-//! bug found in many of them is reported once.
+//! [`explore_battles`] checks new random battles, setting aside any that can't be
+//! checked, and [`explore_report`] groups the rest by their [`first_difference`], so that
+//! one bug found in many of them is reported once.
 //!
 //! [`exercised`] reads which effects the recorded battles use on Showdown, whatever the
 //! engine does, and [`verified`] which of that the scenarios the engine matches run. [`pages`] are the web pages around the battles' own.
@@ -37,6 +38,7 @@ pub mod coverage;
 pub mod disk;
 pub mod engine_events;
 pub mod exercised;
+pub mod explore_battles;
 pub mod explore_report;
 pub mod fingerprint;
 pub mod first_difference;

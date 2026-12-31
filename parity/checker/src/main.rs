@@ -10,9 +10,10 @@
 //! every process and on every machine. `fingerprint.rs` in the library says how.
 //!
 //! `explore` checks the new random battles `cargo xtask parity explore` played, and writes
-//! its report, which `explore_report.rs` in the library describes. `keep` saves one of them
-//! as a scenario, to cut down by hand. `verdicts` checks the rewritten scenarios that
-//! `cargo xtask parity make-legal` made, before it puts any in the repo.
+//! its report, which `explore_report.rs` in the library describes, after checking every
+//! battle it can, as `explore_battles.rs` says. `keep` saves one of them as a scenario, to
+//! cut down by hand. `verdicts` checks the rewritten scenarios that `cargo xtask parity
+//! make-legal` made, before it puts any in the repo.
 //!
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
 //!
@@ -34,7 +35,8 @@ use parity::battle_files::{BattleFiles, read_battle};
 use parity::coverage::Coverage;
 use parity::disk::{json_files, read_json, write_file};
 use parity::engine_events::ChangeLevel;
-use parity::explore_report::{Played, Report};
+use parity::explore_battles;
+use parity::explore_report::Report;
 use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
 use parity::pages;
@@ -141,7 +143,8 @@ fn fingerprint(file: &Path, other: Option<&Path>) -> Result<(), String> {
 
 /// Checks the new random battles in a folder, numbered from `first` to `last`, and writes
 /// what differs, grouped, as `report.md` and `report.json` in `reports`. Prints the
-/// markdown too.
+/// markdown too. A battle that can't be read or checked is listed in the report, and fails
+/// the command once the report is written.
 fn explore(battles: &Path, reports: &Path, first: &str, last: &str) -> Result<(), String> {
     let number = |text: &str| -> Result<u32, String> {
         text.parse()
@@ -149,28 +152,19 @@ fn explore(battles: &Path, reports: &Path, first: &str, last: &str) -> Result<()
     };
     let (first, last) = (number(first)?, number(last)?);
     let files = BattleFiles::find()?;
-    let paths = json_files(battles)?;
-    let check = |path: &std::path::PathBuf| -> Result<Played, String> {
-        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-        let (scenario, recording) = read_battle(path)?;
-        let outcome = files.check(&scenario, &recording)?;
-        Ok(Played {
-            number: number(&stem)?,
-            seed: scenario.seed,
-            steps: recording.steps.len(),
-            verdict: outcome.verdict,
-            step: outcome.step,
-        })
-    };
-    let played = threads::each(&paths, check)
-        .into_iter()
-        .collect::<Result<Vec<_>, String>>()?;
-    let report = Report::new(first, last, &played);
+    let (played, not_checked) = explore_battles::check_all(&files, &json_files(battles)?)?;
+    let report = Report::new(first, last, &played, &not_checked);
     let markdown = report.to_markdown();
     write_file(&reports.join("report.json"), &report.to_json())?;
     write_file(&reports.join("report.md"), &markdown)?;
     print!("{markdown}");
-    Ok(())
+    match not_checked.len() {
+        0 => Ok(()),
+        1 => Err("1 battle couldn't be checked: the report says why".to_owned()),
+        n => Err(format!(
+            "{n} battles couldn't be checked: the report says why"
+        )),
+    }
 }
 
 /// Saves a new random battle as a scenario, to cut down by hand: the same teams, seed and
