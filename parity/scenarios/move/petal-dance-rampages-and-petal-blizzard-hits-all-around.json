@@ -8,11 +8,13 @@
     "|-start|p1a: Roserade|confusion|[fatigue]",
     "|move|p1b: Meganium|Petal Blizzard|",
     "|-miss|p1b: Meganium|p2a: Corviknight",
-    "|-crit|"
+    "|-crit|",
+    "Petal Dance|p2a: Corviknight\n|-resisted|p2a: Corviknight|2\n|-crit|p2a: Corviknight",
+    "|-crit|p1a: Roserade"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000002",
+  "seed": "sodium,00000000000000000000000000000003",
   "players": [
     {
       "name": "Red",
@@ -22,9 +24,9 @@
           "species": "roserade",
           "gender": "M",
           "shiny": false,
-          "ability": "superluck",
+          "ability": "naturalcure",
           "item": "scopelens",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -42,9 +44,9 @@
           "species": "meganium",
           "gender": "M",
           "shiny": false,
-          "ability": "superluck",
+          "ability": "leafguard",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -55,6 +57,86 @@
           },
           "moves": [
             "petalblizzard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "camerupt",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "basculegion",
+          "gender": "M",
+          "shiny": false,
+          "ability": "adaptability",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "persianalola",
+          "gender": "M",
+          "shiny": false,
+          "ability": "furcoat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
           ]
         }
       ]
@@ -67,9 +149,9 @@
           "species": "corviknight",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "mirrorarmor",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -87,9 +169,9 @@
           "species": "talonflame",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "galewings",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -101,14 +183,94 @@
           "moves": [
             "bulkup"
           ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueye",
+          "gender": "M",
+          "shiny": false,
+          "ability": "longreach",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "squawkabillywhite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hustle",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "greninjabond",
+          "gender": "M",
+          "shiny": false,
+          "ability": "battlebond",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 12",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
