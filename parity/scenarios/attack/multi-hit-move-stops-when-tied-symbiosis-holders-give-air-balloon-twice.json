@@ -5,11 +5,11 @@
     "item:airballoon"
   ],
   "expect": [
-    "|-activate|p2b: Florges|ability: Symbiosis|Air Balloon|[of] p2a: Heatran\n|-item|p2a: Heatran|Air Balloon\n|-activate|p2a: Heatran|ability: Symbiosis|Air Balloon|[of] p2a: Heatran\n|-immune|p2a: Heatran"
+    "|-activate|p2b: Florges|ability: Symbiosis|Air Balloon|[of] p2a: Oranguru\n|-item|p2a: Oranguru|Air Balloon\n|-activate|p2a: Oranguru|ability: Symbiosis|Air Balloon|[of] p2a: Oranguru\n|-immune|p2a: Oranguru"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000002",
+  "seed": "sodium,00000000000000000000000000000008",
   "players": [
     {
       "name": "Red",
@@ -19,7 +19,7 @@
           "species": "lucario",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "steadfast",
           "item": null,
           "nature": "adamant",
           "stat_points": {
@@ -40,9 +40,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -52,22 +52,18 @@
             "spe": 0
           },
           "moves": [
-            "bulkup"
+            "bite",
+            "amnesia"
           ]
-        }
-      ]
-    },
-    {
-      "name": "Blue",
-      "team": [
+        },
         {
           "nickname": null,
-          "species": "heatran",
+          "species": "vaporeon",
           "gender": "M",
           "shiny": false,
-          "ability": "symbiosis",
-          "item": "sitrusberry",
-          "nature": "serious",
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -82,19 +78,184 @@
         },
         {
           "nickname": null,
-          "species": "florges",
-          "gender": "F",
+          "species": "espeon",
+          "gender": "M",
           "shiny": false,
-          "ability": "symbiosis",
-          "item": "airballoon",
-          "nature": "serious",
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
             "def": 0,
             "spa": 0,
             "spd": 0,
-            "spe": 2
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "umbreon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "oranguru",
+          "gender": "M",
+          "shiny": false,
+          "ability": "symbiosis",
+          "item": "sitrusberry",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 15
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "florges",
+          "gender": "F",
+          "shiny": false,
+          "ability": "symbiosis",
+          "item": "airballoon",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "umbreon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
           },
           "moves": [
             "calmmind"
@@ -109,11 +270,11 @@
       "p2": "team 12"
     },
     {
-      "p1": "move 2, move 1",
+      "p1": "move 2, move 1 1",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 1 1, move 1",
+      "p1": "move 1 1, move 2",
       "p2": "move 1, move 1"
     }
   ]
