@@ -76,6 +76,7 @@ cargo xtask parity record turn/leftovers-fastest-first  # after adding or changi
 cargo xtask parity record                               # every scenario, and 1,000 random battles
 cargo xtask parity coverage                             # update exercised.json, verified.json and the engine's effect list
 cargo xtask parity make-legal --dry-run turn            # which scenarios can get legal teams; without --dry-run, rewrite them
+cargo xtask parity make-legal --hints <folder> move     # the same, with rewrites written by hand, one per scenario
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update status.md and status.json
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does

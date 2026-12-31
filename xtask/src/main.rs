@@ -42,13 +42,14 @@ usage: cargo xtask <command>
                                       .cache/parity/explore/report.md and report.json
   parity keep <number> <scenario>     save a battle `explore` played as a scenario, to
                                       cut down by hand
-  parity make-legal [--dry-run] [--seed <n>] [<scenario>...]
+  parity make-legal [--dry-run] [--seed <n>] [--hints <folder>] [<scenario>...]
                                       rewrite scenarios, or all of them, so that both
                                       teams are legal, where one plays the same way,
                                       still runs the same code and matches the engine;
                                       list the rest and why, in
                                       .cache/parity/legal-teams/report.md; --dry-run only
-                                      writes the report
+                                      writes the report; --hints takes rewrites written
+                                      by hand from <folder>, one per scenario
   parity showdown-changes [<folder>]  check that the code of Showdown's that a battle can
                                       reach is as parity/showdown-code.txt says it was
                                       checked, in the newest patch's build or the one in

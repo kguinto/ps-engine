@@ -14,6 +14,7 @@
 // It gives several rewrites if it finds them, nearest first, for kept-code.ts to choose from, since
 // it can't see here whether a rewrite runs the same code. Or it says why there are none.
 
+import type { HandReport } from './hand-rewrite.ts';
 import { LegalVariants, sameSpecies } from './legal-variants.ts';
 import type { Variants } from './legal-variants.ts';
 import type { LegalPool } from './legal-pool.ts';
@@ -33,7 +34,8 @@ export type Found = { rewrites: Scenario[] } | { reason: Reason; detail: string 
  * recorded, or why it chose none; and xtask has the checker play that on the engine.
  */
 export type Rewrite =
-  | { rewrites: Scenario[] }
+  /** With `hand` for a rewrite written by hand (hand-rewrite.ts). */
+  | { rewrites: Scenario[]; hand?: { why: string } }
   | {
       scenario: Scenario;
       recording: Recording;
@@ -43,6 +45,8 @@ export type Rewrite =
       recording_text: string;
       /** What to look at when reading it. */
       notes: string[];
+      /** For a rewrite written by hand, what the report says of it. */
+      hand?: HandReport;
     }
   | { reason: string; detail: string };
 
