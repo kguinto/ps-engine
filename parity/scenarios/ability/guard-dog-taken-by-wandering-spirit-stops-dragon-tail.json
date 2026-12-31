@@ -1,10 +1,15 @@
 {
   "about": "Dragon Tail from a Guard Dog Pokémon swaps abilities with Runerigus's Wandering Spirit, and Guard Dog then keeps Runerigus from being dragged out",
-  "expect": ["|-activate|p1a: Runerigus|ability: Guard Dog"],
-  "subjects": ["ability:guarddog", "ability:wanderingspirit"],
+  "expect": [
+    "|-activate|p1a: Runerigus|ability: Guard Dog"
+  ],
+  "subjects": [
+    "ability:guarddog",
+    "ability:wanderingspirit"
+  ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000002",
   "players": [
     {
       "name": "Red",
@@ -16,31 +21,118 @@
           "shiny": false,
           "ability": "wanderingspirit",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["irondefense"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mabosstiff",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guarddog",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "rest"
+          ]
         },
         {
           "nickname": null,
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "espeon",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "synchronize",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "multiscale",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
         }
       ]
     },
@@ -49,37 +141,141 @@
       "team": [
         {
           "nickname": null,
-          "species": "mabosstiff",
+          "species": "steelix",
           "gender": "M",
           "shiny": false,
-          "ability": "guarddog",
+          "ability": "rockhead",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["dragontail"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragontail",
+            "irondefense"
+          ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "grafaiai",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "poisontouch",
           "item": null,
-          "nature": "serious",
-          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot"]
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "doodle",
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
         }
       ]
     }
   ],
   "choices": [
     {
-      "p1": "team 123",
-      "p2": "team 12"
+      "p1": "team 1234",
+      "p2": "team 1234"
     },
     {
       "p1": "move 1, move 1",
-      "p2": "move 1 1, move 1"
+      "p2": "move 2, move 1 2"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 1, move 2"
     }
   ]
 }

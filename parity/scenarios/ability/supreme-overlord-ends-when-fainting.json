@@ -1,13 +1,15 @@
 {
   "about": "Supreme Overlord counts both teammates that fainted before Kingambit came in, and ends as Kingambit faints, which the log marks as silent",
-  "subjects": ["ability:supremeoverlord"],
+  "subjects": [
+    "ability:supremeoverlord"
+  ],
   "expect": [
     "|-activate|p1a: Kingambit|ability: Supreme Overlord\n|-start|p1a: Kingambit|fallen2|[silent]",
     "|faint|p1a: Kingambit\n|-end|p1a: Kingambit|fallen2|[silent]"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000006",
   "players": [
     {
       "name": "Red",
@@ -17,9 +19,9 @@
           "species": "houndstone",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "fluffy",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -34,12 +36,12 @@
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "cofagrigus",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "mummy",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -59,7 +61,7 @@
           "shiny": false,
           "ability": "supremeoverlord",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -70,7 +72,7 @@
           },
           "moves": [
             "ironhead",
-            "memento"
+            "swordsdance"
           ]
         },
         {
@@ -78,9 +80,9 @@
           "species": "arbok",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "intimidate",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -90,7 +92,47 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "coil"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -103,9 +145,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -115,17 +157,17 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "machamp",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "guts",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -135,7 +177,88 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "closecombat",
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grumpig",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thickfat",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
           ]
         }
       ]
@@ -144,22 +267,22 @@
   "choices": [
     {
       "p1": "team 1234",
-      "p2": "team 12"
+      "p2": "team 1234"
     },
     {
       "p1": "move 1 1, move 1 1",
-      "p2": "move 1, move 1"
+      "p2": "move 1, move 2"
     },
     {
       "p1": "switch 3, switch 4"
     },
     {
       "p1": "move 1 1, move 1",
-      "p2": "move 1, move 1"
+      "p2": "move 1, move 2"
     },
     {
-      "p1": "move 2 1, move 1",
-      "p2": "move 1, move 1"
+      "p1": "move 2, move 1",
+      "p2": "move 1, move 1 1"
     }
   ]
 }
