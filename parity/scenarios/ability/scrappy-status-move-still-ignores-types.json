@@ -4,7 +4,8 @@
     "ability:scrappy"
   ],
   "expect": [
-    "|move|p1a: Scrafty|Spite|p2a: Kangaskhan\n|-activate|p2a: Kangaskhan|move: Spite|Rest|4"
+    "|move|p1a: Umbreon|Spite|p2a: Kangaskhan\n|-activate|p2a: Kangaskhan|move: Spite|Rest|4",
+    "|move|p1b: Scrafty|Spite|p2a: Kangaskhan\n|-activate|p2a: Kangaskhan|move: Spite|Rest|2"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -13,6 +14,27 @@
     {
       "name": "Red",
       "team": [
+        {
+          "nickname": null,
+          "species": "umbreon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "skillswap",
+            "spite"
+          ]
+        },
         {
           "nickname": null,
           "species": "scrafty",
@@ -31,27 +53,6 @@
           },
           "moves": [
             "spite",
-            "swordsdance"
-          ]
-        },
-        {
-          "nickname": null,
-          "species": "grafaiai",
-          "gender": "M",
-          "shiny": false,
-          "ability": "poisontouch",
-          "item": null,
-          "nature": "hardy",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "doodle",
             "swordsdance"
           ]
         },
@@ -269,11 +270,11 @@
       "p2": "team 1234"
     },
     {
-      "p1": "move 2, move 1 1",
+      "p1": "move 1 1, move 2",
       "p2": "move 1, move 1"
     },
     {
-      "p1": "move 1 1, move 2",
+      "p1": "move 2 1, move 1 1",
       "p2": "move 1, move 1"
     }
   ]
