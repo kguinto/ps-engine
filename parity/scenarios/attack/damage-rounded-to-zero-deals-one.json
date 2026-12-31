@@ -4,7 +4,7 @@
     "item:shellbell"
   ],
   "expect": [
-    "|move|p1a: Floette|Feint|p2a: Aggron\n|-resisted|p2a: Aggron|2\n|split|p2\n|-damage|p2a: Aggron|144/145\n|-damage|p2a: Aggron|99/100\n|split|p1\n|-heal|p1a: Floette|22/129|[from] item: Shell Bell|[of] p2a: Aggron"
+    "|move|p1a: Medicham|Feint|p2a: Aggron\n|-resisted|p2a: Aggron|2\n|split|p2\n|-damage|p2a: Aggron|144/145\n|-damage|p2a: Aggron|99/100\n|split|p1\n|-heal|p1a: Medicham|60/135|[from] item: Shell Bell|[of] p2a: Aggron"
   ],
   "regulation": "M-D",
   "patch": null,
@@ -15,10 +15,10 @@
       "team": [
         {
           "nickname": null,
-          "species": "floette",
-          "gender": "F",
+          "species": "medicham",
+          "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "shellbell",
           "nature": "modest",
           "stat_points": {
@@ -31,7 +31,7 @@
           },
           "moves": [
             "feint",
-            "nastyplot"
+            "calmmind"
           ]
         },
         {
@@ -39,9 +39,9 @@
           "species": "snorlax",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "thickfat",
           "item": null,
-          "nature": "serious",
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -51,7 +51,87 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "amnesia"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
           ]
         }
       ]
@@ -64,7 +144,7 @@
           "species": "aggron",
           "gender": "M",
           "shiny": false,
-          "ability": "intimidate",
+          "ability": "sturdy",
           "item": null,
           "nature": "impish",
           "stat_points": {
@@ -76,17 +156,38 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "irondefense",
+            "stompingtantrum"
           ]
         },
         {
           "nickname": null,
-          "species": "garchomp",
+          "species": "mawile",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "intimidate",
           "item": null,
-          "nature": "serious",
+          "nature": "adamant",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 1
+          },
+          "moves": [
+            "ironhead"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "guts",
+          "item": null,
+          "nature": "hardy",
           "stat_points": {
             "hp": 0,
             "atk": 0,
@@ -96,7 +197,67 @@
             "spe": 0
           },
           "moves": [
-            "drillrun"
+            "bulkup"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vaporeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "waterabsorb",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "espeon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "synchronize",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dragonite",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
           ]
         }
       ]
@@ -113,7 +274,7 @@
     },
     {
       "p1": "move 1 1, move 1",
-      "p2": "move 1, move 1 1"
+      "p2": "move 2 2, move 1 1"
     }
   ]
 }
