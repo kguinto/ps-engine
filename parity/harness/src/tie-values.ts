@@ -4,7 +4,11 @@
 // holder has several handlers in the list, or the engine settles that event by effect.
 // Handlers with no position, such as a terrain's or the weather's, are left out, as the
 // engine leaves them out: the field has no Speed, so they never tie with a Pokémon's or a
-// side's, and a tie between two of the field's own has no name. A tie that can't be written
+// side's, and a tie between two of the field's own has no name. A Pokémon off the field has
+// no position either, as in the engine: Showdown still sorts its handlers when it's the
+// source of an event, such as the user of a Future Sight that lands after it has switched
+// out, by the Speed it last had on the field, though it ignores its item and ability there.
+// Its handlers are left out too, unless they tie, as they can. A tie that can't be written
 // as a value is described instead, for the unnamed ties.
 //
 // These are plain functions of Showdown's objects, with no state of their own.
@@ -19,10 +23,17 @@ export const isPokemon = (x: unknown): x is Pokemon =>
 const isSide = (x: unknown): x is Side =>
   typeof x === 'object' && x !== null && 'sideConditions' in x;
 
-/** A position for whatever has an effect. A side's own effects go by its first slot. */
+/**
+ * A position for whatever has an effect. A side's own effects go by its first slot.
+ *
+ * @remarks
+ * A Pokémon has one only while it's in one of its side's active slots, fainted or not, as
+ * the engine keeps a position for a fainted Pokémon until it's replaced. `getSlot` would give
+ * one on the bench its place there, such as `p2c`, which isn't a position on the field.
+ */
 export function positionOf(holder: unknown): string | null {
   if (isPokemon(holder)) {
-    return holder.getSlot();
+    return holder.side.active[holder.position] === holder ? holder.getSlot() : null;
   }
 
   if (isSide(holder)) {
@@ -35,9 +46,13 @@ export function positionOf(holder: unknown): string | null {
 /** An effect's id, without the kind Showdown puts in front of some, such as "item:". */
 export const effectId = (effect: Effect) => effect.id.replace(/^(ability|item|move):/, '');
 
+/** Where a handler's holder is, for a tie that has no name. */
+function placeOf(holder: unknown): string {
+  return positionOf(holder) ?? (isPokemon(holder) ? `${holder.side.id} off-field` : 'field');
+}
+
 /** A handler as it's written in a tie that has no name. */
-export const describe = (h: Handler) =>
-  `${positionOf(h.effectHolder) ?? 'field'} ${effectId(h.effect)}`;
+export const describe = (h: Handler) => `${placeOf(h.effectHolder)} ${effectId(h.effect)}`;
 
 /** The step of the end of a turn that a handler runs in, by Showdown's number for it. */
 export const stepOf = (h: Handler) => (h.order ? `end-${h.order}` : 'end');
@@ -68,12 +83,13 @@ const placed = (h: Handler) => positionOf(h.effectHolder) !== null;
 
 /**
  * The handlers a roll can name: all but those with no position, such as the field's
- * conditions, or null if one of those is tied.
+ * conditions or a Pokémon's off the field, or null if one of those is tied.
  *
  * @remarks
  * The field has no Speed, so its conditions only tie with each other, and the engine
  * leaves them out of a roll that settles a tie between the others, as it gives them no
- * position. A roll whose value names them couldn't be told to the engine.
+ * position. It does the same with a Pokémon's off the field, which can tie, by the Speed it
+ * last had. A roll whose value names them couldn't be told to the engine.
  */
 export function positioned(handlers: Handler[], groups: [number, number][]): Handler[] | null {
   if (groups.some(([start, end]) => !handlers.slice(start, end).every(placed))) {

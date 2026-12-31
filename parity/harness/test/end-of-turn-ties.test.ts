@@ -12,10 +12,17 @@ import { Moments } from '../src/moments.ts';
 import { NamedRolls } from '../src/named-rolls.ts';
 import type { Battle, Handler } from '../src/showdown.ts';
 
+/** A Pokémon in a slot on the field, as far as the sorting looks at one. */
+function onField(slot: string, fainted: boolean) {
+  const pokemon = { getSlot: () => slot, fainted, position: 0, side: { active: [] as object[] } };
+  pokemon.side.active[0] = pokemon;
+  return pokemon;
+}
+
 /** A handler for an effect held by the Pokémon in a slot, at Grassy Terrain's step. */
 const handler = (slot: string, effect: string, fainted = false, isSlotCondition = false) => ({
   effect: { id: effect, name: effect, effectType: 'Condition' },
-  effectHolder: { getSlot: () => slot, fainted },
+  effectHolder: onField(slot, fainted),
   order: 5,
   state: { effectOrder: 0, isSlotCondition },
 });
