@@ -3,13 +3,14 @@
 //
 // In `expect`, only what follows from a Pokémon being another one changes: its name after its
 // position, its name and gender in the details of it switching in, its HP when that's written as
-// full, the name of a move it uses that was replaced, with what that move raises, and the ability
-// it has in place of Honey Gather, which a line such as Skill Swap's or Worry Seed's shows as the
-// one it had before. legal-variants.ts keeps every other ability that `expect` names, so no other
-// is written again. Everything else stays, digit for digit, so text can't become easier to find. Two Pokémon of one
-// name on a side may have become different ones, so each way of reading the name is tried. The copy
-// expects every one that its log has, since the text may have been there for either, and there
-// has to be one.
+// full, the name of a move it uses that was replaced, with what that move raises, and the name of
+// an ability it has in place of another, where a line such as Skill Swap's or Worry Seed's shows
+// the one it had before. legal-variants.ts keeps every ability that `expect` names except Honey
+// Gather, which nobody can have, so today that's only ever Honey Gather's replacement. Everything
+// else stays, digit for digit, so text can't become easier to find. Two Pokémon of one name on a
+// side may have become different ones, so each way of reading the name is tried. The copy expects
+// every one that its log has, since the text may have been there for either, and there has to be
+// one.
 //
 // In `about`, only names change. If two Pokémon of one name became different ones, or any became
 // one that the `about` names already, the text could mean either, so there's no `about` to write.

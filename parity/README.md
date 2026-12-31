@@ -270,8 +270,9 @@ then checks which code ran. A scenario is only rewritten if all of this holds:
   each step. How much damage a hit did isn't compared. A scenario about a tie also has to have the
   same ties, settled the same way.
 - **Its `expect` still holds.** Only what follows from another Pokémon is written again: its
-  name, its full HP, the filler it uses, and the ability it has in place of Honey Gather where a
-  line such as Skill Swap's shows the ability it had. Any other number has to be the same.
+  name, its full HP, the filler it uses, and an ability it has in place of another where a line
+  such as Skill Swap's shows the ability it had (only ever Honey Gather's replacement, since any
+  other ability that `expect` names is kept). Any other number has to be the same.
 - **It runs the same code** of Showdown's, measured as coverage does: every block and every roll's
   answer, for its subjects and everything else. The exceptions are what was replaced, the battle
   engine's code that only ran while a replaced filler was used (`filler-stretches.ts`), passing over
