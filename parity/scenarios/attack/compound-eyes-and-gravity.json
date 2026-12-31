@@ -6,11 +6,11 @@
   ],
   "expect": [
     "|-fieldstart|move: Gravity",
-    "|-damage|p2a: Snorlax|216/235"
+    "|-damage|p2a: Snorlax|166/235"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000002",
+  "seed": "sodium,00000000000000000000000000000003",
   "players": [
     {
       "name": "Red",
@@ -159,7 +159,7 @@
             "spe": 0
           },
           "moves": [
-            "amnesia"
+            "recycle"
           ]
         },
         {
