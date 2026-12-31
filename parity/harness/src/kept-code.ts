@@ -16,6 +16,13 @@
 // So a rewrite can still lose a few blocks of the battle engine, which other scenarios have to run.
 // `parity coverage` counts them over every scenario, and CI fails if one is lost.
 //
+// A rewrite written by hand (hand-rewrite.ts) is checked the same way, except that what's gone is
+// what no Pokémon in it has, wherever it was (replaced-effects.ts), it may always pass over a
+// fainted Pokémon, and its log has to have its `expect` as the person wrote it. Where a rewrite
+// make-legal found that doesn't record or lacks its `expect` is a fault here, one written by hand
+// is only refused. A kept one gets what the report says of it in place of notes, which are by
+// place.
+//
 // It's a program of its own because measuring turns V8's optimizing compilers off for the whole
 // process, which would make looking for rewrites (legal-search.ts) three times as slow, and has
 // to start before Showdown is loaded.
@@ -40,6 +47,8 @@ import { addRan, BlockCounter, missedBlocks } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { abilitiesItemsAndMoves, effectCallbacks } from './effects.ts';
 import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
+import { handReport } from './hand-rewrite.ts';
+import type { HandReport } from './hand-rewrite.ts';
 import { ENGINE as ENGINE_CODE, engineCallbacks } from './engine-code.ts';
 import type { Rewrite } from './legal-search.ts';
 import type { Located } from './measure.ts';
@@ -52,6 +61,7 @@ import {
 import type { Stretch } from './filler-stretches.ts';
 import { ENGINE as ENGINE_ROLLS, watchOutcomes } from './outcomes.ts';
 import { replay } from './playback.ts';
+import { absentEffects, absentFillers } from './replaced-effects.ts';
 import { readingNotes } from './rewritten-text.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
@@ -166,6 +176,31 @@ class KeptCode {
     return { ...measuring, build };
   }
 
+  /** The text of a script that's measured. */
+  #text(file: string): string {
+    const text = this.#texts.get(file) ?? readFileSync(file, 'utf8');
+    this.#texts.set(file, text);
+    return text;
+  }
+
+  /** How many blocks of its subjects' code a battle ran, and answers to their rolls. */
+  #subjectsRan(on: Measuring, tested: Tested, subjects: string[] = []): HandReport['subjects'] {
+    const named = new Set(subjects);
+    const generation = on.showdown.Dex.mod('champions').gen;
+    const blocks = on.located
+      .filter(({ effect }) => named.has(effect))
+      .flatMap(({ place }) => {
+        const ran = tested.ran.get(place.file);
+        const text = this.#text(place.file);
+        // Every block, since nothing counts as having run.
+        return missedBlocks(text, new Uint8Array(text.length), place, generation).filter(
+          ({ start, end }) => ran?.subarray(start, end).includes(1),
+        );
+      });
+    const answers = [...tested.answers].filter(answer => named.has(answer.split(' ')[0] ?? ''));
+    return { names: subjects, blocks: blocks.length, answers: answers.length };
+  }
+
   /** What a recorded battle runs. */
   #test(on: Measuring, scenario: Scenario, recording: Recording, members: number[]): Tested {
     // Whatever ran before this battle.
@@ -222,8 +257,7 @@ class KeptCode {
           return [];
         }
 
-        const text = this.#texts.get(place.file) ?? readFileSync(place.file, 'utf8');
-        this.#texts.set(place.file, text);
+        const text = this.#text(place.file);
         const none = new Uint8Array(text.length);
         // The engine's code that only a replaced filler's use ran went with it.
         const fillersOnly = (block: { start: number; end: number }) =>
@@ -246,8 +280,16 @@ class KeptCode {
     return [...blocks, ...answers.map(a => `roll ${a}`), ...uses.map(u => `${u} doing something`)];
   }
 
-  /** The first of a scenario's rewrites that tests all it did, recorded. */
-  choose(original: { scenario: Scenario; recording: Recording }, rewrites: Scenario[]): Rewrite {
+  /**
+   * The first of a scenario's rewrites that tests all it did, recorded.
+   *
+   * @param hand - for a rewrite written by hand, why
+   */
+  choose(
+    original: { scenario: Scenario; recording: Recording },
+    rewrites: Scenario[],
+    hand?: { why: string },
+  ): Rewrite {
     const on = this.#on(original.scenario);
     const members = original.scenario.players.map(({ team }) => team.length);
     const before = this.#test(on, original.scenario, original.recording, members);
@@ -255,11 +297,29 @@ class KeptCode {
 
     for (const scenario of rewrites) {
       const text = `${JSON.stringify(scenario, null, 2)}\n`;
-      const recording = recordAndCheck(on.showdown, scenario, {
-        showdown: on.build.commit,
-        scenario: createHash('sha256').update(text).digest('hex'),
-      });
+      let recording: Recording;
+
+      try {
+        recording = recordAndCheck(on.showdown, scenario, {
+          showdown: on.build.commit,
+          scenario: createHash('sha256').update(text).digest('hex'),
+        });
+      } catch (error) {
+        if (!hand) {
+          throw error;
+        }
+
+        return { reason: "the hand rewrite can't be recorded", detail: (error as Error).message };
+      }
+
       const absent = missing(scenario, recording);
+
+      if (absent.length > 0 && hand) {
+        return {
+          reason: "the hand rewrite's log lacks what it expects",
+          detail: absent.join('\n'),
+        };
+      }
 
       if (absent.length > 0) {
         throw new Error(`the rewrite's log doesn't have ${absent.join(', ')}`);
@@ -267,12 +327,20 @@ class KeptCode {
 
       // One at a time, because what ran is everything since the last battle.
       const after = this.#test(on, scenario, recording, members);
-      const gone = replacedIn(original.scenario, scenario);
-      const replaced = scenario.choices.length > original.scenario.choices.length;
-      const fillers = replacedFillers(original.scenario, scenario);
+      const gone = (hand ? absentEffects : replacedIn)(original.scenario, scenario);
+      const replaced =
+        hand !== undefined || scenario.choices.length > original.scenario.choices.length;
+      const fillers = (hand ? absentFillers : replacedFillers)(original.scenario, scenario);
       const lost = this.#lost(on, before, after, gone, fillers).filter(
         block => !replaced || !FAINTED_IN_PLACE.test(block),
       );
+
+      if (lost.length === 0 && hand) {
+        const subjects = this.#subjectsRan(on, before, original.scenario.subjects);
+        const report = handReport(hand.why, original, { scenario, recording }, subjects);
+        const made = { scenario, recording, text, recording_text: recordingText(recording) };
+        return { ...made, notes: [], hand: report };
+      }
 
       if (lost.length === 0) {
         const notes = [
@@ -288,7 +356,10 @@ class KeptCode {
       detail ||= lost.join('\n');
     }
 
-    return { reason: 'it no longer runs all it did', detail };
+    const reason = hand
+      ? 'the hand rewrite no longer runs all it did'
+      : 'it no longer runs all it did';
+    return { reason, detail };
   }
 }
 
@@ -319,7 +390,7 @@ for (const path of files) {
       scenario: read('scenarios', name) as Scenario,
       recording: read('recordings', name) as Recording,
     };
-    const chosen = kept.choose(original, found.rewrites);
+    const chosen = kept.choose(original, found.rewrites, found.hand);
     writeFileSync(file, JSON.stringify(chosen));
   }
 }

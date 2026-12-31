@@ -251,6 +251,7 @@ aren't legal, and `make-legal` rewrites them:
 ```sh
 cargo xtask parity make-legal --dry-run             # what it can and can't rewrite, and why
 cargo xtask parity make-legal turn/order-by-speed   # rewrite and record one, or a folder
+cargo xtask parity make-legal --hints .cache/parity/legal-hints move  # with rewrites written by hand
 ```
 
 It keeps each Pokémon if it can, with a legal ability and a filler move in place of what it can't
@@ -304,6 +305,38 @@ recording and its `about`, as for any other. The report has notes on those to re
 carefully: a name in the `about` changed, a filler or ability changes something the battle uses,
 the `about` seems to compare amounts, such as damage, between Pokémon that are now different, or it
 has another seed and its `expect` pins HP, which may now come from another roll.
+
+Some scenarios can't keep their turns once both teams are legal. Revival Blessing needs a side
+with nobody left to send in, and a battle that ended when a side ran out goes on with six. Those
+can be written again by hand, with other turns, as long as each still tests the same thing. Write
+the whole new scenario, with six Pokémon a side and a seed, in a hint file at the scenario's name
+in a folder of hints, such as `.cache/parity/legal-hints/move/revival-blessing-brings-back-ally.json`:
+
+```json
+{ "why": "one line saying why the turns had to change", "scenario": { "about": "...", ... } }
+```
+
+Then run `make-legal --hints <folder>` with the scenarios. A scenario with a hint gets it in place
+of a search (`harness/src/hand-rewrite.ts`). Hints aren't committed: once a rewrite lands, its
+scenario is legal, and its `why` belongs in the PR. A hint that can't be used stops the command:
+one for a scenario not being rewritten or already legal, a team that isn't legal, or a file that
+isn't a hint. Its turns aren't compared with the scenario's, since they're meant to differ, and
+nothing fills its teams or tries other seeds. Everything else holds, and more strictly:
+
+- **Its subjects are the same, and it runs all of their code** that the scenario did, every block
+  and roll answer, with no exception.
+- **It runs all the other code the scenario did,** except for a move, ability or item that no
+  Pokémon in it has any more, wherever it was (`harness/src/replaced-effects.ts`): a move that's
+  moved to another Pokémon still has to run. The battle engine's exceptions are the same as above,
+  with passing over a fainted Pokémon always allowed. A rewrite that loses any other block of the
+  battle engine is refused.
+- **Its `expect` holds as written,** and its `about` names no species that two of its Pokémon
+  are.
+- **The engine matches it.**
+
+The report lists the ones kept under "rewritten by hand", with the `why`, how much of the subjects'
+code they still run, the lines of `about` and `expect` that changed, the number of turns before
+and after, and the command to read the new recording.
 
 If a scenario's recording doesn't play back the same, the command stops, since the recording is
 stale and `cargo xtask parity check` fails on it too. Record it again first.
