@@ -1,0 +1,321 @@
+{
+  "about": "Mr. Rime's Future Sight lands after it has switched out holding Twisted Spoon, while the two Mega Floettes' Fairy Auras tie in the hit's base power: the benched holder's item is sorted with them but has no position, so the tie's roll names only the Fairy Auras, and the item, ignored off the field, doesn't boost the hit",
+  "subjects": [
+    "move:futuresight",
+    "ability:fairyaura"
+  ],
+  "expect": [
+    "|switch|p2b: Decidueye",
+    "|-end|p1b: Vivillon|move: Future Sight"
+  ],
+  "regulation": "M-D",
+  "game_type": "doubles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "floetteeternal",
+          "gender": "F",
+          "shiny": false,
+          "ability": "symbiosis",
+          "item": "floettite",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "facade",
+            "trick",
+            "substitute",
+            "pollenpuff"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mrrime",
+          "gender": "M",
+          "shiny": false,
+          "ability": "icebody",
+          "item": "twistedspoon",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 2,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "tripleaxel",
+            "solarbeam",
+            "futuresight",
+            "trick"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueye",
+          "gender": "F",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": "brightpowder",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "hurricane",
+            "solarbeam",
+            "defog",
+            "substitute"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonriver",
+          "gender": "F",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": "miracleseed",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "energyball",
+            "sleeptalk",
+            "raindance",
+            "solarbeam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "charizard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "solarpower",
+          "item": "charizarditex",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "overheat",
+            "earthquake",
+            "firespin",
+            "sandstorm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hydrapple",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": "redcard",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "earthquake",
+            "suckerpunch",
+            "dragoncheer",
+            "ficklebeam"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "floetteeternal",
+          "gender": "F",
+          "shiny": false,
+          "ability": "symbiosis",
+          "item": "floettite",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "facade",
+            "trick",
+            "substitute",
+            "pollenpuff"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "mrrime",
+          "gender": "M",
+          "shiny": false,
+          "ability": "icebody",
+          "item": "twistedspoon",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 2,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "tripleaxel",
+            "solarbeam",
+            "futuresight",
+            "trick"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "decidueye",
+          "gender": "F",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": "brightpowder",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "hurricane",
+            "solarbeam",
+            "defog",
+            "substitute"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonriver",
+          "gender": "F",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": "miracleseed",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "energyball",
+            "sleeptalk",
+            "raindance",
+            "solarbeam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "charizard",
+          "gender": "M",
+          "shiny": false,
+          "ability": "solarpower",
+          "item": "charizarditex",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "overheat",
+            "earthquake",
+            "firespin",
+            "sandstorm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hydrapple",
+          "gender": "M",
+          "shiny": false,
+          "ability": "regenerator",
+          "item": "redcard",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "earthquake",
+            "suckerpunch",
+            "dragoncheer",
+            "ficklebeam"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1423",
+      "p2": "team 1234"
+    },
+    {
+      "p1": "move 3 mega, move 3",
+      "p2": "move 3 mega, move 3 2"
+    },
+    {
+      "p1": "move 1 1, move 2",
+      "p2": "move 1 1, switch 3"
+    },
+    {
+      "p1": "move 1 1, move 2",
+      "p2": "move 1 1, move 4"
+    }
+  ]
+}
