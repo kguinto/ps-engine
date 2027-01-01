@@ -20,6 +20,9 @@
 //! A battle the harness fails on, such as one that doesn't play back the same, stops the
 //! rest of its process's share of that round, but not the run: the report lists the
 //! numbers it has no battle for, and the harness's error is in the output above it.
+//! A battle the harness recorded but the engine's check can't read, or fails or panics on,
+//! doesn't stop the rest either: the report lists it with the reason, and once the report
+//! is written, the run fails.
 //!
 //! `keep` copies one of the battles into `parity/scenarios/` as a scenario, with the same
 //! teams, seed and choices, for cutting down by hand.
@@ -119,7 +122,7 @@ pub fn explore(args: &[&str]) -> Result<(), String> {
     let reports = repo().explored().display().to_string();
     let (first, last) = (run.first.to_string(), last.to_string());
     checker::run(&["explore", &to, &reports, &first, &last])
-        .map_err(|()| "the new random battles couldn't be checked".to_owned())?;
+        .map_err(|()| "the new random battles couldn't all be checked: see above".to_owned())?;
     println!("{reports}/report.md");
     Ok(())
 }
