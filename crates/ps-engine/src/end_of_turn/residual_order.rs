@@ -64,6 +64,10 @@ pub(super) fn order(
         .partition(|w| key(&battle.state, speeds, w).is_some());
     fixed.sort_by_key(|w| match w {
         Waiting::Condition { residual, .. } => residual.sub_order,
+        // Only the field's conditions get here in a battle: every other effect has a key
+        // unless its holder has left the field since the end of the turn began, and
+        // nothing in the end of the turn takes a Pokémon off the field. One that had
+        // would go last.
         _ => u8::MAX,
     });
     if keyed.len() < 2 {

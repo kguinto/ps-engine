@@ -34,7 +34,7 @@ use crate::speed::{self, Precedence, Ranked};
 use crate::state::{Progress, TurnQueue};
 use crate::use_move::{Chosen, MoveAction};
 use crate::{
-    Moment, PokemonId, Position, Question, StepError, end_of_turn, move_priority, next_turn,
+    Moment, PokemonId, Position, Question, StepError, drag, end_of_turn, move_priority, next_turn,
     switch_in, turn, waiting_switch_in,
 };
 
@@ -122,7 +122,9 @@ fn sort_switches(
 /// `addChoice` puts each `instaswitch` at the end of its queue, after the turn's
 /// `residual` action, and nothing sorts the queue, which Showdown does only before a
 /// move. The end of the turn runs with them still in their slots, but not active
-/// (`Battle::inactive_in_slot`). Showdown resolves faints after it, with a check for a
+/// (`Battle::inactive_in_slot`), and so does the drag of a Pokémon a Red Card hit by
+/// Future Sight forced out then (`drag.rs`), which Showdown makes after its `residual`
+/// action as after any other. Showdown resolves faints after that, with a check for a
 /// win, as after any end of the turn, so a Pokémon that Perish Song's end knocks out
 /// faints before the switch, and a win ends the battle before it. A battle won there
 /// ends with the revived Pokémon in its slot but off the field
@@ -138,7 +140,9 @@ pub(crate) fn come_back_after_turn(
     returning: &[PokemonId],
 ) -> Result<(), StepError> {
     battle.inactive_in_slot = returning.to_vec();
-    let ended = end_of_turn::run(battle);
+    // A Red Card hit by Future Sight forces its attacker out, which Showdown drags out
+    // after the `residual` action, before the switches back in, as in `turn.rs`.
+    let ended = end_of_turn::run(battle).and_then(|()| drag::run(battle));
     battle.inactive_in_slot.clear();
     ended?;
     // The end of the turn takes the mark off the slot of a Pokémon whose player passed,

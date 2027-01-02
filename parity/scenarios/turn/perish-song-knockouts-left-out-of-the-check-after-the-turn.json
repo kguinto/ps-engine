@@ -3,7 +3,7 @@
   "expect": [
     "|-start|p2b: Politoed|perish0",
     "|-start|p2a: Regidrago|perish0",
-    "|faint|p2a: Regidrago"
+    "|upkeep\n|faint|p2b: Politoed\n|faint|p2a: Regidrago"
   ],
   "regulation": "M-D",
   "patch": null,

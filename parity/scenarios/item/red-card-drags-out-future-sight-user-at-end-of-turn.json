@@ -6,8 +6,7 @@
   ],
   "expect": [
     "|-enditem|p2a: Milotic|Red Card|[of] p1a: Slowking",
-    "|upkeep",
-    "|drag|p1a: Flygon"
+    "|upkeep\n|split|p1\n|drag|p1a: Flygon"
   ],
   "regulation": "M-D",
   "patch": null,
