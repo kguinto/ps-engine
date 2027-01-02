@@ -28,8 +28,8 @@ use crate::{AbilityId, MoveId, PokemonId, TypeName};
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
 /// `activePokemon`. It also carries the marks effects leave on the move that last for
-/// its whole use and that effects other than the move's own read: Fairy Aura's and
-/// Infiltrator's.
+/// its whole use and that effects other than the move's own read: Fairy Aura's,
+/// Infiltrator's and Sheer Force's.
 #[derive(Clone, Copy, Debug)]
 #[allow(
     clippy::struct_excessive_bools,
@@ -68,6 +68,11 @@ pub(crate) struct ActiveMove {
     /// Status guards that speak up only for a move with none ask it
     /// (`set_status::plain_move`).
     pub secondaries_added: bool,
+    /// Whether Sheer Force took its side effects away as it was used: Showdown's
+    /// `hasSheerForce`, which Sheer Force's `onModifyMove` sets, so it holds for the rest
+    /// of the move even if its user's ability changes partway through
+    /// (`effects/abilities/sheerforce.rs`).
+    pub sheer_force: bool,
     /// Its type as it's used: its data's, or `None` for Struggle, until the `ModifyType`
     /// event changes it, as Liquid Voice makes a sound move Water (`modify_move.rs` copies
     /// [`Usable::kind`] here). A move whose own code asks the `TryHit` event of each
@@ -101,6 +106,7 @@ impl Battle<'_> {
             multihit: false,
             recoil_owed: self.patch.moves[id.as_str()].mind_blown_recoil == Some(true),
             secondaries_added: false,
+            sheer_force: false,
             kind: self.data_kind(id),
         });
     }
@@ -121,6 +127,7 @@ impl Battle<'_> {
             multihit: false,
             recoil_owed: false,
             secondaries_added: false,
+            sheer_force: false,
             kind: self.data_kind(id),
         });
     }

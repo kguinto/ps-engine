@@ -69,8 +69,7 @@ const AFTER_FAINTING_FROM: PatchId = PatchId {
 /// fainted.
 fn set(battle: &mut Battle<'_>, user: PokemonId, id: &str) {
     let fainted = battle.state.pokemon(user).hp() == 0;
-    if (fainted && battle.state.patch() < AFTER_FAINTING_FROM)
-        || effects::drops_side_effects(battle, user, battle.patch.moves[id])
+    if (fainted && battle.state.patch() < AFTER_FAINTING_FROM) || effects::took_side_effects(battle)
     {
         return;
     }

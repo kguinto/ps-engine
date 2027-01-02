@@ -245,7 +245,7 @@ pub use flashfire::FlashFire;
 pub(crate) use flashfire::{
     CONDITION as FLASH_FIRE_CONDITION, EVENTS as FLASH_FIRE_EVENTS, took as flash_fire_took,
 };
-pub(crate) use sheerforce::drops_side_effects;
+pub(crate) use sheerforce::{suppresses_secondaries, took_side_effects};
 pub use unburden::Unburden;
 pub(crate) use unburden::{CONDITION as UNBURDEN_CONDITION, EVENTS as UNBURDEN_EVENTS};
 

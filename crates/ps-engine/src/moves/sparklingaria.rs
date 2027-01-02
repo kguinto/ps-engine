@@ -45,9 +45,9 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 pub(crate) const EVENTS: Hooks = Hooks {
     after_move: Some(AfterMove {
         priority: 0,
-        run: |battle, user, usable| {
+        run: |battle, user, _| {
             let targets = battle.hit_targets.clone();
-            let dropped = effects::drops_side_effects(battle, user, usable.data);
+            let dropped = effects::took_side_effects(battle);
             match targets {
                 Some(targets) if !battle.fainted(user) && !dropped => cure(battle, user, &targets),
                 _ => {

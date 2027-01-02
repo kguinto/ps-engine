@@ -59,7 +59,7 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
     let Some(own) = &hit.usable.data.self_ else {
         return Ok(());
     };
-    if effects::drops_side_effects(battle, hit.user, hit.usable.data) {
+    if effects::took_side_effects(battle) {
         return Ok(());
     }
     // Having to recharge, after Hyper Beam and the like, starts without a roll.
@@ -103,7 +103,7 @@ pub(crate) fn secondaries(
     behind_substitute: bool,
 ) -> Result<(), StepError> {
     let data = hit.usable.data;
-    let own: Vec<&SecondaryEffect> = if effects::drops_side_effects(battle, hit.user, data) {
+    let own: Vec<&SecondaryEffect> = if effects::took_side_effects(battle) {
         Vec::new()
     } else {
         data.secondaries

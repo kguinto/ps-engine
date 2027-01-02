@@ -289,7 +289,7 @@ fn after_secondary_self(
     total: u32,
 ) -> Result<(), StepError> {
     if !attack.usable.data.flags.contains(&MoveFlag::Futuremove)
-        && !effects::drops_side_effects(battle, attack.user, attack.usable.data)
+        && !effects::suppresses_secondaries(battle, attack.user)
     {
         let used = after_move_secondary_self::Used {
             usable: attack.usable,
