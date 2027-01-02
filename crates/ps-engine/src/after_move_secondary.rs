@@ -47,7 +47,7 @@ const ASKED_UNDER_SHEER_FORCE_FROM: PatchId = PatchId {
 /// checked against does when the move `hasSheerForce` and its user has the ability.
 pub(crate) fn suppressed(battle: &Battle<'_>, attack: &Attack<'_>) -> bool {
     battle.state.patch() < ASKED_UNDER_SHEER_FORCE_FROM
-        && effects::drops_side_effects(battle, attack.user, attack.usable.data)
+        && effects::suppresses_secondaries(battle, attack.user)
 }
 
 /// What an effect does once an attack that reached its holder is done, and its

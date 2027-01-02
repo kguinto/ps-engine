@@ -61,8 +61,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
 /// move's side effects away.
 fn free(battle: &mut Battle<'_>, user: PokemonId, id: &str) {
     let by = MoveId::new(id).expect("a move");
-    let data = battle.patch.moves[id];
-    if effects::drops_side_effects(battle, user, data) {
+    if effects::took_side_effects(battle) {
         return;
     }
     if battle.end_condition(At::Volatile(user, "leechseed")) {
