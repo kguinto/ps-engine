@@ -21,8 +21,10 @@
 //!
 //! An effect is skipped if its holder has fainted or no longer has it by the time its
 //! turn comes, as when White Herb has already been used up, or Toxic Spikes have been
-//! cleared away by a Poison type that came in first. Pokémon that run out of HP faint
-//! after each effect, and the battle may end there.
+//! cleared away by a Poison type that came in first. A condition on the slot is also
+//! skipped, though gathered and sorted, if a swap has left its state naming a Pokémon,
+//! as Showdown's `fieldEvent` skips it then (`moves/healingwish.rs`). Pokémon that run
+//! out of HP faint after each effect, and the battle may end there.
 
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, StartOrder};
@@ -72,7 +74,9 @@ impl Waiting {
         if let Some(id) = self.slot {
             return battle.state.position(self.holder).is_some_and(|position| {
                 let side = battle.state.side(position.side);
-                side.slot_conditions(position.slot).find(id).is_some()
+                side.slot_conditions(position.slot)
+                    .find(id)
+                    .is_some_and(|state| state.condition().acts_on_switch_in())
             });
         }
         if let Some(hazard) = self.hazard {

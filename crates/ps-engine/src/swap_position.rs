@@ -18,10 +18,10 @@
 //!
 //! Then Showdown's `Swap` event runs for the partner, then for the Pokémon that moved:
 //! Healing Wish's healing waiting on a slot heals one moved into it, as it would one
-//! coming in (`moves/healingwish.rs`). No other effect in Champions answers it.
+//! coming in, and if it doesn't, it stops acting on Pokémon coming in, as Showdown's
+//! does (`moves/healingwish.rs`). No other effect in Champions answers it.
 
 use crate::battle::Battle;
-use crate::conditions::HealingWish;
 use crate::moves::healingwish;
 use crate::use_move::MoveAction;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Position, StepError};
@@ -31,7 +31,7 @@ impl Battle<'_> {
     ///
     /// # Errors
     ///
-    /// If Healing Wish's healing fails ([`healingwish::switch_in`]).
+    /// If Healing Wish's healing fails ([`healingwish::swap`]).
     pub(crate) fn swap_position(
         &mut self,
         pokemon: PokemonId,
@@ -53,11 +53,7 @@ impl Battle<'_> {
         lineup.swap(from.slot.index(), to.slot.index());
         self.write_lineup(pokemon.side, lineup);
         for moved in [partner, pokemon] {
-            let slot = self.state.position(moved).expect("it's on the field");
-            let waiting = self.state.side(slot.side).slot_conditions(slot.slot);
-            if waiting.get::<HealingWish>().is_some() {
-                healingwish::switch_in(self, moved)?;
-            }
+            healingwish::swap(self, moved)?;
         }
         Ok(())
     }

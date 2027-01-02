@@ -14,6 +14,19 @@
 //! `-heal|p1b: Garchomp|183/183|[from] move: Healing Wish`. Then the condition is taken
 //! away. Otherwise it stays for the next Pokémon to come in. It does the same for a
 //! Pokémon moved into the slot by Ally Switch, as its `onSwap` (`swap_position.rs`).
+//!
+//! A swap that leaves it there, because the Pokémon moved into the slot isn't hurt and
+//! has no status, or has fainted, stops it acting on Pokémon coming in, though it stays
+//! on the slot: a hurt Pokémon that comes in later isn't healed, and a second Healing
+//! Wish still isn't added. It still heals one moved in by a later swap. This follows
+//! Showdown on purpose, though it looks like a bug there: its `swapPosition` runs
+//! `onSwap` through `runEvent`, which sets the handler's state's `target` to the
+//! Pokémon it runs for, so the state no longer names the side. Then `fieldEvent`, which
+//! runs `onSwitchIn`, takes a state that names a Pokémon for one of that Pokémon's own
+//! conditions, finds it isn't in its `volatiles`, and skips it as removed. `runEvent`
+//! makes no such check, so a later swap still runs it. The state records the swap
+//! ([`HealingWish::swapped`]), and `switch_in.rs` skips the condition then, after
+//! sorting it with the rest as Showdown does.
 
 use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
@@ -34,7 +47,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 .get::<HealingWish>()
                 .is_none()
             {
-                let condition = SlotCondition::HealingWish(HealingWish {});
+                let condition = SlotCondition::HealingWish(HealingWish::default());
                 battle.start_slot_condition(slot, condition, None);
             }
         }
@@ -75,7 +88,37 @@ pub(crate) fn switch_in(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(
         Arg::from_effect(effect),
     ];
     battle.add_with_hp(pokemon, LineKind::Heal, args);
-    let id = SlotCondition::HealingWish(HealingWish {}).id();
+    let id = SlotCondition::HealingWish(HealingWish::default()).id();
     battle.remove_condition(At::Slot(slot, id));
+    Ok(())
+}
+
+/// Its `onSwap`, for `pokemon` just moved into a slot by a swap (`swap_position.rs`): if
+/// the condition is on that slot, it heals and cures `pokemon` as it would one coming in,
+/// whether or not an earlier swap has stopped that ([`switch_in`]). If it's still there
+/// afterwards, it no longer acts on Pokémon coming in, as Showdown's state then names
+/// `pokemon` as its holder (the module doc says why).
+///
+/// # Errors
+///
+/// If the healing fails ([`switch_in`]).
+pub(crate) fn swap(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(), StepError> {
+    let slot = battle.state.position(pokemon).expect("it's on the field");
+    let waiting = |battle: &Battle<'_>| {
+        battle
+            .state
+            .side(slot.side)
+            .slot_conditions(slot.slot)
+            .get::<HealingWish>()
+            .is_some()
+    };
+    if !waiting(battle) {
+        return Ok(());
+    }
+    switch_in(battle, pokemon)?;
+    if waiting(battle) {
+        let swapped = SlotCondition::HealingWish(HealingWish { swapped: true });
+        battle.change_slot_condition(slot, swapped);
+    }
     Ok(())
 }

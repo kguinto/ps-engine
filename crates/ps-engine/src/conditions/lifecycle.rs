@@ -163,6 +163,22 @@ impl Battle<'_> {
         self.trace_condition(At::Slot(position, id), ConditionChange::Started);
     }
 
+    /// Changes the state of a condition on a slot that's there, as Healing Wish's after a
+    /// swap, keeping when it started and the turns it has left. It's recorded only if the
+    /// state differs.
+    pub(crate) fn change_slot_condition(&mut self, position: Position, condition: SlotCondition) {
+        let id = condition.id();
+        let state = self
+            .state
+            .slot_conditions_mut(position, Writer::new())
+            .find_mut(id)
+            .expect("it's there");
+        if state.condition != condition {
+            state.condition = condition;
+            self.trace_condition(At::Slot(position, id), ConditionChange::Changed);
+        }
+    }
+
     /// Starts a condition on a Pokémon, which it doesn't have yet. It's numbered if the
     /// Pokémon is active on the field, as Showdown's `initEffectState` numbers it, so not
     /// if it was revived in its slot and waits there to switch back in

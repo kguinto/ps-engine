@@ -65,6 +65,17 @@ impl SlotCondition {
             Self::RevivalBlessing(_) | Self::FutureMove(_) | Self::Wish(_) => None,
         }
     }
+
+    /// Whether what it does to a Pokémon coming into its slot still runs when that
+    /// Pokémon's turn comes. Showdown gathers and sorts it either way, but skips one whose
+    /// state no longer names the side as its holder, as Healing Wish's after a swap
+    /// ([`HealingWish::swapped`]).
+    pub(crate) const fn acts_on_switch_in(&self) -> bool {
+        match self {
+            Self::HealingWish(state) => state.acts_on_switch_in(),
+            Self::RevivalBlessing(_) | Self::FutureMove(_) | Self::Wish(_) => true,
+        }
+    }
 }
 
 impl ConditionKind for SlotCondition {
@@ -155,10 +166,25 @@ impl ConditionState for Wish {
     }
 }
 
-/// Healing Wish's state: it has none of its own.
+/// Healing Wish's state.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
-pub struct HealingWish {}
+pub struct HealingWish {
+    /// Whether Ally Switch has moved a Pokémon into its slot without its healing being
+    /// used up. Showdown's `Swap` event then leaves the state naming that Pokémon as its
+    /// holder, so it no longer acts on a Pokémon coming into the slot, though it stays
+    /// there and still acts on one moved in by another swap (`moves/healingwish.rs`).
+    #[serde(default)]
+    pub swapped: bool,
+}
+
+impl HealingWish {
+    /// Whether it acts on a Pokémon coming into its slot: it does unless a swap has
+    /// left it behind ([`swapped`](Self::swapped)).
+    pub(crate) const fn acts_on_switch_in(self) -> bool {
+        !self.swapped
+    }
+}
 
 impl ConditionState for HealingWish {
     type Kind = SlotCondition;
