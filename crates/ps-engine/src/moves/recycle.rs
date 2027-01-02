@@ -7,6 +7,7 @@
 //! (`item_transfer.rs`), so a berry it can eat then is eaten as Showdown next checks.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -15,7 +16,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let pokemon = battle.state.pokemon(user);
         let (None, Some(item)) = (pokemon.item(), pokemon.last_item()) else {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         };
         battle.update_item_history(user, |history| history.last = None);
         let args = vec![
@@ -25,6 +26,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         ];
         battle.add(LineKind::Item, args);
         battle.set_item(user, item)?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

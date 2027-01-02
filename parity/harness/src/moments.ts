@@ -9,7 +9,9 @@
 //
 // A thing is counted whenever it comes up, tied or not, so that a tie early in a turn
 // doesn't change the names of later ones. The counts start again each turn, read from the
-// battle's turn as they're asked for.
+// battle's turn as they're asked for. That includes each change of the weather or the
+// terrain in one use, as Skill Swap moving Cloud Nine makes two: the second is named
+// "p1b:skillswap:change2:weather-order".
 
 import type { Battle } from './showdown.ts';
 
@@ -85,6 +87,27 @@ export class Moments {
 
     const moment = this.step ?? this.moment;
     return this.numbered(moment, question);
+  }
+
+  /**
+   * The name for a change of the weather or the terrain, whose question is `question`,
+   * counting it. Inside a use, the first change of each kind in it is named after the use,
+   * as `now` names it, and each later one gets "change2", "change3" and so on in the
+   * stage's place: "p1b:skillswap:change2:weather-order", as Skill Swap moving Cloud Nine
+   * ends it on the target and then starts it on the user. Outside a use, it's named as
+   * `now` names it.
+   */
+  fieldChange(question: string): string {
+    const use = this.step === null ? this.use : undefined;
+
+    if (!use) {
+      return this.now(question);
+    }
+
+    // Keyed by the use's name, which is counted in the turn, so each use starts from 1.
+    const n = this.count(`field-change:${use.name}:${question}`);
+    const stage = n > 1 ? `change${n}` : use.stage;
+    return [use.name, stage, question].filter(part => part !== null).join(':');
   }
 
   /** The name for a question at a moment, counting it: "end#2:effect-order" the second time. */

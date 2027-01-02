@@ -11,6 +11,7 @@
 //! the user's foes have no Pokémon left; the move doesn't fail then.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{BoostStat, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -20,11 +21,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let pokemon = battle.state.pokemon(user);
         let (hp, max) = (pokemon.hp(), pokemon.stats().hp);
         if u32::from(hp) * 2 <= u32::from(max) || pokemon.boosts().atk >= 6 || max == 1 {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         super::substitute::direct_damage(battle, user, u32::from(max / 2));
         battle.boost(user, &[(BoostStat::Atk, 12)], Some(user), effect(), false)?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

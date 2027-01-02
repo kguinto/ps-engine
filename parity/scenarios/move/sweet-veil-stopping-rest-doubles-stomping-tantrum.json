@@ -1,0 +1,308 @@
+{
+  "about": "Rest that Sweet Veil stops has failed, quietly: Showdown's `onHit` gives `null`, which counts as a failure, so Chesnaught's Stomping Tantrum next turn has double power. From random battle 2005984.",
+  "expect": [
+    "|-damage|p2b: Clefable|0 fnt"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000001e9be0",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ditto",
+          "gender": "N",
+          "shiny": false,
+          "ability": "limber",
+          "item": "mysticwater",
+          "nature": "lax",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 32,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "transform"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "persianalola",
+          "gender": "F",
+          "shiny": true,
+          "ability": "furcoat",
+          "item": "magnet",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "thunder",
+            "bodyslam",
+            "thunderbolt",
+            "confuseray"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tsareena",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sweetveil",
+          "item": "assaultvest",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "playrough",
+            "powerwhip",
+            "teeterdance",
+            "leafstorm"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hippowdon",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sandforce",
+          "item": "shedshell",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "hardpress",
+            "scorchingsands",
+            "snore",
+            "sunnyday"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "chesnaught",
+          "gender": "F",
+          "shiny": true,
+          "ability": "overgrow",
+          "item": "chesnaughtite",
+          "nature": "naughty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "sleeptalk",
+            "rest",
+            "highhorsepower",
+            "stompingtantrum"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "typhlosionhisui",
+          "gender": "M",
+          "shiny": true,
+          "ability": "blaze",
+          "item": "twistedspoon",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "protect",
+            "gyroball",
+            "curse",
+            "infernalparade"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "polteageistantique",
+          "gender": "N",
+          "shiny": true,
+          "ability": "cursedbody",
+          "item": "lightball",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "confuseray",
+            "psyshock",
+            "phantomforce",
+            "memento"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "liepard",
+          "gender": "F",
+          "shiny": false,
+          "ability": "limber",
+          "item": "metronome",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "sleeptalk",
+            "shadowball",
+            "burningjealousy",
+            "throatchop"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "F",
+          "shiny": false,
+          "ability": "unaware",
+          "item": "tangaberry",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 0,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "knockoff",
+            "chillingwater",
+            "sweetkiss",
+            "trick"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "banette",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": "chopleberry",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect",
+            "pounce",
+            "zenheadbutt",
+            "snore"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "taurospaldeablaze",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cudchew",
+          "item": "leek",
+          "nature": "rash",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 2,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "stoneedge",
+            "hyperbeam",
+            "bodypress",
+            "curse"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "krookodile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "angerpoint",
+          "item": "aspearberry",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "earthquake",
+            "earthpower",
+            "rockslide",
+            "smackdown"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 3546",
+      "p2": "team 4312"
+    },
+    {
+      "p1": "move 2 2, move 2 mega",
+      "p2": "move 4 1, move 1 2"
+    },
+    {
+      "p1": "move 1 1, move 4 2",
+      "p2": "move 4 2, move 3 2"
+    }
+  ]
+}

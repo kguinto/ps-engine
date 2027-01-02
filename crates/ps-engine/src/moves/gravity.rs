@@ -25,6 +25,7 @@
 //! (`two_turn.rs`). It also ends Telekinesis and Pokémon being in the air from Sky Drop;
 //! neither is ported.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
@@ -48,7 +49,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, _, _| {
         let condition = PseudoWeather::Gravity;
         if battle.state.field().has(condition) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
         battle.add(LineKind::FieldStart, vec![Arg::Effect(condition.effect())]);
@@ -64,7 +65,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 battle.add_activate(pokemon, Arg::Effect(condition.effect()));
             }
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

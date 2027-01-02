@@ -25,7 +25,9 @@
 //! the battle, the end of the turn stops there, without its `upkeep` line. Showdown tells
 //! of knockouts only after an effect that acted, not after one that ran out or was
 //! passed over, so Pokémon that Perish Song's end knocks out wait for the next effect
-//! that acts, or for after `upkeep`.
+//! that acts, or for after `upkeep`. The check for waiting effects (`Update`) that
+//! follows the end of the turn comes only after those faints (`turn.rs`), so a Pokémon
+//! knocked out then isn't in it.
 //!
 //! An ability or item is gathered even while its holder ignores it, and asked whether it
 //! acts only when its turn comes, as Showdown does: so an item ignored in Magic Room's
@@ -61,7 +63,11 @@ enum Waiting {
     },
     /// A condition on a Pokémon that runs out, and does nothing else then. None of those
     /// the engine has say anything when they end.
-    Lasting { holder: PokemonId, id: &'static str },
+    Lasting {
+        holder: PokemonId,
+        id: &'static str,
+        effect: Effect,
+    },
     /// A condition on the field acting on one Pokémon, as Grassy Terrain heals each
     /// (Showdown's `onResidual` on a field condition, run for everyone on the field).
     OnPokemon {
@@ -127,8 +133,7 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
 
     battle.moment = Moment::End;
     battle.add(LineKind::Upkeep, Vec::new());
-    // Showdown checks for waiting effects after the end of the turn.
-    battle.check_waiting()
+    Ok(())
 }
 
 const fn moment(step: Option<u8>) -> Moment {
@@ -202,7 +207,11 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
             let id = state.condition().id();
             let acts = acting.iter().any(|(at, _)| *at == At::Volatile(holder, id));
             if state.duration().is_some() && !acts {
-                waiting.push(Waiting::Lasting { holder, id });
+                waiting.push(Waiting::Lasting {
+                    holder,
+                    id,
+                    effect: state.condition().effect(),
+                });
             }
         }
     }
@@ -273,11 +282,13 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
             (residual.run)(battle, holder)?;
             Ok(Acted::Ran)
         }
-        Waiting::Lasting { holder, id } => Ok(if battle.count_down(At::Volatile(holder, id))? {
-            Acted::Ran
-        } else {
-            Acted::RanOut
-        }),
+        Waiting::Lasting { holder, id, .. } => {
+            Ok(if battle.count_down(At::Volatile(holder, id))? {
+                Acted::Ran
+            } else {
+                Acted::RanOut
+            })
+        }
         Waiting::OnPokemon {
             holder,
             effect,

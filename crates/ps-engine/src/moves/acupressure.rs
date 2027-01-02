@@ -9,6 +9,7 @@
 
 use super::MoveHooks;
 use crate::boosts::Boosts;
+use crate::moves::HitOutcome;
 use crate::{BoostStat, Effect, EffectMoment, Moment, MoveId, Pick, Question, RollId, RollValue};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -22,7 +23,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             .map(|stat| RollValue::Pick(Pick::Stat(stat)))
             .collect();
         if stats.is_empty() {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let position = battle
             .state
@@ -48,6 +49,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         };
         let raise: [(BoostStat, i8); 1] = [(stat, 2)];
         battle.boost(target, &raise, Some(user), acupressure, false)?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

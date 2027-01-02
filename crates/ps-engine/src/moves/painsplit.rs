@@ -6,6 +6,7 @@
 
 use super::MoveHooks;
 use crate::battle::Battle;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -16,7 +17,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let average = u32::midpoint(hp(battle, target), hp(battle, user)).max(1);
         set_hp(battle, target, average, true);
         set_hp(battle, user, average, false);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

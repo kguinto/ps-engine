@@ -18,6 +18,7 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
@@ -33,17 +34,16 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let pokemon = battle.state.pokemon(target);
         // Showdown's `addVolatile` fails on a Pokémon that has it already.
         if pokemon.hp() == 0 || has(battle, target) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        if battle
-            .volatile_refused(target, "torment", user, Effect::Move(id()))?
-            .is_some()
+        if let Some(refusal) =
+            battle.volatile_refused(target, "torment", user, Effect::Move(id()))?
         {
-            return Ok(true);
+            return Ok(refusal.into());
         }
         battle.start_volatile(target, Volatile::Torment(Torment {}), None);
         battle.add_start(target, Arg::MoveCondition(id()));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

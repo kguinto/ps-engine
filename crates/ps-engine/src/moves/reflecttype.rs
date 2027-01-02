@@ -13,6 +13,7 @@
 //! Champions.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::pokemon_types::{PokemonType, TypeChange};
 use crate::{Arg, Effect, LineKind, MoveId, TypeName};
 
@@ -30,7 +31,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             .collect();
         if types.is_empty() {
             if added.is_none() {
-                return Ok(false);
+                return Ok(HitOutcome::Failed);
             }
             types.push(PokemonType::Typed(TypeName::Normal));
         }
@@ -60,6 +61,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             unknown,
         };
         battle.write_type_change(user, change);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

@@ -16,6 +16,7 @@ use crate::Visibility;
 use crate::conditions::{AuroraVeil, ConditionHooks, ConditionResidual, SideCondition, Weather};
 use crate::damage::screens;
 use crate::effects::{Hooks, ModifyDamage};
+use crate::moves::HitOutcome;
 use crate::status_guards::Refusal;
 
 /// What the condition does to attacks on its side: one of the final modifiers to
@@ -36,7 +37,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let turns = super::side_condition::screen_turns(battle, user);
         let veil = SideCondition::AuroraVeil(AuroraVeil {});
-        Ok(battle.start_side_condition_saying(user.side, veil, Some(turns)))
+        Ok(HitOutcome::from(battle.start_side_condition_saying(
+            user.side,
+            veil,
+            Some(turns),
+        )))
     },
 };
 

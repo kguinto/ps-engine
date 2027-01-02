@@ -13,6 +13,7 @@
 //! [`Battle::force_eat_item`]: crate::battle::Battle::force_eat_item
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::status_guards::Refusal;
 use crate::{BoostStat, Effect, MoveId};
 
@@ -32,6 +33,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if battle.boost(user, &changes, Some(user), Effect::Move(id), false)? {
             battle.force_eat_item(user, user)?;
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

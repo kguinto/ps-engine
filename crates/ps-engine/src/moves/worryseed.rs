@@ -9,6 +9,7 @@
 //! new ability is said with `-ability|p2a: Snorlax|Insomnia|Honey Gather|[from] move:
 //! Worry Seed`, and a sleeping target then wakes, `-curestatus|p2a: Snorlax|slp|[msg]`.
 
+use crate::moves::HitOutcome;
 use ps_data::{AbilityFlag, StatusId};
 
 use super::{MoveHooks, OwnTryHit};
@@ -25,12 +26,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let insomnia = AbilityId::new("insomnia").expect("an ability");
         let effect = Effect::Move(MoveId::new("worryseed").expect("a move"));
         if !battle.set_ability(target, insomnia, None, effect)? {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         if battle.state.pokemon(target).status() == Some(StatusId::Slp) {
             battle.cure_status(target);
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

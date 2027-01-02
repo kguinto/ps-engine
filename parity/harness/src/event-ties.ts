@@ -7,6 +7,10 @@
 // tie-sorting.ts a Sorting that records the order under that name. The end of a turn
 // (Residual) is named step by step by end-of-turn-ties.ts. The rest are named so:
 //
+// - After a move's use, or the stage of it, for a change of the weather or the terrain:
+//   "t3:p1a:sunnyday:weather-order", with each later change of the same kind in the use
+//   counted in the stage's place, as Skill Swap moving Cloud Nine ends it on one Pokémon
+//   and starts it on another: "t3:p1b:skillswap:change2:weather-order".
 // - After a move's use, or the stage of it: as Damp checks whether it can be used,
 //   "t3:p1a:explosion:try-move:effect-order"; as Soundproof reacts to one aimed at a side,
 //   "t3:p1a:healbell:try-hit-side:effect-order"; once its hits are done,
@@ -136,7 +140,10 @@ export class EventTies {
         return this.#sorting.sortingWith(this.#sorting.pokemonSorting(null, event), run);
       }
 
-      const name = moments.now(EVENT_ORDERS[event] ?? 'effect-order');
+      // A use can change the weather or the terrain more than once, and each change is
+      // sorted again, so those are counted in the use.
+      const field = EVENT_ORDERS[event];
+      const name = field ? moments.fieldChange(field) : moments.now('effect-order');
 
       // In Update, each Pokémon's own effects are sorted as it runs on it, under a name of
       // their own, so that they and the Pokémon can both tie in one check. The check's name

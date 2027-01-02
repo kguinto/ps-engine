@@ -111,7 +111,7 @@ fn run_on_field(
         question: Question::OwnEffectOrder,
         ..name
     };
-    for i in battle.speed_sort_effects(ranked, &[], own)? {
+    for i in battle.speed_sort_effects(ranked, own)? {
         let (_, _, holder, held, hook) = waiting[i];
         let still_held = match held {
             Held::Effect(effect) => still_has(battle, holder, effect),

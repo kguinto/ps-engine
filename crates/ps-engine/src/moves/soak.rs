@@ -10,6 +10,7 @@
 
 use super::MoveHooks;
 use crate::battle::Battle;
+use crate::moves::HitOutcome;
 use crate::pokemon_types::PokemonType;
 use crate::{LineKind, PokemonId, TypeName};
 
@@ -17,18 +18,26 @@ pub(super) const SOAK: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, _, target| {
+        // Showdown's `null`: it says it failed itself, at its target, and the move fails.
         if !become_only(battle, target, TypeName::Water) {
             let args = vec![battle.pokemon_arg(target)];
             battle.add(LineKind::Fail, args);
+            return Ok(HitOutcome::Quiet);
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
 pub(super) const MAGIC_POWDER: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, _, target| Ok(become_only(battle, target, TypeName::Psychic)),
+    hit: |battle, _, target| {
+        Ok(HitOutcome::from(become_only(
+            battle,
+            target,
+            TypeName::Psychic,
+        )))
+    },
 };
 
 /// Makes the target `kind` alone, unless it is already. Says whether it did.

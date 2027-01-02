@@ -20,6 +20,7 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Safeguard, SideCondition};
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::set_status::plain_move;
 use crate::status_guards::{Attempt, Refusal, Starting};
 use crate::{AbilityId, Arg, Effect, MoveId, StepError};
@@ -32,7 +33,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let safeguard = SideCondition::Safeguard(Safeguard {});
-        Ok(battle.start_side_condition_saying(user.side, safeguard, Some(TURNS)))
+        Ok(HitOutcome::from(battle.start_side_condition_saying(
+            user.side,
+            safeguard,
+            Some(TURNS),
+        )))
     },
 };
 

@@ -21,6 +21,7 @@
 
 use super::{MoveHooks, OwnTryHit, substitute};
 use crate::conditions::commanding;
+use crate::moves::HitOutcome;
 use crate::status_guards::Refusal;
 use crate::{Arg, Effect, LineKind, MoveId, Tag};
 
@@ -52,7 +53,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         substitute::start(battle, user, true);
         substitute::direct_damage(battle, user, u32::from(max.div_ceil(2)));
         battle.switch_out(user, id());
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

@@ -8,6 +8,7 @@
 
 use super::MoveHooks;
 use crate::boosts::Boosts;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -26,6 +27,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::from_effect(psych_up),
         ];
         battle.add(LineKind::CopyBoost, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

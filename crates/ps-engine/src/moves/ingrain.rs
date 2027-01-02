@@ -28,6 +28,7 @@ use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::drag::DragOut;
 use crate::effects::{Hooks, Trap};
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
@@ -41,11 +42,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         if has(battle, user) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.start_volatile(user, Volatile::Ingrain(Ingrain {}), None);
         battle.add_start(user, Arg::Effect(Effect::Move(id())));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

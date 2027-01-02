@@ -28,6 +28,7 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
@@ -79,11 +80,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             .get::<Imprison>()
             .is_some()
         {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.start_volatile(user, Volatile::Imprison(Imprison {}), None);
         battle.add_start(user, Arg::Effect(Effect::Move(imprison())));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

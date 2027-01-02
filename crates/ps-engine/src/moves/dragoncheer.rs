@@ -20,6 +20,7 @@
 use super::MoveHooks;
 use crate::Visibility;
 use crate::conditions::{ConditionHooks, Volatile};
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, MoveId, TypeName};
 use serde::{Deserialize, Serialize};
 
@@ -39,12 +40,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, _, target| {
         let pokemon = battle.state.pokemon(target);
         if pokemon.volatiles().get::<DragonCheer>().is_some() {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         if super::focusenergy::has(battle, target) {
             let on_field = battle.state.position(target).is_some();
             battle.take_start_order(on_field);
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let dragon = battle
             .state
@@ -54,7 +55,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         battle.start_volatile(target, Volatile::DragonCheer(DragonCheer { dragon }), None);
         let cheer = Effect::Move(MoveId::new("dragoncheer").expect("Dragon Cheer is a move"));
         battle.add_start(target, Arg::Effect(cheer));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

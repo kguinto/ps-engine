@@ -15,13 +15,14 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::trapped;
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::trap_pokemon::can_be_trapped;
 use crate::{PokemonId, StepError};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, target| Ok(trapped::start(battle, target, user)),
+    hit: |battle, user, target| Ok(HitOutcome::from(trapped::start(battle, target, user))),
 };
 
 /// What it does at the moments the event runner runs: its `onTryImmunity`.

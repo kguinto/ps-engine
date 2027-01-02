@@ -19,6 +19,7 @@
 //! It also holds the state struct [`GastroAcid`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use ps_data::AbilityFlag;
 use serde::{Deserialize, Serialize};
 
@@ -41,19 +42,16 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         // Showdown's `addVolatile` fails on a Pokémon that has it already.
         if battle.state.pokemon(target).hp() == 0 || has(battle, target) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        if battle
-            .volatile_refused(target, "gastroacid", user, effect())?
-            .is_some()
-        {
-            return Ok(true);
+        if let Some(refusal) = battle.volatile_refused(target, "gastroacid", user, effect())? {
+            return Ok(refusal.into());
         }
         battle.start_volatile(target, Volatile::GastroAcid(GastroAcid {}), None);
         let args = vec![battle.pokemon_arg(target)];
         battle.add(LineKind::EndAbility, args);
         battle.end_ability(target)?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

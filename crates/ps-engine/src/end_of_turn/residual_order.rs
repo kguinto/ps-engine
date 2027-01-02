@@ -13,7 +13,6 @@ use super::Waiting;
 use crate::battle::Battle;
 use crate::conditions::At;
 use crate::speed::{Precedence, Ranked};
-use crate::trace::tied_groups;
 use crate::{BattleState, PokemonId, Position, RollId, Slot, StepError};
 
 /// The recorded speed of each Pokémon on the field as the end of the turn starts.
@@ -43,14 +42,17 @@ impl Speeds {
 
 /// One step's effects in order. Effects and conditions of Pokémon and conditions on slots
 /// go by the recorded speed of the Pokémon there, then by kind, and conditions on a side
-/// as if it had a Speed of 0, with ties settled by the step's roll. The field's
-/// conditions are alone in their steps, or in order of their sub-orders (Trick Room's 1,
-/// then the terrain's 7), and the conditions on a Pokémon that run out do nothing else,
-/// so their order doesn't matter.
+/// as if it had a Speed of 0, with ties settled by the step's roll. The conditions on a
+/// Pokémon that only run out are among them, with the sub-order Showdown gives a
+/// Pokémon's condition, so they tie with each other, and with other effects of the last
+/// step, as Showdown shuffles them: their order matters where the first to end lets a
+/// knockout end the battle before the next. The field's conditions are alone in their
+/// steps, or in order of their sub-orders (Trick Room's 1, then the terrain's 7).
 ///
 /// This is Showdown's `fieldEvent('Residual')`, which collects and sorts these handlers
 /// itself with `speedSort`, step by step, rather than through `runEvent`, so it isn't
-/// the event runner's to sort.
+/// the event runner's to sort. It collects a handler for a condition with only a
+/// `duration` too, with no order, so in the last step.
 pub(super) fn order(
     battle: &mut Battle<'_>,
     speeds: &Speeds,
@@ -64,7 +66,6 @@ pub(super) fn order(
         Waiting::Condition { residual, .. } => residual.sub_order,
         _ => u8::MAX,
     });
-    trace_lasting_ties(battle, speeds, &fixed, name);
     if keyed.len() < 2 {
         return Ok(fixed.into_iter().chain(keyed).collect());
     }
@@ -74,14 +75,7 @@ pub(super) fn order(
         .iter()
         .filter_map(|w| key(&battle.state, speeds, w))
         .collect();
-    let lasting: Vec<Position> = fixed
-        .iter()
-        .filter_map(|w| match *w {
-            Waiting::Lasting { holder, .. } => battle.state.position(holder),
-            _ => None,
-        })
-        .collect();
-    let order = battle.speed_sort_effects(keys, &lasting, name)?;
+    let order = battle.speed_sort_effects(keys, name)?;
     let mut sorted = fixed;
     sorted.extend(order.into_iter().map(|i| keyed[i]));
     Ok(sorted)
@@ -136,27 +130,17 @@ fn key(state: &BattleState, speeds: &Speeds, waiting: &Waiting) -> Option<Ranked
             let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
             Some(Ranked::new(precedence, position).of(effect))
         }
-        _ => None,
+        Waiting::Lasting { holder, effect, .. } => {
+            let speed = speeds.of(state, holder);
+            let precedence = Precedence::speed(speed).sub_order(CONDITION_SUB_ORDER);
+            let position = state.position(holder)?;
+            Some(Ranked::new(precedence, position).of(effect))
+        }
+        // The field has no Speed: its conditions go by their sub-orders alone.
+        Waiting::Condition { .. } => None,
     }
 }
 
-/// Records the ties between conditions that run out, by their holders' recorded speed as
-/// the end of the turn started. Showdown shuffles them, but they do nothing else, so the
-/// engine doesn't roll.
-fn trace_lasting_ties(battle: &mut Battle<'_>, speeds: &Speeds, fixed: &[Waiting], name: RollId) {
-    if !battle.tracing() {
-        return;
-    }
-    let mut lasting: Vec<(i32, Position)> = fixed
-        .iter()
-        .filter_map(|w| match *w {
-            Waiting::Lasting { holder, .. } => Some((
-                speeds.of(&battle.state, holder),
-                battle.state.position(holder)?,
-            )),
-            _ => None,
-        })
-        .collect();
-    lasting.sort_by_key(|(speed, position)| (-speed, *position));
-    battle.trace_tie(name, &tied_groups(&lasting), false);
-}
+/// Showdown's sub-order for a Pokémon's condition that has none of its own
+/// (`resolvePriority`'s `Condition: 2`).
+const CONDITION_SUB_ORDER: u8 = 2;

@@ -59,7 +59,8 @@ impl Battle<'_> {
         self.add(LineKind::VolatileStart, args);
     }
 
-    /// As the turn starts, makes a Pokémon's types known if it has been attacked, and
+    /// As the turn starts, makes a Pokémon's types known if it keeps a record of any
+    /// attack, even an ally's status move (`attacked_by.rs`), and
     /// shows its real types, without an added type, if its foes were last shown others,
     /// then the added type again, since the first line takes it away in the client:
     /// Showdown's `endTurn`. Under Illusion, the types are those of the Pokémon it looks

@@ -17,6 +17,7 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, SideCondition, StickyWeb};
 use crate::grounded::Grounded;
+use crate::moves::HitOutcome;
 use crate::{
     Arg, BoostStat, Effect, LineKind, MoveId, PokemonId, Position, Slot, StepError, Visibility,
 };
@@ -26,7 +27,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, _, target| {
         let web = SideCondition::StickyWeb(StickyWeb {});
-        Ok(battle.start_side_condition_saying(target.side, web, None))
+        Ok(HitOutcome::from(battle.start_side_condition_saying(
+            target.side,
+            web,
+            None,
+        )))
     },
 };
 

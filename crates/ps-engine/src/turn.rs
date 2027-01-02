@@ -346,12 +346,22 @@ pub(crate) fn play_moves(
     if battle.state.ended() {
         return Ok(());
     }
+    // A Red Card hit by Future Sight forces its attacker out, and Showdown drags it out
+    // after the end of the turn as after any action, before anyone faints.
+    drag::run(battle)?;
+    if battle.state.ended() {
+        return Ok(());
+    }
     battle.resolve_faints(true, true)?;
     if battle.state.ended() {
         return Ok(());
     }
-    // Showdown marks the fainted to be replaced first.
+    // Showdown marks the fainted to be replaced first, then checks for waiting effects
+    // (`Update`) on those still on the field: so those knocked out at the end of the
+    // turn, as by Perish Song, have fainted by then, and aren't among them.
     let fainted = battle.mark_for_replacement();
+    battle.moment = Moment::End;
+    battle.check_waiting()?;
     if emergency_exit::at_end(battle, &before, fainted)? {
         return Ok(());
     }

@@ -32,6 +32,7 @@
 //! It also holds the state struct [`Attract`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 
 use super::MoveHooks;
@@ -60,8 +61,9 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, target| {
         Ok(match try_start(battle, target, user, effect())? {
-            Outcome::Started | Outcome::Stopped => true,
-            Outcome::Failed => false,
+            Outcome::Started => HitOutcome::Did,
+            Outcome::Stopped => HitOutcome::Quiet,
+            Outcome::Failed => HitOutcome::Failed,
         })
     },
 };

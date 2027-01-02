@@ -19,6 +19,7 @@
 use super::{MoveHooks, OwnTryHit};
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StatusId, StepError, Tag, Visibility};
 use serde::{Deserialize, Serialize};
@@ -42,13 +43,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let pokemon = battle.state.pokemon(target);
         // Showdown's `addVolatile` fails, loudly, on a Pokémon that's drowsy already.
         if pokemon.hp() == 0 || pokemon.volatiles().contains(ID) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        if battle
-            .volatile_refused(target, ID, user, effect())?
-            .is_some()
-        {
-            return Ok(true);
+        if let Some(refusal) = battle.volatile_refused(target, ID, user, effect())? {
+            return Ok(refusal.into());
         }
         let state = Yawn { source: user };
         battle.start_volatile(target, Volatile::Yawn(state), Some(TURNS));
@@ -59,7 +57,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::of(of),
         ];
         battle.add(LineKind::VolatileStart, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

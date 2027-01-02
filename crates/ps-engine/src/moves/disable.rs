@@ -31,6 +31,7 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PatchId, PokemonId, StepError};
 use ps_data::MoveFlag;
@@ -63,8 +64,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 /// Starts the condition on `target`, from `source`'s `effect`: the move, or Cursed Body
 /// (`effects/abilities/cursedbody.rs`), whose line names the ability and its holder:
 /// `-start|p2a: Garchomp|Disable|Earthquake|[from] ability: Cursed Body|[of] p1a:
-/// Gengar`. Gives whether it didn't fail: an effect that refused it, as Aroma Veil does,
-/// has said so.
+/// Gengar`. Gives what it did, as Showdown's `addVolatile`: an effect that refused it,
+/// as Aroma Veil does, has said so, and Showdown's `null` is a quiet failure.
 ///
 /// Showdown takes a turn off its 5 if its holder's move this turn is still to come, or if
 /// its holder is using one now, as when Cursed Body starts it.
@@ -77,20 +78,17 @@ pub(crate) fn start(
     target: PokemonId,
     source: PokemonId,
     effect: Effect,
-) -> Result<bool, StepError> {
+) -> Result<HitOutcome, StepError> {
     let pokemon = battle.state.pokemon(target);
     // Showdown's `addVolatile` fails on a Pokémon that has it already.
     if pokemon.hp() == 0 || disabled(battle, target).is_some() {
-        return Ok(false);
+        return Ok(HitOutcome::Failed);
     }
     let Some(last) = pokemon.last_move() else {
-        return Ok(false);
+        return Ok(HitOutcome::Failed);
     };
-    if battle
-        .volatile_refused(target, "disable", source, effect)?
-        .is_some()
-    {
-        return Ok(true);
+    if let Some(refusal) = battle.volatile_refused(target, "disable", source, effect)? {
+        return Ok(refusal.into());
     }
     let from_ability = matches!(effect, Effect::Ability(_));
     let turns = if battle.will_move(target) || from_ability {
@@ -108,7 +106,7 @@ pub(crate) fn start(
         .any(|slot| slot.id == last && slot.pp == 0);
     if out_of_pp {
         battle.remove_condition(At::Volatile(target, "disable"));
-        return Ok(false);
+        return Ok(HitOutcome::Failed);
     }
     let mut args = vec![
         battle.pokemon_arg(target),
@@ -120,7 +118,7 @@ pub(crate) fn start(
         args.push(Arg::of(battle.pokemon_arg(source)));
     }
     battle.add(LineKind::VolatileStart, args);
-    Ok(true)
+    Ok(HitOutcome::Did)
 }
 
 /// What the condition does at the moments the event runner runs: it disables its move

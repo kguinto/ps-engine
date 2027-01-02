@@ -10,34 +10,35 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::Terrain;
+use crate::moves::HitOutcome;
 use crate::{Effect, PokemonId, StepError};
 
 /// Electric Terrain's.
 pub(super) const ELECTRIC: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| set(battle, user, Terrain::ElectricTerrain),
+    hit: |battle, user, _| set(battle, user, Terrain::ElectricTerrain).map(HitOutcome::from),
 };
 
 /// Grassy Terrain's.
 pub(super) const GRASSY: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| set(battle, user, Terrain::GrassyTerrain),
+    hit: |battle, user, _| set(battle, user, Terrain::GrassyTerrain).map(HitOutcome::from),
 };
 
 /// Misty Terrain's.
 pub(super) const MISTY: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| set(battle, user, Terrain::MistyTerrain),
+    hit: |battle, user, _| set(battle, user, Terrain::MistyTerrain).map(HitOutcome::from),
 };
 
 /// Psychic Terrain's.
 pub(super) const PSYCHIC: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| set(battle, user, Terrain::PsychicTerrain),
+    hit: |battle, user, _| set(battle, user, Terrain::PsychicTerrain).map(HitOutcome::from),
 };
 
 /// Sets the terrain, or says it couldn't because it's there already.

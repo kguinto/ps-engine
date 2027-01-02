@@ -14,27 +14,28 @@ use super::MoveHooks;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
 
 /// Moonlight's.
 pub(super) const MOONLIGHT: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| heal(battle, user, "moonlight"),
+    hit: |battle, user, _| heal(battle, user, "moonlight").map(HitOutcome::from),
 };
 
 /// Morning Sun's.
 pub(super) const MORNING_SUN: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| heal(battle, user, "morningsun"),
+    hit: |battle, user, _| heal(battle, user, "morningsun").map(HitOutcome::from),
 };
 
 /// Synthesis's.
 pub(super) const SYNTHESIS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| heal(battle, user, "synthesis"),
+    hit: |battle, user, _| heal(battle, user, "synthesis").map(HitOutcome::from),
 };
 
 /// Heals the user by its share for the weather, or says it couldn't. Either way the move

@@ -10,6 +10,7 @@ use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::conditions::{ConditionHooks, ConditionResidual, SideCondition, Tailwind};
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::speed::ModifySpe;
 
 /// What the condition does to the Speed of each Pokémon on its side.
@@ -29,7 +30,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let tailwind = SideCondition::Tailwind(Tailwind {});
-        Ok(battle.start_side_condition_saying(user.side, tailwind, Some(TURNS)))
+        Ok(HitOutcome::from(battle.start_side_condition_saying(
+            user.side,
+            tailwind,
+            Some(TURNS),
+        )))
     },
 };
 

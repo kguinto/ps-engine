@@ -12,6 +12,7 @@
 //! reached in Champions' doubles.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId};
 
 /// The side conditions it swaps, from Showdown's list, leaving out those Champions
@@ -33,7 +34,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         if !battle.swap_side_conditions(user.side, &SWAPPED) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.add(LineKind::SwapSideConditions, Vec::new());
         let id = MoveId::new("courtchange").expect("Court Change is a move");
@@ -42,6 +43,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::KindedEffect(Effect::Move(id)),
         ];
         battle.add(LineKind::Activate, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

@@ -22,14 +22,22 @@
 //! forces it out as any target, so another is dragged in to its slot in its place
 //! (`drag.rs`).
 //!
-//! A move that confuses fails, `-fail`, once it has acted on every target, if the
-//! confusion failed loudly at one, as at a target confused already, and the move did
-//! nothing at any: Flatter that raised its target's Special Attack hasn't failed.
+//! A move fails, `-fail`, once it has acted on every target, if it failed loudly at one
+//! and did nothing at any: its confusion failed, as at a target confused already, or its
+//! code gave Showdown's `false` ([`HitOutcome`]). Flatter that raised its target's
+//! Special Attack hasn't failed. A quiet failure, Showdown's `null`, as when Sweet Veil
+//! stops Rest's sleep or Vital Spirit refuses Yawn's drowsiness, says nothing more, but
+//! the move still failed at that target: it isn't counted as hitting it, and fails for
+//! Stomping Tantrum if it did nothing anywhere (`move_result.rs`).
 //!
 //! A spread status move that forces anyone out or makes its user faint stops the battle
 //! instead (`moves.rs`): Showdown forces targets out only after it has acted on all of
 //! them, which this doesn't do. One with code, such as Corrosive Gas, runs it for each
 //! target in turn.
+//!
+//! Each target the move did something to, other than its user, then keeps a record of
+//! it, with no damage (`attacked_by.rs`), which makes its types known to its foes as the
+//! next turn starts (`set_type.rs`).
 //!
 //! Then, unless the move is aimed at the field or a side, Showdown's `EmergencyExit`
 //! event runs for every target with HP left, as after an attack (`emergency_exit.rs`),
@@ -46,7 +54,7 @@ use crate::conditions::confusion;
 use crate::damage::Hit;
 use crate::drag;
 use crate::emergency_exit;
-use crate::moves::{OwnTryHit, Usable};
+use crate::moves::{HitOutcome, OwnTryHit, Usable};
 use crate::one_hit;
 use crate::set_status::Outcome;
 use crate::status_guards::Refusal;
@@ -100,6 +108,9 @@ pub(crate) fn run(
     }
     if targets::at_field_or_side(usable.data.target) {
         let applied = apply(battle, usable, user, first, occurrence, None)?;
+        if applied == Applied::Failed {
+            fail(battle, user)?;
+        }
         return Ok(if applied == Applied::Did {
             reached.to_vec()
         } else {
@@ -154,6 +165,14 @@ pub(crate) fn run(
     if applied.iter().any(|&(_, result)| result == Applied::Failed) && !applied.iter().any(did) {
         fail(battle, user)?;
     }
+    // Then each target the move did something to, other than its user, keeps a record of
+    // it (`attacked_by.rs`), even an ally: Showdown's `gotAttacked`, for each target
+    // `spreadMoveHit` didn't drop.
+    for &(target, result) in &applied {
+        if result == Applied::Did && target != user {
+            battle.record_status_move(target, user);
+        }
+    }
     // Showdown's `hitStepMoveHitLoop` runs the `EmergencyExit` event for every target
     // with HP, even of a status move, counting it as having taken no HP, and even one
     // its `TryPrimaryHit` left out: it asks its own list of targets, not the hit's.
@@ -174,18 +193,39 @@ pub(crate) fn fail(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepE
     battle.attr_last_move(Tag::Still, None)
 }
 
-/// How what a move did to a target counts towards whether it failed: Showdown's
-/// `didSomething` for the target.
+/// How what a status move did to a target counts towards whether it failed: Showdown's
+/// `didSomething` for the target. Either failure makes the move fail at the target
+/// ([`HitOutcome`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Applied {
-    /// It did something: `true`.
+    /// It did something: `true`, or it tried nothing (`undefined`).
     Did,
-    /// It did nothing, and said why, or nothing more is to be said: `null`, or a
-    /// failure it has already written.
+    /// It did nothing, and said why, or nothing more is to be said: `null`, as when an
+    /// ability refuses the condition the move would start, or a failure it has already
+    /// written.
     Quiet,
-    /// It did nothing, and the move fails loudly unless it did something to another
-    /// target: `false`.
+    /// It did nothing, and the move fails loudly, with `-fail` and `[still]`, unless it
+    /// did something to another target: `false`.
     Failed,
+}
+
+/// What a target's result is once the move's own code has given back `hit`, after the
+/// rest of what the move did gave `earlier`, or `None` if it tried nothing else:
+/// Showdown's `combineResults`, in which something done outweighs a loud failure, and
+/// that a quiet one, and code that gives back nothing leaves the result as it was.
+fn combine(earlier: Option<Applied>, hit: HitOutcome) -> Option<Applied> {
+    let hit = match hit {
+        HitOutcome::Nothing => return earlier,
+        HitOutcome::Did => Applied::Did,
+        HitOutcome::Quiet => Applied::Quiet,
+        HitOutcome::Failed => Applied::Failed,
+    };
+    Some(match (earlier, hit) {
+        (None, hit) => hit,
+        (Some(Applied::Did), _) | (_, Applied::Did) => Applied::Did,
+        (Some(Applied::Failed), _) | (_, Applied::Failed) => Applied::Failed,
+        (Some(Applied::Quiet), Applied::Quiet) => Applied::Quiet,
+    })
 }
 
 /// What a move does on hitting, as Showdown's `runMoveEffects` for one target, with the
@@ -243,23 +283,28 @@ fn apply(
         }
         did = true;
     }
-    // Showdown counts a move that tried nothing as having done something.
-    let mut applied = if boosts && !did && waiting {
-        Applied::Failed
-    } else if boosts && !did {
-        Applied::Quiet
+    // `None` while the move has tried nothing, Showdown's `undefined`, which counts as
+    // having done something unless its code says otherwise.
+    let mut applied = if did {
+        Some(Applied::Did)
+    } else if boosts && waiting {
+        Some(Applied::Failed)
+    } else if boosts {
+        Some(Applied::Quiet)
     } else {
-        Applied::Did
+        None
     };
     // Confusion from the move's data, as Confuse Ray's and Flatter's. A ported move's
     // code starts its own condition.
     if usable.hooks.is_none() && usable.data.volatile_status.as_deref() == Some("confusion") {
-        applied = match confusion::try_start(battle, target, user, Effect::Move(id))? {
-            _ if boosted => Applied::Did,
-            Outcome::Started => Applied::Did,
-            Outcome::Stopped => Applied::Quiet,
-            Outcome::Failed => Applied::Failed,
-        };
+        applied = Some(
+            match confusion::try_start(battle, target, user, Effect::Move(id))? {
+                _ if boosted => Applied::Did,
+                Outcome::Started => Applied::Did,
+                Outcome::Stopped => Applied::Quiet,
+                Outcome::Failed => Applied::Failed,
+            },
+        );
     }
     // Roar fails if there's no one to bring in. Nothing ported forces a switch and does
     // anything else.
@@ -273,12 +318,8 @@ fn apply(
     if hit.is_some() {
         battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::Hit);
     }
-    if let Some(hit) = hit
-        && !hit(battle, user, target)?
-    {
-        battle.add_fail(user);
-        battle.attr_last_move(Tag::Still, None)?;
-        applied = Applied::Quiet;
+    if let Some(hit) = hit {
+        applied = combine(applied, hit(battle, user, target)?);
     }
     // Showdown's `Hit` event for the target's effects, as Own Tempo's says it can't be
     // confused, before Showdown forces the target out.
@@ -298,7 +339,7 @@ fn apply(
         if battle.force_out(user, target, dragged_in)? {
             battle.add_fail(user);
             battle.attr_last_move(Tag::Still, None)?;
-            applied = Applied::Quiet;
+            applied = Some(Applied::Quiet);
         }
     }
     // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
@@ -307,7 +348,7 @@ fn apply(
         battle.set_hp(user, 0);
         battle.queue_faint(user, Some(user), true);
     }
-    Ok(applied)
+    Ok(applied.unwrap_or(Applied::Did))
 }
 
 #[cfg(test)]
@@ -339,6 +380,26 @@ mod tests {
             })
             .collect();
         (applied, hp, kinds)
+    }
+
+    // Showdown's `combineResults` for what a move's code gives back after the rest of
+    // what the move did.
+    #[test]
+    fn a_moves_code_combines_with_the_rest_as_showdown_does() {
+        use Applied::{Did, Failed, Quiet};
+        let cases = [
+            (None, HitOutcome::Nothing, None),
+            (None, HitOutcome::Quiet, Some(Quiet)),
+            (Some(Quiet), HitOutcome::Nothing, Some(Quiet)),
+            (Some(Quiet), HitOutcome::Did, Some(Did)),
+            (Some(Quiet), HitOutcome::Failed, Some(Failed)),
+            (Some(Failed), HitOutcome::Quiet, Some(Failed)),
+            (Some(Did), HitOutcome::Failed, Some(Did)),
+            (Some(Did), HitOutcome::Quiet, Some(Did)),
+        ];
+        for (earlier, hit, combined) in cases {
+            assert_eq!(combine(earlier, hit), combined, "{earlier:?} then {hit:?}");
+        }
     }
 
     // No Champions battle can show this: Life Dew is the only move with a heal in its

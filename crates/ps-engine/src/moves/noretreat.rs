@@ -23,6 +23,7 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile, trapped};
 use crate::effects::{Hooks, Trap};
+use crate::moves::HitOutcome;
 use crate::status_guards::Refusal;
 use crate::{Arg, Effect, MoveId, PatchId, Visibility};
 use serde::{Deserialize, Serialize};
@@ -46,23 +47,24 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         if battle.state.pokemon(user).hp() == 0 {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let no_retreat = Arg::Effect(Effect::Move(MoveId::new(ID).expect("No Retreat is a move")));
         if traps_itself(battle) {
             // Showdown's `onTry` takes the condition off the move for a user that's
-            // trapped already.
-            if !trapped::has(battle, user) {
-                battle.start_volatile(user, Volatile::NoRetreat(NoRetreat {}), None);
-                battle.add_start(user, no_retreat);
+            // trapped already, which leaves the result to the stats it raised.
+            if trapped::has(battle, user) {
+                return Ok(HitOutcome::Nothing);
             }
-            return Ok(true);
+            battle.start_volatile(user, Volatile::NoRetreat(NoRetreat {}), None);
+            battle.add_start(user, no_retreat);
+            return Ok(HitOutcome::Did);
         }
         battle.start_volatile(user, Volatile::NoRetreat(NoRetreat {}), None);
         if trapped::start_unlinked(battle, user) {
             battle.add_start(user, no_retreat);
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

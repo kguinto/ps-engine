@@ -10,6 +10,7 @@ use super::{MoveHooks, side_guard};
 use crate::conditions::{QuickGuard, SideCondition};
 use crate::effects::Hooks;
 use crate::move_priority;
+use crate::moves::HitOutcome;
 use crate::try_hit::TryHit;
 use crate::{Effect, MoveId};
 
@@ -38,6 +39,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let guard = SideCondition::QuickGuard(QuickGuard {});
         side_guard::start(battle, user, guard);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

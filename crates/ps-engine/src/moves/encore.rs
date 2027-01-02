@@ -34,6 +34,7 @@
 //! It also holds the state struct [`Encore`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
 
@@ -60,13 +61,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let pokemon = battle.state.pokemon(target);
         // Showdown's `addVolatile` fails on a Pokémon that has it already.
         if pokemon.hp() == 0 || pokemon.volatiles().contains(ID) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        if battle
-            .volatile_refused(target, ID, user, crate::Effect::Move(id()))?
-            .is_some()
+        if let Some(refusal) =
+            battle.volatile_refused(target, ID, user, crate::Effect::Move(id()))?
         {
-            return Ok(true);
+            return Ok(refusal.into());
         }
         let will_move = battle.will_move(target);
         let turns = if will_move { TURNS } else { TURNS + 1 };
@@ -78,7 +78,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 Some(TURNS),
             );
             battle.remove_condition(At::Volatile(target, ID));
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         };
         let condition = Volatile::Encore(Encore { move_id: encored });
         battle.start_volatile(target, condition, Some(turns));
@@ -89,7 +89,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if will_move {
             change_action(battle, target, encored)?;
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

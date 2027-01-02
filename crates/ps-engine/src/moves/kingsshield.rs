@@ -17,6 +17,7 @@
 use super::{MoveHooks, protect};
 use crate::conditions::Volatile;
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::try_hit::TryHit;
 use crate::{Arg, BoostStat, Effect, MoveId};
 use serde::{Deserialize, Serialize};
@@ -58,7 +59,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let shown = Arg::Effect(Effect::Move(protect::id()));
         protect::start(battle, user, Volatile::KingsShield(KingsShield {}), shown);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
