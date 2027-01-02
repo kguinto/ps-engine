@@ -18,6 +18,7 @@ use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::effects::Hooks;
 use crate::modify_move::ModifyMove;
+use crate::moves::HitOutcome;
 use crate::moves::Usable;
 use crate::trace::Bearer;
 use crate::{BoostStat, PatchId, PokemonId, StepError};
@@ -26,7 +27,7 @@ use crate::{BoostStat, PatchId, PokemonId, StepError};
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |_, _, _| Ok(true),
+    hit: |_, _, _| Ok(HitOutcome::Nothing),
 };
 
 /// Its own handler in the `ModifyMove` event: 2 stages each in sun.

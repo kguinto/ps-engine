@@ -6,6 +6,7 @@
 //! `-ability|p2a: Snorlax|Limber|Honey Gather|[from] move: Entrainment|[of] p1a:
 //! Lopunny`.
 
+use crate::moves::HitOutcome;
 use ps_data::AbilityFlag;
 
 use super::{MoveHooks, OwnTryHit};
@@ -25,6 +26,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let ability = battle.state.pokemon(user).ability();
         let effect = Effect::Move(MoveId::new("entrainment").expect("a move"));
-        battle.set_ability(target, ability, Some(user), effect)
+        battle
+            .set_ability(target, ability, Some(user), effect)
+            .map(HitOutcome::from)
     },
 };

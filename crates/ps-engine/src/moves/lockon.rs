@@ -23,6 +23,7 @@
 //! It also holds the state struct [`LockOn`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 
 use super::{MoveHooks, OwnTryHit};
@@ -60,7 +61,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::of(battle.pokemon_arg(target)),
         ];
         battle.add(LineKind::Activate, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

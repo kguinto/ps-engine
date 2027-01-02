@@ -30,6 +30,7 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::moves::HitOutcome;
 use crate::pokemon_types::PokemonType;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, TypeName};
 use serde::{Deserialize, Serialize};
@@ -45,7 +46,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         start(battle, user);
-        Ok(true)
+        Ok(HitOutcome::Nothing)
     },
 };
 

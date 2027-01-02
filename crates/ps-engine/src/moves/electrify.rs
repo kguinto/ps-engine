@@ -18,13 +18,13 @@
 //! It also holds the state struct [`Electrify`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 
 use super::{MoveHooks, OwnTryHit, struggle};
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::Hooks;
 use crate::modify_type::ModifyType;
-use crate::status_guards::Refusal;
 use crate::{Arg, Effect, LineKind, MoveId, TypeName, Visibility};
 
 /// Its id, as the move's and the condition's.
@@ -43,17 +43,15 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let pokemon = battle.state.pokemon(target);
         if pokemon.hp() == 0 || pokemon.volatiles().get::<Electrify>().is_some() {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        match battle.volatile_refused(target, ID, user, effect())? {
-            Some(Refusal::Loud) => return Ok(false),
-            Some(Refusal::Quiet) => return Ok(true),
-            None => {}
+        if let Some(refusal) = battle.volatile_refused(target, ID, user, effect())? {
+            return Ok(refusal.into());
         }
         battle.start_volatile(target, Volatile::Electrify(Electrify {}), Some(1));
         let args = vec![battle.pokemon_arg(target), Arg::KindedEffect(effect())];
         battle.add(LineKind::SingleTurn, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

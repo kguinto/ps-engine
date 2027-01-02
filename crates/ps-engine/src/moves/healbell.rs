@@ -11,6 +11,7 @@
 //! ability to Showdown. If it cured nobody, the move fails, `-fail`.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -41,6 +42,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             }
             cured |= battle.cure_status(ally);
         }
-        Ok(cured)
+        Ok(HitOutcome::from(cured))
     },
 };

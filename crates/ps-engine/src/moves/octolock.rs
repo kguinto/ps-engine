@@ -26,6 +26,7 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::effects::{Hooks, Trap};
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::trap_pokemon::can_be_trapped;
 use crate::{Arg, BoostStat, Effect, LineKind, MoveId, PokemonId, StepError, Tag, Visibility};
@@ -43,7 +44,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, target| {
         if battle.state.pokemon(target).volatiles().contains(ID) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.start_volatile(target, Volatile::Octolock(Octolock { source: user }), None);
         let of = battle.pokemon_arg(user);
@@ -53,7 +54,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::of(of),
         ];
         battle.add(LineKind::VolatileStart, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

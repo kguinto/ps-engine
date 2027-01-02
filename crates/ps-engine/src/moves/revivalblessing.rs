@@ -13,6 +13,7 @@ use super::{MoveHooks, OwnTryHit};
 use crate::PokemonId;
 use crate::Visibility;
 use crate::conditions::{ConditionHooks, ConditionResidual, RevivalBlessing, SlotCondition};
+use crate::moves::HitOutcome;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
@@ -33,7 +34,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             }
         }
         battle.revive_later(user);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

@@ -22,6 +22,7 @@
 
 use super::MoveHooks;
 use crate::invulnerability;
+use crate::moves::HitOutcome;
 use crate::moves::usable;
 use crate::try_hit;
 use crate::{Arg, Effect, LineKind, MoveId, Tag};
@@ -64,7 +65,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             let args = vec![battle.pokemon_arg(user), Arg::Effect(Effect::Move(id))];
             battle.add(LineKind::Fail, args);
             battle.attr_last_move(Tag::Still, None)?;
-            return Ok(true);
+            return Ok(HitOutcome::Did);
         }
         let source = battle
             .state
@@ -76,6 +77,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         for pokemon in eaters {
             battle.force_eat_item(pokemon, source)?;
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

@@ -7,6 +7,7 @@
 
 use super::MoveHooks;
 use crate::battle::Battle;
+use crate::moves::HitOutcome;
 use crate::{Arg, BoostStat, Effect, LineKind, MoveId, PokemonId};
 
 /// Guard Swap.
@@ -21,7 +22,7 @@ pub(super) const GUARD_SWAP: MoveHooks = MoveHooks {
             [BoostStat::Def, BoostStat::Spd],
             "guardswap",
         );
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
@@ -37,7 +38,7 @@ pub(super) const POWER_SWAP: MoveHooks = MoveHooks {
             [BoostStat::Atk, BoostStat::Spa],
             "powerswap",
         );
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

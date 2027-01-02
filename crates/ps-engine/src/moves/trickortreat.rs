@@ -11,6 +11,7 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::curse_glitch;
+use crate::moves::HitOutcome;
 use crate::{Effect, MoveId, PokemonId, TypeName};
 
 pub(super) const TRICK_OR_TREAT: MoveHooks = MoveHooks {
@@ -21,14 +22,21 @@ pub(super) const TRICK_OR_TREAT: MoveHooks = MoveHooks {
         if added {
             curse_glitch::aim_at_partner(battle, target);
         }
-        Ok(added)
+        Ok(HitOutcome::from(added))
     },
 };
 
 pub(super) const FORESTS_CURSE: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, _, target| Ok(add(battle, target, "forestscurse", TypeName::Grass)),
+    hit: |battle, _, target| {
+        Ok(HitOutcome::from(add(
+            battle,
+            target,
+            "forestscurse",
+            TypeName::Grass,
+        )))
+    },
 };
 
 /// Adds `kind` to the target's types, unless it has it. Says whether it did.

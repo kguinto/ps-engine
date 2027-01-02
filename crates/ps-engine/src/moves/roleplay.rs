@@ -6,6 +6,7 @@
 //! Gather|[from] move: Role Play|[of] p2a: Lopunny`. Protect doesn't stop it, and it
 //! gets past a substitute, as its data says.
 
+use crate::moves::HitOutcome;
 use ps_data::AbilityFlag;
 
 use super::{MoveHooks, OwnTryHit};
@@ -23,6 +24,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let ability = battle.state.pokemon(target).ability();
         let effect = Effect::Move(MoveId::new("roleplay").expect("a move"));
-        battle.set_ability(user, ability, Some(target), effect)
+        battle
+            .set_ability(user, ability, Some(target), effect)
+            .map(HitOutcome::from)
     },
 };

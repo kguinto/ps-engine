@@ -11,6 +11,7 @@
 //! (`modify_move.rs`). It counts down in step 27 of the end of the turn, with its
 //! sub-order 5, and says so when it ends.
 
+use crate::moves::HitOutcome;
 use ps_data::StatIdExceptHp;
 
 use super::{MoveHooks, Usable};
@@ -34,12 +35,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if battle.state.field().has(condition) {
             battle.remove_condition(At::PseudoWeather(condition));
             battle.add(LineKind::FieldEnd, vec![effect]);
-            return Ok(true);
+            return Ok(HitOutcome::Did);
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
         let of = Arg::of(battle.pokemon_arg(user));
         battle.add(LineKind::FieldStart, vec![effect, of]);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

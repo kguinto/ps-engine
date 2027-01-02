@@ -39,6 +39,7 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::effects::Hooks;
 use crate::modify_move::ModifyMove;
+use crate::moves::HitOutcome;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::{
@@ -97,24 +98,26 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     })),
     hit: |battle, user, target| {
         if battle.state.patch() < CHAMPIONS_CURSE_FROM {
-            return base_hit(battle, user, target);
+            return base_hit(battle, user, target).map(HitOutcome::from);
         }
         if !ghost(battle, user) {
-            return battle.boost(user, &CHANGES, Some(user), effect(), false);
+            return battle
+                .boost(user, &CHANGES, Some(user), effect(), false)
+                .map(HitOutcome::from);
         }
         lose_half(battle, user);
         let target = if target.side == user.side {
             let name = target_roll(battle, user);
             match targets::random_target(battle, user, MoveTarget::Normal, name)? {
                 Some(foe) => foe,
-                None => return Ok(false),
+                None => return Ok(HitOutcome::Failed),
             }
         } else {
             target
         };
         battle.remove_condition(At::Volatile(target, ID));
         start_curse(battle, user, target)?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

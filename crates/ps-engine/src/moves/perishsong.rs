@@ -32,6 +32,7 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::invulnerability;
+use crate::moves::HitOutcome;
 use crate::moves::usable;
 use crate::trace::Bearer;
 use crate::try_hit;
@@ -85,7 +86,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 vec![Arg::Effect(Effect::Move(id()))],
             );
         }
-        Ok(worked)
+        Ok(HitOutcome::from(worked))
     },
 };
 

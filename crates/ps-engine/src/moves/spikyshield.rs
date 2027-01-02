@@ -16,6 +16,7 @@ use super::{MoveHooks, protect};
 use crate::arithmetic::hp_share;
 use crate::conditions::Volatile;
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::try_hit::TryHit;
 use crate::{Arg, Effect, MoveId};
 use serde::{Deserialize, Serialize};
@@ -52,7 +53,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let shown = Arg::KindedEffect(Effect::Move(protect::id()));
         protect::start(battle, user, Volatile::SpikyShield(SpikyShield {}), shown);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

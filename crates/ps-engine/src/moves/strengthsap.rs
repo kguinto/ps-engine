@@ -10,6 +10,7 @@
 //! Liquid Ooze turns it into damage. The move fails only if neither the drop nor the
 //! heal did anything, as at full HP against a Pokémon whose drop is kept out.
 
+use crate::moves::HitOutcome;
 use ps_data::StatIdExceptHp;
 
 use super::MoveHooks;
@@ -22,12 +23,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let stage = battle.state.pokemon(target).boosts().atk;
         if stage == -6 {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let attack = stat_at(battle, target, StatIdExceptHp::Atk, stage);
         let strength_sap = Effect::Move(MoveId::new("strengthsap").expect("a move"));
         let lowered = battle.boost_as_self(target, &[(BoostStat::Atk, -1)], user, strength_sap)?;
         let healed = battle.heal(user, attack, (strength_sap, target))?;
-        Ok(lowered || healed > 0)
+        Ok(HitOutcome::from(lowered || healed > 0))
     },
 };

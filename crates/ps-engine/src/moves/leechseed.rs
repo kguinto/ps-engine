@@ -25,6 +25,7 @@ use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Position, StepError, Tag, TypeName};
 use serde::{Deserialize, Serialize};
@@ -42,13 +43,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let pokemon = battle.state.pokemon(target);
         if pokemon.hp() == 0 || pokemon.volatiles().contains(ID) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        if battle
-            .volatile_refused(target, ID, user, Effect::Move(id()))?
-            .is_some()
-        {
-            return Ok(false);
+        if let Some(refusal) = battle.volatile_refused(target, ID, user, Effect::Move(id()))? {
+            return Ok(refusal.into());
         }
         let source_slot = battle
             .state
@@ -56,7 +54,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             .expect("a move's user is on the field as it hits");
         battle.start_volatile(target, Volatile::LeechSeed(LeechSeed { source_slot }), None);
         battle.add_start(target, Arg::Effect(Effect::Move(id())));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

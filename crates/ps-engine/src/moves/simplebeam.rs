@@ -4,6 +4,7 @@
 //! has Simple or Truant already, or an ability that can't be suppressed. The new ability
 //! is said with `-ability|p2a: Snorlax|Simple|Honey Gather|[from] move: Simple Beam`.
 
+use crate::moves::HitOutcome;
 use ps_data::AbilityFlag;
 
 use super::{MoveHooks, OwnTryHit};
@@ -19,6 +20,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, _, target| {
         let simple = AbilityId::new("simple").expect("an ability");
         let effect = Effect::Move(MoveId::new("simplebeam").expect("a move"));
-        battle.set_ability(target, simple, None, effect)
+        battle
+            .set_ability(target, simple, None, effect)
+            .map(HitOutcome::from)
     },
 };

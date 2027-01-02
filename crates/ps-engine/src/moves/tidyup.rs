@@ -12,12 +12,13 @@ use super::MoveHooks;
 use super::hazard_clearing;
 use crate::battle::Battle;
 use crate::conditions::At;
+use crate::moves::HitOutcome;
 use crate::{Arg, BoostStat, Effect, LineKind, MoveId, PokemonId, StepError};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| hit(battle, user),
+    hit: |battle, user, _| hit(battle, user).map(HitOutcome::from),
 };
 
 fn hit(battle: &mut Battle<'_>, user: PokemonId) -> Result<bool, StepError> {

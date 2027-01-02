@@ -16,6 +16,7 @@
 //! It also holds the state struct [`AllySwitch`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 
 use super::{MoveHooks, Usable};
@@ -47,7 +48,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let Some(from) = battle.state.position(user) else {
-            return Ok(true);
+            return Ok(HitOutcome::Did);
         };
         let to = Position::new(from.side, other(from.slot));
         let partner = battle
@@ -65,7 +66,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 battle.attr_last_move(Tag::Still, None)?;
             }
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

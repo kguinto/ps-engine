@@ -32,6 +32,7 @@ use crate::conditions::{At, ConditionHooks, Volatile};
 use crate::effects::Hooks;
 use crate::move_aborted::MoveAborted;
 use crate::move_checks::BeforeMove;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PatchId, PokemonId, StepError};
 use serde::{Deserialize, Serialize};
 
@@ -58,13 +59,16 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
-        if has(battle, user) || battle.volatile_refused(user, ID, user, effect())?.is_some() {
-            return Ok(false);
+        if has(battle, user) {
+            return Ok(HitOutcome::Failed);
+        }
+        if let Some(refusal) = battle.volatile_refused(user, ID, user, effect())? {
+            return Ok(refusal.into());
         }
         battle.start_volatile(user, Volatile::DestinyBond(DestinyBond {}), None);
         let args = vec![battle.pokemon_arg(user), Arg::BareEffect(effect())];
         battle.add(LineKind::SingleMove, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

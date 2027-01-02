@@ -21,6 +21,7 @@
 //! It also holds the state struct [`Minimize`], which the matching variant of
 //! [`Volatile`] wraps.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
 
@@ -50,17 +51,20 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, user, target| {
+        // Showdown's `addVolatile`, whose result counts with the evasion it raised.
         let pokemon = battle.state.pokemon(target);
-        if pokemon.hp() == 0 || pokemon.volatiles().get::<Minimize>().is_some() {
-            return Ok(true);
+        if pokemon.hp() == 0 {
+            return Ok(HitOutcome::Failed);
         }
-        if battle
-            .volatile_refused(target, ID, user, effect())?
-            .is_none()
-        {
-            battle.start_volatile(target, Volatile::Minimize(Minimize {}), None);
+        // The condition's `onRestart` gives `null`.
+        if pokemon.volatiles().get::<Minimize>().is_some() {
+            return Ok(HitOutcome::Quiet);
         }
-        Ok(true)
+        if let Some(refusal) = battle.volatile_refused(target, ID, user, effect())? {
+            return Ok(refusal.into());
+        }
+        battle.start_volatile(target, Volatile::Minimize(Minimize {}), None);
+        Ok(HitOutcome::Did)
     },
 };
 

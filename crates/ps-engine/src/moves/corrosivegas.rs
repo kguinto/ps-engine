@@ -12,6 +12,7 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::item_transfer::Taken;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -20,7 +21,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: corrode,
 };
 
-fn corrode(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Result<bool, StepError> {
+fn corrode(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<HitOutcome, StepError> {
     let corrosive_gas = Effect::Move(MoveId::new("corrosivegas").expect("a move"));
     let (kind, args) = if let Taken::Took(item) = battle.take_item(target, user)? {
         let args = vec![
@@ -35,5 +40,5 @@ fn corrode(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Resul
         (LineKind::Fail, args)
     };
     battle.add(kind, args);
-    Ok(true)
+    Ok(HitOutcome::Did)
 }

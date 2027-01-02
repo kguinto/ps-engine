@@ -24,6 +24,7 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
+use crate::moves::HitOutcome;
 use crate::status_guards::Refusal;
 use crate::{Arg, BoostStat, Effect, LineKind, MoveId, PokemonId, StepError};
 use serde::{Deserialize, Serialize};
@@ -54,8 +55,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             battle.change_volatile(user, Volatile::Stockpile(state));
             state
         } else {
-            if battle.volatile_refused(user, ID, user, effect())?.is_some() {
-                return Ok(false);
+            if let Some(refusal) = battle.volatile_refused(user, ID, user, effect())? {
+                return Ok(refusal.into());
             }
             let state = Stockpile {
                 layers: 1,
@@ -77,7 +78,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             ..state
         };
         battle.change_volatile(user, Volatile::Stockpile(state));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
