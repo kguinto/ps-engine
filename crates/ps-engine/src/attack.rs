@@ -56,7 +56,7 @@ use crate::one_hit;
 use crate::smart_target;
 use crate::trace::Bearer;
 use crate::{
-    Arg, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId, Position,
+    Arg, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, MoveId, PokemonId, Position,
     Question, RollId, RollTarget, RollValue, Stage, StepError, Tag,
 };
 
@@ -374,16 +374,30 @@ impl Battle<'_> {
         hit: Option<u8>,
         stage: Option<Stage>,
     ) -> Result<(), StepError> {
+        let used = (attack.position, attack.usable.id, attack.occurrence);
+        self.check_waiting_in_use(used, hit, stage)
+    }
+
+    /// The same check during any move whose user is at a position, in the move's
+    /// `occurrence`th use this turn: a status move checks after it has acted on its
+    /// targets, and once more after that (`status_move.rs`), as Showdown's
+    /// `hitStepMoveHitLoop` does for every move aimed at Pokémon.
+    pub(crate) fn check_waiting_in_use(
+        &mut self,
+        (position, id, occurrence): (Position, MoveId, u8),
+        hit: Option<u8>,
+        stage: Option<Stage>,
+    ) -> Result<(), StepError> {
         let name = RollId {
             turn: self.state.turn(),
             moment: Moment::Effect(EffectMoment {
-                user: attack.position,
-                effect: Effect::Move(attack.usable.id).name(),
+                user: position,
+                effect: Effect::Move(id).name(),
                 target: None,
                 hit,
                 stage,
             }),
-            occurrence: attack.occurrence,
+            occurrence,
             question: Question::EffectOrder,
         };
         effects::update(self, name)
