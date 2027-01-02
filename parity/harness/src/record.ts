@@ -14,6 +14,7 @@
 // - `random` records numbered random battles into a folder. Several processes can
 //   record them together, each doing one part, counted from 0.
 //   A part may be `parts` or more, so `cargo xtask parity explore` can start at any battle.
+//   If one fails, it's named, the rest are still recorded, and the run exits nonzero.
 //
 // An error is printed with its stack but without Node's excerpt of the source, which
 // makes a failed recording in CI easier to read.
@@ -144,13 +145,22 @@ if (command === 'scenario') {
   mkdirSync(folder, { recursive: true });
 
   for (let n = 1 + Number(part); n <= Number(count); n += Number(parts)) {
-    const scenario = randomScenario(showdown, version.regulation, n);
-    const recording = recordAndCheck(showdown, scenario, {
-      showdown: version.commit,
-      scenario: '',
-    });
-    const name = String(n).padStart(count.length, '0');
-    writeFileSync(join(folder, `${name}.json`), JSON.stringify({ scenario, recording }));
+    // One battle that can't be recorded mustn't cost the rest of this part: the checker
+    // lists the numbers without a file, and the nonzero exit still fails the run.
+    try {
+      const scenario = randomScenario(showdown, version.regulation, n);
+      const recording = recordAndCheck(showdown, scenario, {
+        showdown: version.commit,
+        scenario: '',
+      });
+      const name = String(n).padStart(count.length, '0');
+      writeFileSync(join(folder, `${name}.json`), JSON.stringify({ scenario, recording }));
+    } catch (error) {
+      console.error(
+        `couldn't record random battle ${n}: ${(error as Error).stack ?? String(error)}`,
+      );
+      process.exitCode = 1;
+    }
   }
 } else {
   throw new Error(`no such command: ${command}`);

@@ -17,9 +17,9 @@
 //! ever gives parts from 0, so this relies on the harness not checking that a part is
 //! smaller than the number of parts.
 //!
-//! A battle the harness fails on, such as one that doesn't play back the same, stops the
-//! rest of its process's share of that round, but not the run: the report lists the
-//! numbers it has no battle for, and the harness's error is in the output above it.
+//! A battle the harness fails on, such as one that doesn't play back the same, costs only
+//! that battle: the harness records the rest of its process's share, and the report lists
+//! the numbers it has no battle for, with the harness's error in the output above it.
 //! A battle the harness recorded but the engine's check can't read, or fails or panics on,
 //! doesn't stop the rest either: the report lists it with the reason, and once the report
 //! is written, the run fails.
