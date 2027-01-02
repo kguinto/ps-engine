@@ -637,6 +637,19 @@ impl Battle<'_> {
         // has no roll name (`modify_move.rs`). The rest ended with the primal weathers,
         // Echoed Voice, Ion Deluge, Mud Sport and Water Sport, none of them in
         // Champions (`parity/coverage-excluded.toml`).
+        //
+        // A Pokémon off the field has no position either, but none of its handlers
+        // reach a tie. Showdown still sorts them when it's the source of an event, such
+        // as the user of a Future Sight that lands after it has switched out, by the
+        // Speed it last had on the field, so its Life Orb can tie with the target's
+        // resist berry. But `runEvent` then passes over its item's and ability's
+        // handlers, as `ignoringItem` and `ignoringAbility` are true for a Pokémon that
+        // isn't active (`sim/pokemon.ts`), so the engine leaves them out as they're found
+        // (`effects::of_for`), with nothing to tie. Its volatile conditions ended as it
+        // left, and the handlers of the statuses in Champions are only for its own move,
+        // its Speed or a hit on it (`data/conditions.ts` and the Champions mod's), none
+        // of which happens off the field. The harness records Showdown's shuffle there as
+        // an unnamed tie (`tie-values.ts`), so it asks the engine for nothing.
         let mut named = Vec::with_capacity(groups.len());
         for group in &groups {
             let group_named = group
@@ -667,7 +680,8 @@ impl Battle<'_> {
     }
 
     /// How a tie's roll names a handler: by its holder's position, a side's first, and
-    /// its effect. `None` for the field's, or a Pokémon's that isn't on the field.
+    /// its effect. `None` for the field's, or a Pokémon's that isn't on the field, whose
+    /// handlers never tie (`settle_ties` says why).
     fn identity<T>(&self, found: &Found<T>) -> Option<(Position, EffectName)> {
         let position = match found.holder {
             Bearer::Pokemon(id) => self.state.position(id)?,
