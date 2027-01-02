@@ -1,0 +1,324 @@
+{
+  "about": "Perish Song's end knocks out both of p2's Pokémon at the end of turn 4. Showdown has them faint before its check for waiting effects (Update) after the turn, so the tie in that check is between p1's two Pokémon alone, not the 0-HP Politoed too (cut down from random battle 2010938)",
+  "expect": [
+    "|-start|p2b: Politoed|perish0",
+    "|-start|p2a: Regidrago|perish0",
+    "|faint|p2a: Regidrago"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000001eaf3a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "politoed",
+          "gender": "M",
+          "shiny": false,
+          "ability": "drizzle",
+          "item": "sitrusberry",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "bulldoze",
+            "hyperbeam",
+            "perishsong",
+            "liquidation"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "stunfisk",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": "shucaberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "uproar",
+            "thunderbolt",
+            "round",
+            "bounce"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tatsugiridroopy",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stormdrain",
+          "item": "cheriberry",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "batonpass",
+            "icywind",
+            "hydropump",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "volcarona",
+          "gender": "M",
+          "shiny": false,
+          "ability": "swarm",
+          "item": "leppaberry",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "trailblaze",
+            "flamecharge",
+            "wildcharge",
+            "dualwingbeat"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetales",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": "cobaberry",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "nightshade",
+            "snarl",
+            "burningjealousy",
+            "tailslap"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regidrago",
+          "gender": "N",
+          "shiny": false,
+          "ability": "dragonsmaw",
+          "item": "chopleberry",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "bodyslam",
+            "snore",
+            "breakingswipe",
+            "ancientpower"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "politoed",
+          "gender": "M",
+          "shiny": false,
+          "ability": "drizzle",
+          "item": "sitrusberry",
+          "nature": "mild",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "bulldoze",
+            "hyperbeam",
+            "perishsong",
+            "liquidation"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "stunfisk",
+          "gender": "M",
+          "shiny": false,
+          "ability": "limber",
+          "item": "shucaberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "uproar",
+            "thunderbolt",
+            "round",
+            "bounce"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "tatsugiridroopy",
+          "gender": "M",
+          "shiny": false,
+          "ability": "stormdrain",
+          "item": "cheriberry",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "batonpass",
+            "icywind",
+            "hydropump",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "volcarona",
+          "gender": "M",
+          "shiny": false,
+          "ability": "swarm",
+          "item": "leppaberry",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "trailblaze",
+            "flamecharge",
+            "wildcharge",
+            "dualwingbeat"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetales",
+          "gender": "M",
+          "shiny": false,
+          "ability": "flashfire",
+          "item": "cobaberry",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "nightshade",
+            "snarl",
+            "burningjealousy",
+            "tailslap"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regidrago",
+          "gender": "N",
+          "shiny": false,
+          "ability": "dragonsmaw",
+          "item": "chopleberry",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "bodyslam",
+            "snore",
+            "breakingswipe",
+            "ancientpower"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 6152",
+      "p2": "team 3165"
+    },
+    {
+      "p1": "move 2 1, move 3",
+      "p2": "switch 3, move 2 1"
+    },
+    {
+      "p1": "move 4 -2, move 3",
+      "p2": "move 2 1, move 1"
+    },
+    {
+      "p1": "move 4 2, switch 4",
+      "p2": "move 4 2, move 3"
+    },
+    {
+      "p1": "switch 4, switch 3",
+      "p2": "move 2 2, move 2 1"
+    },
+    {
+      "p2": "switch 4, switch 3"
+    }
+  ]
+}
