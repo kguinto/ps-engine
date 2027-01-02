@@ -1,10 +1,5 @@
 {
   "about": "A status move checks for effects waiting to act once it has hit, as an attack does: Swagger's confusion makes Regice eat its Persim Berry before the move ends, and only then does Flareon's Mirror Herb copy the Attack boost. From random battle 2002588",
-  "subjects": [
-    "move:swagger",
-    "item:persimberry",
-    "item:mirrorherb"
-  ],
   "expect": [
     "|-start|p1b: Regice|confusion\n|-enditem|p1b: Regice|Persim Berry|[eat]\n|-end|p1b: Regice|confusion\n|-enditem|p2a: Flareon|Mirror Herb"
   ],
