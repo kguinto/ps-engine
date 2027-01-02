@@ -1,0 +1,313 @@
+{
+  "about": "After Reflect Type, the user's types are known the next turn once its partner's Helping Hand has left a record of an attack on it, so as a Ghost it gets no warning of a foe's Shadow Tag",
+  "subjects": [
+    "move:reflecttype",
+    "move:helpinghand"
+  ],
+  "expect": [
+    "|-singleturn|p1b: Gengar|Helping Hand|[of] p1a: Slurpuff",
+    "|-start|p1b: Gengar|typechange|[from] move: Reflect Type|[of] p2a: Gengar",
+    "|turn|2"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000002ded6c",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "slurpuff",
+          "gender": "M",
+          "shiny": true,
+          "ability": "unburden",
+          "item": "aspearberry",
+          "nature": "lax",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "round",
+            "helpinghand",
+            "facade",
+            "stickyweb"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "F",
+          "shiny": false,
+          "ability": "swarm",
+          "item": "scizorite",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "steelwing",
+            "skittersmack",
+            "aircutter",
+            "lightscreen"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": "gengarite",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "gigadrain",
+            "reflecttype",
+            "substitute",
+            "drainpunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regieleki",
+          "gender": "N",
+          "shiny": false,
+          "ability": "transistor",
+          "item": "lifeorb",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "charge",
+            "electricterrain",
+            "safeguard",
+            "supercellslam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "chimecho",
+          "gender": "F",
+          "shiny": false,
+          "ability": "levitate",
+          "item": "shucaberry",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "wrap",
+            "psychicnoise",
+            "extrasensory",
+            "round"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pyroar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": "pyroarite",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "snore",
+            "trailblaze",
+            "firefang",
+            "scorchingsands"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "slurpuff",
+          "gender": "M",
+          "shiny": true,
+          "ability": "unburden",
+          "item": "aspearberry",
+          "nature": "lax",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "round",
+            "helpinghand",
+            "facade",
+            "stickyweb"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "F",
+          "shiny": false,
+          "ability": "swarm",
+          "item": "scizorite",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 2,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "steelwing",
+            "skittersmack",
+            "aircutter",
+            "lightscreen"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": "gengarite",
+          "nature": "sassy",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "gigadrain",
+            "reflecttype",
+            "substitute",
+            "drainpunch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regieleki",
+          "gender": "N",
+          "shiny": false,
+          "ability": "transistor",
+          "item": "lifeorb",
+          "nature": "naive",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "charge",
+            "electricterrain",
+            "safeguard",
+            "supercellslam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "chimecho",
+          "gender": "F",
+          "shiny": false,
+          "ability": "levitate",
+          "item": "shucaberry",
+          "nature": "bashful",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "wrap",
+            "psychicnoise",
+            "extrasensory",
+            "round"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pyroar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "moxie",
+          "item": "pyroarite",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "snore",
+            "trailblaze",
+            "firefang",
+            "scorchingsands"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1324",
+      "p2": "team 3412"
+    },
+    {
+      "p1": "move 2 -2, move 2 1",
+      "p2": "move 3 mega, move 1"
+    }
+  ]
+}
