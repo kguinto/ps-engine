@@ -601,7 +601,7 @@ fn the_weathers_ties_are_traced_whether_or_not_they_are_rolled() {
 }
 
 #[test]
-fn conditions_that_run_out_together_are_tied_but_not_rolled() {
+fn conditions_that_run_out_together_are_tied_and_rolled() {
     let helper = || set("snorlax", "honeygather", None, &["helpinghand"]);
     let state = preview([helper(), helper()], [helper(), helper()]);
     let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
@@ -627,12 +627,13 @@ fn conditions_that_run_out_together_are_tied_but_not_rolled() {
         .collect();
     assert_eq!(lasting.len(), 1, "{:?}", ties(&turn));
     let (_, tied, rolled) = &lasting[0];
-    assert!(!rolled);
+    // Showdown shuffles them, and a knockout between two can end the battle before the
+    // second, so the step's roll settles them.
+    assert!(rolled);
     assert_eq!(tied.len(), 1);
     assert_eq!(tied[0].len(), 2, "{tied:?}");
     assert!(
-        !turn
-            .rolls
+        turn.rolls
             .iter()
             .any(|roll| roll.id.to_string() == "t1:end:effect-order")
     );

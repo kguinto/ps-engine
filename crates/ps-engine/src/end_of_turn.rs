@@ -63,7 +63,11 @@ enum Waiting {
     },
     /// A condition on a Pokémon that runs out, and does nothing else then. None of those
     /// the engine has say anything when they end.
-    Lasting { holder: PokemonId, id: &'static str },
+    Lasting {
+        holder: PokemonId,
+        id: &'static str,
+        effect: Effect,
+    },
     /// A condition on the field acting on one Pokémon, as Grassy Terrain heals each
     /// (Showdown's `onResidual` on a field condition, run for everyone on the field).
     OnPokemon {
@@ -203,7 +207,11 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
             let id = state.condition().id();
             let acts = acting.iter().any(|(at, _)| *at == At::Volatile(holder, id));
             if state.duration().is_some() && !acts {
-                waiting.push(Waiting::Lasting { holder, id });
+                waiting.push(Waiting::Lasting {
+                    holder,
+                    id,
+                    effect: state.condition().effect(),
+                });
             }
         }
     }
@@ -274,11 +282,13 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
             (residual.run)(battle, holder)?;
             Ok(Acted::Ran)
         }
-        Waiting::Lasting { holder, id } => Ok(if battle.count_down(At::Volatile(holder, id))? {
-            Acted::Ran
-        } else {
-            Acted::RanOut
-        }),
+        Waiting::Lasting { holder, id, .. } => {
+            Ok(if battle.count_down(At::Volatile(holder, id))? {
+                Acted::Ran
+            } else {
+                Acted::RanOut
+            })
+        }
         Waiting::OnPokemon {
             holder,
             effect,
