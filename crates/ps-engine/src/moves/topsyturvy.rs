@@ -6,6 +6,7 @@
 
 use super::MoveHooks;
 use crate::boosts::Boosts;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -22,7 +23,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             }
         }
         if !changed {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let topsy_turvy = MoveId::new("topsyturvy").expect("a move");
         let args = vec![
@@ -30,6 +31,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::from_effect(Effect::Move(topsy_turvy)),
         ];
         battle.add(LineKind::InvertBoost, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

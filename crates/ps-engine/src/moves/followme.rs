@@ -18,6 +18,7 @@
 //! It also holds the state structs [`FollowMe`] and [`RagePowder`], which the matching
 //! variants of [`Volatile`](crate::conditions::Volatile) wrap.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 
 use super::MoveHooks;
@@ -40,13 +41,25 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 pub(super) const FOLLOW_ME: MoveHooks = MoveHooks {
     try_use: Some(try_use),
     try_hit: None,
-    hit: |battle, user, _| Ok(start(battle, user, Volatile::FollowMe(FollowMe {}))),
+    hit: |battle, user, _| {
+        Ok(HitOutcome::from(start(
+            battle,
+            user,
+            Volatile::FollowMe(FollowMe {}),
+        )))
+    },
 };
 
 pub(super) const RAGE_POWDER: MoveHooks = MoveHooks {
     try_use: Some(try_use),
     try_hit: None,
-    hit: |battle, user, _| Ok(start(battle, user, Volatile::RagePowder(RagePowder {}))),
+    hit: |battle, user, _| {
+        Ok(HitOutcome::from(start(
+            battle,
+            user,
+            Volatile::RagePowder(RagePowder {}),
+        )))
+    },
 };
 
 /// Each move's `onTry`: it fails unless there's more than one Pokémon on each side.

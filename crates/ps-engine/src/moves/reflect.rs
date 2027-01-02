@@ -4,6 +4,7 @@
 //! It works as Light Screen does for special attacks (`moves/lightscreen.rs`), and
 //! counts down with its sub-order 1.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveCategory;
 
 use super::MoveHooks;
@@ -36,7 +37,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let turns = super::side_condition::screen_turns(battle, user);
         let screen = SideCondition::Reflect(Reflect {});
-        Ok(battle.start_side_condition_saying(user.side, screen, Some(turns)))
+        Ok(HitOutcome::from(battle.start_side_condition_saying(
+            user.side,
+            screen,
+            Some(turns),
+        )))
     },
 };
 

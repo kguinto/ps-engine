@@ -21,6 +21,7 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, SideCondition, ToxicSpikes};
 use crate::grounded::Grounded;
+use crate::moves::HitOutcome;
 use crate::{
     Arg, Effect, LineKind, MoveId, PokemonId, Position, SideId, Slot, StatusId, StepError, TypeName,
 };
@@ -31,7 +32,7 @@ const MOST: u8 = 2;
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, _, target| Ok(lay(battle, target.side)),
+    hit: |battle, _, target| Ok(HitOutcome::from(lay(battle, target.side))),
 };
 
 /// Lays a layer of Toxic Spikes on `side`, saying so, or nothing if there are two

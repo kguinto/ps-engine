@@ -19,6 +19,7 @@ use super::{MoveHooks, OwnTryHit};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, HealingWish, SlotCondition};
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -38,7 +39,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 battle.start_slot_condition(slot, condition, None);
             }
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

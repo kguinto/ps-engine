@@ -12,13 +12,13 @@
 //! It also holds the state struct [`FocusEnergy`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 
 use super::MoveHooks;
 use super::dragoncheer::DragonCheer;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
-use crate::status_guards::Refusal;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, Visibility};
 
 /// Its id, as the move's and the condition's.
@@ -47,14 +47,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let pokemon = battle.state.pokemon(target);
         if pokemon.hp() == 0 || pokemon.volatiles().get::<FocusEnergy>().is_some() {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        match battle.volatile_refused(target, ID, user, effect())? {
-            Some(Refusal::Loud) => return Ok(false),
-            Some(Refusal::Quiet) => return Ok(true),
-            None => {}
+        if let Some(refusal) = battle.volatile_refused(target, ID, user, effect())? {
+            return Ok(refusal.into());
         }
-        Ok(start(battle, target, false))
+        Ok(HitOutcome::from(start(battle, target, false)))
     },
 };
 

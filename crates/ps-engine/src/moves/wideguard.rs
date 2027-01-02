@@ -6,6 +6,7 @@
 //! where it hits one Pokémon. A move aimed at one Pokémon, or at a whole side or the
 //! field, gets through.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveTarget;
 
 use super::{MoveHooks, side_guard};
@@ -42,6 +43,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let guard = SideCondition::WideGuard(WideGuard {});
         side_guard::start(battle, user, guard);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

@@ -6,9 +6,14 @@
 //! as its data says.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, target| battle.transform_into(user, target, None),
+    hit: |battle, user, target| {
+        battle
+            .transform_into(user, target, None)
+            .map(HitOutcome::from)
+    },
 };

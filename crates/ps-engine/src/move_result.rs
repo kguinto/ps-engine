@@ -19,8 +19,11 @@
 //! answer into `false`, unlike Protect's `NOT_FAIL`, which comes from a condition
 //! through the `TryHit` event (`try_hit.rs`). One that reached a target otherwise
 //! worked if it counted as hitting any of them, by doing something to one or by a
-//! substitute stopping it, and failed if not (`status_move.rs`), unless a move it called
-//! set the result first, as Showdown's `useMove` keeps that (`reach.rs`).
+//! substitute stopping it, and failed if not (`status_move.rs`): one that failed at every
+//! target failed, whether it said so or failed quietly, as Rest does when Sweet Veil stops
+//! its sleep, since Showdown's `runMoveEffects` turns `null` into `false` for a target.
+//! That holds unless a move it called set the result first, as Showdown's `useMove`
+//! keeps that (`reach.rs`).
 
 use crate::battle::Battle;
 use crate::{MoveResult, PokemonId};

@@ -10,6 +10,7 @@
 //! Champions.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{BoostStat, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -29,6 +30,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             let changes = [(BoostStat::Def, 1), (BoostStat::Spd, 1)];
             did_something |= battle.boost_as_self(target, &changes, user, magnetic_flux)?;
         }
-        Ok(did_something)
+        Ok(HitOutcome::from(did_something))
     },
 };

@@ -20,6 +20,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile, Weather};
 use crate::effects::Hooks;
 use crate::move_checks::BeforeMove;
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag};
 use serde::{Deserialize, Serialize};
@@ -31,7 +32,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let id = id();
         let snowed = battle.set_weather(Weather::Snowscape, user, Effect::Move(id))?;
         battle.switch_out(user, id);
-        Ok(snowed || battle.can_bring_in(user.side))
+        Ok(HitOutcome::from(snowed || battle.can_bring_in(user.side)))
     },
 };
 

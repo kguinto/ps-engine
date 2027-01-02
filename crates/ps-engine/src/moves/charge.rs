@@ -28,6 +28,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hooks};
 use crate::move_aborted::MoveAborted;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag, TypeName};
 use serde::{Deserialize, Serialize};
 
@@ -84,17 +85,23 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
-        if battle
+        let restart = battle
             .state
             .pokemon(user)
             .volatiles()
             .get::<Charge>()
-            .is_none()
-        {
+            .is_some();
+        if !restart {
             battle.start_volatile(user, Volatile::Charge(Charge {}), None);
         }
         battle.add_start(user, Arg::BareEffect(effect()));
-        Ok(true)
+        // Showdown's `addVolatile` gives `true` for a new condition, but what the
+        // condition's `onRestart` gives, nothing, for one it has already.
+        Ok(if restart {
+            HitOutcome::Nothing
+        } else {
+            HitOutcome::Did
+        })
     },
 };
 

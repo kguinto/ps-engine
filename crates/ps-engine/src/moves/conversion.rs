@@ -7,6 +7,7 @@
 //! `-start|p1a: Porygon2|typechange|Ice`.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::pokemon_types::PokemonType;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -17,10 +18,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let first = pokemon.moves()[0].id;
         let kind = battle.patch.moves[first.as_str()].r#type;
         if pokemon.types().contains(&kind) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.set_type(target, vec![PokemonType::Typed(kind)]);
         battle.say_types(target, None);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

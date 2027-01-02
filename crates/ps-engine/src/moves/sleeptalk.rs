@@ -10,6 +10,7 @@
 //! Otherwise the pick is the roll `t3:p1a:sleeptalk:move`, each move as likely, and the
 //! move is used from inside Sleep Talk (`called_move.rs`).
 
+use crate::moves::HitOutcome;
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
@@ -41,7 +42,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             .map(|slot| RollValue::Pick(Pick::Move(slot.id)))
             .collect();
         if callable.is_empty() {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let position = battle
             .state
@@ -65,6 +66,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             unreachable!("only moves are listed");
         };
         called_move::use_from(battle, user, called, id())?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

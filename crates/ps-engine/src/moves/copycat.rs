@@ -7,6 +7,7 @@
 //! a move chosen with no target is, and its `move` line ends `[from] move: Copycat`. That
 //! move, not Copycat, then becomes the battle's last move.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
@@ -24,15 +25,15 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let Some(last) = battle.state.last_move else {
             // Showdown's `onHit` gives `undefined`, which counts as working.
-            return Ok(true);
+            return Ok(HitOutcome::Did);
         };
         if battle.patch.moves[last.as_str()]
             .flags
             .contains(&MoveFlag::Failcopycat)
         {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         called_move::use_from(battle, user, last, id())?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

@@ -22,6 +22,7 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, EffectState, MagicRoom, PseudoWeather};
 use crate::copied_boosts::ItemState;
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind};
 
@@ -38,7 +39,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if let Some(&PseudoWeather::MagicRoom(room)) = state(battle) {
             battle.remove_condition(At::PseudoWeather(PseudoWeather::MagicRoom(room)));
             say_ended(battle, room);
-            return Ok(true);
+            return Ok(HitOutcome::Did);
         }
         let condition = PseudoWeather::MagicRoom(MagicRoom { source: user });
         battle.start_pseudo_weather(condition, Some(TURNS));
@@ -48,7 +49,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         ];
         battle.add(LineKind::FieldStart, args);
         end_items(battle);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

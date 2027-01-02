@@ -14,6 +14,7 @@
 
 use super::MoveHooks;
 use crate::battle::Battle;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StatsTable};
 
 /// Power Split.
@@ -27,7 +28,7 @@ pub(super) const POWER_SPLIT: MoveHooks = MoveHooks {
             let split = |stats: StatsTable| StatsTable { atk, spa, ..stats };
             (split(ours), split(theirs))
         });
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
@@ -42,7 +43,7 @@ pub(super) const GUARD_SPLIT: MoveHooks = MoveHooks {
             let split = |stats: StatsTable| StatsTable { def, spd, ..stats };
             (split(ours), split(theirs))
         });
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
@@ -63,7 +64,7 @@ pub(super) const SPEED_SWAP: MoveHooks = MoveHooks {
                 },
             )
         });
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

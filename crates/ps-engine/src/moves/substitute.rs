@@ -33,6 +33,7 @@
 //! It also holds the state struct [`Substitute`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -89,7 +90,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let max = battle.state.pokemon(user).stats().hp;
         start(battle, user, false);
         direct_damage(battle, user, u32::from(max / 4));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

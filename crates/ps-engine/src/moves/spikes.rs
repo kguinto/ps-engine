@@ -21,6 +21,7 @@ use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionKind, SideCondition, Spikes};
 use crate::grounded::Grounded;
+use crate::moves::HitOutcome;
 use crate::{Arg, LineKind, MoveId, PokemonId, SideId, StepError};
 
 /// The most layers there can be.
@@ -29,7 +30,7 @@ const MOST: u8 = 3;
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, _, target| Ok(lay(battle, target.side)),
+    hit: |battle, _, target| Ok(HitOutcome::from(lay(battle, target.side))),
 };
 
 /// What the condition does beyond hurting Pokémon coming in: nothing.

@@ -11,6 +11,7 @@
 use super::MoveHooks;
 use super::stockpile;
 use crate::arithmetic::Modifier;
+use crate::moves::HitOutcome;
 use crate::status_guards::Refusal;
 use crate::{Arg, Effect, LineKind, MoveId};
 
@@ -30,6 +31,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             battle.add(LineKind::Fail, args);
         }
         stockpile::use_up(battle, user)?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

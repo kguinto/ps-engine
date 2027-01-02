@@ -7,6 +7,7 @@
 
 use super::MoveHooks;
 use crate::battle::Battle;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 /// How much PP it takes.
@@ -17,15 +18,15 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, _, target| {
         let Some(last) = battle.state.pokemon(target).last_move() else {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         };
         let taken = deduct_pp(battle, target, last, TAKES);
         if taken == 0 {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let spite = MoveId::new("spite").expect("Spite is a move");
         add_taken(battle, target, spite, last, taken);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

@@ -14,18 +14,19 @@
 use super::MoveHooks;
 use crate::MoveId;
 use crate::conditions::commanding;
+use crate::moves::HitOutcome;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         if !battle.can_bring_in(user.side) || commanding::commander_of(battle, user).is_some() {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.switch_out(
             user,
             MoveId::new("batonpass").expect("Baton Pass is a move"),
         );
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

@@ -22,6 +22,7 @@ use crate::changes::HealedBy;
 use crate::conditions::{
     At, ConditionHooks, ConditionKind, ConditionResidual, SlotCondition, Wish,
 };
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, Handler, LineKind, MoveId, PatchId, Position, StepError, Tag};
 
@@ -40,13 +41,13 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, target| {
         let Some(slot) = battle.state.position(target) else {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         };
         let bearer = Bearer::Slot(slot);
         let side = battle.state.side(slot.side);
         if let Some(waiting) = side.slot_conditions(slot.slot).get::<Wish>().copied() {
             if battle.state.patch() < RESTART_FROM {
-                return Ok(false);
+                return Ok(HitOutcome::Failed);
             }
             battle.trace_handler(effect(), bearer, Handler::Restart);
             if waiting.starting_turn == STUCK {
@@ -55,7 +56,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                     "A previous Wish is stuck on this slot and will never resolve.",
                 );
             }
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let starting_turn = turn_count(battle);
         let state = Wish {
@@ -71,7 +72,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 format!("In Gen 8+, Wish will never resolve when used on the {turn}th turn.");
             hint(battle, text);
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

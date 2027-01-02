@@ -13,6 +13,7 @@
 //! and it says so: `-start|p1a: Porygon2|typechange|Steel`.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::pokemon_types::PokemonType;
 use crate::type_chart;
 use crate::{Effect, EffectMoment, Moment, MoveId, Pick, Question, RollId, RollValue};
@@ -22,10 +23,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, target| {
         let Some(last) = battle.state.pokemon(target).last_move_used() else {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         };
         let Some(attacking) = last.kind else {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         };
         let has = battle.state.pokemon(user).types();
         let types: Vec<RollValue> = type_chart::ALL
@@ -36,7 +37,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             .map(|kind| RollValue::Pick(Pick::Type(kind)))
             .collect();
         if types.is_empty() {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let position = battle
             .state
@@ -61,6 +62,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         };
         battle.set_type(user, vec![PokemonType::Typed(kind)]);
         battle.say_types(user, None);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

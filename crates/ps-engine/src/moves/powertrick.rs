@@ -17,12 +17,12 @@
 //! It also holds the state struct [`PowerTrick`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use serde::{Deserialize, Serialize};
 
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile};
-use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StatsTable, Visibility};
 
@@ -39,21 +39,19 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let pokemon = battle.state.pokemon(target);
         if pokemon.hp() == 0 {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         if pokemon.volatiles().get::<PowerTrick>().is_some() {
             battle.end_condition(At::Volatile(target, ID));
-            return Ok(true);
+            return Ok(HitOutcome::Did);
         }
-        match battle.volatile_refused(target, ID, user, effect())? {
-            Some(Refusal::Loud) => return Ok(false),
-            Some(Refusal::Quiet) => return Ok(true),
-            None => {}
+        if let Some(refusal) = battle.volatile_refused(target, ID, user, effect())? {
+            return Ok(refusal.into());
         }
         battle.start_volatile(target, Volatile::PowerTrick(PowerTrick {}), None);
         battle.add_start(target, Arg::BareEffect(effect()));
         swap(battle, target);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
