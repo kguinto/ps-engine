@@ -39,6 +39,10 @@ pub(crate) struct Battle<'a> {
     /// How many times each position has used each move, or effect that rolls, this
     /// step, which numbers the rolls made during it.
     uses: BTreeMap<(Position, EffectName), u8>,
+    /// How many times the weather or the terrain has changed in each use of a move this
+    /// step, by the roll name of the first change, which names the use and the question
+    /// (`terrain_change.rs`). A use never spans two steps, so it isn't kept in the state.
+    pub field_changes: BTreeMap<RollId, u8>,
     /// Pokémon whose moves this turn are still to come, once for each move: one that
     /// Instruct told to move again has two (`moves/instruct.rs`).
     pub pending: Vec<PokemonId>,
@@ -153,6 +157,7 @@ impl<'a> Battle<'a> {
                 .iter()
                 .map(|&(at, effect, n)| ((at, effect), n))
                 .collect(),
+            field_changes: BTreeMap::new(),
             pending: Vec::new(),
             queue: Vec::new(),
             used_inside: None,

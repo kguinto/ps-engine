@@ -43,6 +43,9 @@
 //! `t3:p2a:charm:try-boost:effect-order` for those that may change or stop a change to a
 //! Pokémon's stats, named after it and what caused the change, and
 //! `t3:p2a:dragondance:after-boost:effect-order` for those that react once it's made.
+//! A change of the weather or the terrain during a move's use is named after the use,
+//! `t3:p1a:sunnyday:weather-order`, and each later change of the same kind in that use is
+//! counted in the stage's place: `t3:p1b:skillswap:change2:weather-order`.
 //! The check for waiting effects (Showdown's `Update`) puts the Pokémon on the field in
 //! order under its own name, such as `t3:after-p2a:effect-order`, and then each one's own
 //! effects under the same moment with a question of their own:
@@ -204,6 +207,11 @@ pub enum Stage {
     /// thaws after Scald: Showdown's `AfterMoveSecondary`.
     /// `t3:p1a:matchagotcha:after-move-secondary:effect-order`, counted as the use.
     AfterMoveSecondary,
+    /// A later change of the weather or the terrain in the same use of a move, counted
+    /// from 2 for each kind: `t3:p1b:skillswap:change2:weather-order`, as Skill Swap moving
+    /// Cloud Nine ends its suppression and then starts it again. The first change in a use
+    /// has no stage: `t3:p1b:skillswap:weather-order`.
+    Change(u8),
 }
 
 /// A stat that can be raised and lowered in battle.
@@ -487,6 +495,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::TryBoost) => f.write_str(":try-boost")?,
             Some(Stage::AfterBoost) => f.write_str(":after-boost")?,
             Some(Stage::AfterMoveSecondary) => f.write_str(":after-move-secondary")?,
+            Some(Stage::Change(n)) => write!(f, ":change{n}")?,
         }
     }
     Ok(())
@@ -577,7 +586,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "try-boost" => Some(Stage::TryBoost),
             "after-boost" => Some(Stage::AfterBoost),
             "after-move-secondary" => Some(Stage::AfterMoveSecondary),
-            _ => None,
+            other => change_number(other).map(Stage::Change),
         });
         if stage.is_some() {
             parts.next();
@@ -637,6 +646,13 @@ fn hit_number(part: &str) -> Option<u8> {
         .filter(|hit| *hit > 0)
 }
 
+/// `change2` is 2. The first change has no stage, so they're counted from 2.
+fn change_number(part: &str) -> Option<u8> {
+    part.strip_prefix("change")
+        .and_then(number)
+        .filter(|n| *n > 1)
+}
+
 /// `earthquake#2` is the second `earthquake`. The first isn't numbered.
 fn split_occurrence(part: &str) -> Result<(&str, u8), &'static str> {
     match part.split_once('#') {
@@ -664,6 +680,32 @@ mod tests {
 
     fn parse(text: &str) -> RollId {
         text.parse().unwrap()
+    }
+
+    #[test]
+    fn a_later_field_change_in_a_use_is_counted_from_two() {
+        let id = RollId {
+            turn: 3,
+            moment: Moment::Effect(EffectMoment {
+                user: Position::P1B,
+                effect: EffectName::new("skillswap").unwrap(),
+                target: None,
+                hit: None,
+                stage: Some(Stage::Change(2)),
+            }),
+            occurrence: 1,
+            question: Question::WeatherOrder,
+        };
+        assert_eq!(id.to_string(), "t3:p1b:skillswap:change2:weather-order");
+        assert_eq!(parse("t3:p1b:skillswap:change2:weather-order"), id);
+        // Each name has one spelling: the first change has no stage.
+        for text in [
+            "t3:p1b:skillswap:change1:weather-order",
+            "t3:p1b:skillswap:change0:weather-order",
+            "t3:p1b:skillswap:change02:weather-order",
+        ] {
+            assert!(text.parse::<RollId>().is_err(), "{text}");
+        }
     }
 
     #[test]

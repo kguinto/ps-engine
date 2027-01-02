@@ -10,8 +10,9 @@
 //! terrain's change is (`terrain_change.rs`). Ties are settled by the roll
 //! `…:weather-order`, named after the move being used, if there is one, as
 //! `t5:p2a:snowscape:weather-order`, and otherwise after the moment, as the terrain's are
-//! (`terrain_change.rs`); a Pokémon coming in, even one Roar drags in, names it after
-//! the switch-in, `t5:switch-in:weather-order`. Once anyone reacts, everyone on the
+//! (`terrain_change.rs`), with each later change in the same use counted in the stage's
+//! place, `t5:p1b:skillswap:change2:weather-order`; a Pokémon coming in, even one Roar
+//! drags in, names it after the switch-in, `t5:switch-in:weather-order`. Once anyone reacts, everyone on the
 //! field that hasn't fainted is sorted, as Showdown sorts them all: the roll then lists
 //! every order of each tied group, with Showdown's odds, and takes as many numbers from
 //! a list as Showdown's shuffle does, though where a Pokémon that doesn't react goes

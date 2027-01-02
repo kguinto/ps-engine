@@ -1,16 +1,18 @@
 // Tests the recorder, on the newest Showdown that's built.
 //
 // Small battles check what a recording holds and how ties and targets are named:
-// move order, the end of a turn, weather and terrain, Magician, and Encore
-// replacing a move. A random battle is always the same battle, and a scenario whose
-// choices make no sense is refused. A roll's possible results are counted as Showdown
-// counts them. Playing a recording again is tested in playback.test.ts.
+// move order, the end of a turn, weather and terrain, each change of the weather in one
+// use, Magician, and Encore replacing a move. A random battle is always the same
+// battle, and a scenario whose choices make no sense is refused. A roll's possible
+// results are counted as Showdown counts them. Playing a recording again is tested in
+// playback.test.ts.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { randomScenario } from '../src/random.ts';
 import { battleLines, possibleResults, record } from '../src/recorder.ts';
+import { repeatedNames } from '../src/repeated-names.ts';
 import type { PokemonSet, Recording, RollValue, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 
@@ -151,6 +153,30 @@ test('the order of effects reacting to new terrain is named, and the log follows
     .filter(line => line.startsWith('|-enditem|') && line.endsWith('|Electric Seed'))
     .map(line => line.split('|')[2]?.slice(0, 3));
   assert.deepEqual(used, seeds);
+});
+
+test('each change of the weather in one use is named apart', () => {
+  // Skill Swap moving Cloud Nine ends it on Drampa, which lets the sun act, then starts it
+  // on Oranguru, which suppresses the sun again: the two Castforms react to each, tied.
+  const recording = record(
+    showdown,
+    battle(
+      [set('castform', 'forecast', ['sunnyday']), set('oranguru', 'innerfocus', ['skillswap'])],
+      [set('castform', 'forecast', ['amnesia']), set('drampa', 'cloudnine', ['calmmind'])],
+      ['team 12', 'team 12'],
+      ['move 1, move 1 2', 'move 1, move 1'],
+    ),
+    source,
+  );
+  const names = named(recording);
+  orderIn(names, 't1:p1b:skillswap:weather-order');
+  orderIn(names, 't1:p1b:skillswap:change2:weather-order');
+  // A name used twice in one step is kept once, and the next is listed "again".
+  assert.deepEqual(repeatedNames(recording.steps), []);
+  const again = recording.steps.flatMap(step =>
+    step.unnamed.map(tie => tie.event).filter(event => event.includes('again')),
+  );
+  assert.deepEqual(again, []);
 });
 
 test("Magician's choice of item is named", () => {
