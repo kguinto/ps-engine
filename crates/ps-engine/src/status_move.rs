@@ -31,6 +31,10 @@
 //! them, which this doesn't do. One with code, such as Corrosive Gas, runs it for each
 //! target in turn.
 //!
+//! Each target the move did something to, other than its user, then keeps a record of
+//! it, with no damage (`attacked_by.rs`), which makes its types known to its foes as the
+//! next turn starts (`set_type.rs`).
+//!
 //! Then, unless the move is aimed at the field or a side, Showdown's `EmergencyExit`
 //! event runs for every target with HP left, as after an attack (`emergency_exit.rs`),
 //! counting the HP before as what it was left with the last time it lost any this turn.
@@ -153,6 +157,14 @@ pub(crate) fn run(
     let did = |&(_, result): &(PokemonId, Applied)| result == Applied::Did;
     if applied.iter().any(|&(_, result)| result == Applied::Failed) && !applied.iter().any(did) {
         fail(battle, user)?;
+    }
+    // Then each target the move did something to, other than its user, keeps a record of
+    // it (`attacked_by.rs`), even an ally: Showdown's `gotAttacked`, for each target
+    // `spreadMoveHit` didn't drop.
+    for &(target, result) in &applied {
+        if result == Applied::Did && target != user {
+            battle.record_status_move(target, user);
+        }
     }
     // Showdown's `hitStepMoveHitLoop` runs the `EmergencyExit` event for every target
     // with HP, even of a status move, counting it as having taken no HP, and even one
