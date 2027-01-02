@@ -14,8 +14,8 @@
 //! the drop out, as for a drop that isn't a side effect (`stat_changes.rs`). So the
 //! Speed drops three times, and the condition ends on the fourth turn instead.
 //!
-//! As soon as the move's user isn't on the field any more, having switched out or
-//! fainted, it ends at the next check for waiting effects (`onUpdate`,
+//! As soon as the move's user isn't active (Showdown's `isActive`), having switched out
+//! or fainted, it ends at the next check for waiting effects (`onUpdate`,
 //! `effects/update.rs`). Either way it ends saying `-end|p2a: Snorlax|Syrup
 //! Bomb|[silent]`. Baton Pass leaves it behind (`noCopy`).
 //!
@@ -111,13 +111,13 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 };
 
 /// What the condition does at the moments the event runner runs: it ends once the
-/// move's user has left the field.
+/// move's user isn't active.
 pub(crate) const EVENTS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
             if let Some(source) = source(battle, holder)
-                && !on_field(battle, source)
+                && !battle.is_active(source)
             {
                 battle.end_condition(At::Volatile(holder, ID));
             }
@@ -126,12 +126,6 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     ..Hooks::NONE
 };
-
-/// Whether the move's user is still on the field: Showdown's `isActive`, which a
-/// Pokémon loses as it faints.
-fn on_field(battle: &Battle<'_>, source: PokemonId) -> bool {
-    battle.state.position(source).is_some() && !battle.fainted(source)
-}
 
 /// Syrup Bomb's state: the move's user, which the Speed drops are caused by, and whose
 /// leaving the field ends it (Showdown's `source`).

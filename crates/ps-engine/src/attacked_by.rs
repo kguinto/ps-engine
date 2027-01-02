@@ -91,13 +91,11 @@ impl Battle<'_> {
             .copied()
     }
 
-    /// As a turn ends: keeps the records of a Pokémon's attackers still on the field and
-    /// not fainted, as from an earlier turn, and drops the rest.
+    /// As a turn ends: keeps the records of a Pokémon's attackers still active (Showdown's
+    /// `isActive`), as from an earlier turn, and drops the rest.
     pub(crate) fn age_attacks(&mut self, pokemon: PokemonId) {
         let mut records = self.state.pokemon(pokemon).attacked_by().to_vec();
-        records.retain(|attacker| {
-            self.state.position(attacker.source).is_some() && !self.fainted(attacker.source)
-        });
+        records.retain(|attacker| self.is_active(attacker.source));
         for attacker in &mut records {
             attacker.this_turn = false;
         }

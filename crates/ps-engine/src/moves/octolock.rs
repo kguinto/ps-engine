@@ -6,13 +6,15 @@
 //! `-start|p2a: Snorlax|move: Octolock|[of] p1a: Grapploct`, naming its user, and fails
 //! if the target has it already. The condition:
 //!
-//! - traps its holder openly as each turn starts while the move's user is on the field,
+//! - traps its holder openly as each turn starts while the move's user is active,
 //!   unless its holder is a Ghost type: Showdown's `onTrapPokemon`, in the `TrapPokemon`
 //!   event (`trap_pokemon.rs`);
 //! - at the end of each turn, in step 14, lowers its holder's Defense and Special Defense
 //!   by 1 each, caused by the move's user through Octolock, so Clear Body stops it and
-//!   Defiant answers it (`stat_changes.rs`). If the move's user has left the field,
-//!   fainted, or only came in this turn, it ends instead, deleted without a handler:
+//!   Defiant answers it (`stat_changes.rs`). If the move's user isn't active (Showdown's
+//!   `isActive`: it has left the field, fainted, or was revived with Revival Blessing
+//!   where it fainted and waits in its slot to switch back in), is out of HP, or only
+//!   came in this turn, it ends instead, deleted without a handler:
 //!   `-end|p2a: Snorlax|Octolock|[partiallytrapped]|[silent]`. So it outlasts its user's
 //!   leaving until the end of the turn, though it stops trapping at once.
 //!
@@ -86,13 +88,12 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 };
 
 /// What the condition does at the moments the event runner runs: as each turn starts,
-/// it traps its holder openly while the move's user is on the field.
+/// it traps its holder openly while the move's user is active.
 pub(crate) const CONDITION_EVENTS: Hooks = Hooks {
     trap_pokemon: Some(Trap {
         priority: 0,
         run: |battle, _, pokemon, traps| {
-            let user_on_field = source(battle, pokemon).is_some_and(|user| on_field(battle, user));
-            if user_on_field {
+            if source(battle, pokemon).is_some_and(|user| battle.is_active(user)) {
                 traps.try_trap(battle, pokemon, false);
             }
         },
@@ -105,7 +106,8 @@ fn residual(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError>
     let Some(user) = source(battle, holder) else {
         return Ok(());
     };
-    if !on_field(battle, user) || battle.state.pokemon(user).active_turns() == 0 {
+    let user_state = battle.state.pokemon(user);
+    if !battle.is_active(user) || user_state.hp() == 0 || user_state.active_turns() == 0 {
         battle.remove_condition(At::Volatile(holder, ID));
         let args = vec![
             battle.pokemon_arg(holder),
@@ -129,11 +131,6 @@ fn source(battle: &Battle<'_>, pokemon: PokemonId) -> Option<PokemonId> {
         .volatiles()
         .get::<Octolock>()?;
     Some(state.source)
-}
-
-/// Whether the move's user is on the field and hasn't fainted: Showdown's `isActive`.
-fn on_field(battle: &Battle<'_>, user: PokemonId) -> bool {
-    battle.state.position(user).is_some() && battle.state.pokemon(user).hp() > 0
 }
 
 /// Octolock's state, which Showdown keeps on its `effectState`: who used the move.

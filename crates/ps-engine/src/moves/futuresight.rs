@@ -23,7 +23,7 @@
 //! critical hit and damage then, with its user's stats and stat stages as they are now:
 //! a user that has left the field has lost its stages. Nothing that changes a move as
 //! it's used acts on it, as Mold Breaker, or King's Rock and Stench, which add a chance
-//! to flinch (`side_effects.rs`). Then, if its user is still on the field, its Life Orb
+//! to flinch (`side_effects.rs`). Then, if its user is still active, its Life Orb
 //! hurts it, whether or not the attack hit (`effects.rs`). Pokémon it knocks out faint
 //! after the hit, and the battle can end there.
 //!
@@ -34,9 +34,10 @@
 //!
 //! Showdown makes the hit get past the target's substitute and its side's screens if its
 //! user has Infiltrator (`effects/abilities/infiltrator.rs`), and makes it a Normal move
-//! if its user has Normalize, as `hasAbility` says: only while the user is on the field,
-//! since one off it, fainted or not, has its ability ignored. Normalize isn't ported, so
-//! the battle stops there, naming it, if the user is still on the field.
+//! if its user has Normalize, as `hasAbility` says: only while the user is active,
+//! since one that isn't, off the field or fainted or waiting in its slot after Revival
+//! Blessing, has its ability ignored. Normalize isn't ported, so the battle stops
+//! there, naming it, if the user is still active.
 
 use std::borrow::Cow;
 
@@ -224,7 +225,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         return Ok(());
     }
     arrive(battle, target);
-    let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
+    let source_active = battle.is_active(source);
     let has = |ability: &str| source_active && battle.ability_works(source, ability);
     // Unreachable in Champions: no species in ps-data has Normalize, for any patch, so no
     // Pokémon has it, nor can copy it (Trace, Role Play, Skill Swap...).
@@ -233,7 +234,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
     }
     // Showdown marks the hit as getting past substitutes and screens if its user, still
-    // on the field, has Infiltrator (`effects/abilities/infiltrator.rs`).
+    // active, has Infiltrator (`effects/abilities/infiltrator.rs`).
     let infiltrates = has("infiltrator");
 
     let usable = landing_hit(battle);
@@ -274,7 +275,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         occurrence,
     };
     attack::run(battle, &hit)?;
-    if battle.state.position(source).is_some() && !battle.fainted(source) {
+    if battle.is_active(source) {
         let used = Used {
             usable: &usable,
             target,

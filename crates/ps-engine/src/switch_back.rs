@@ -124,7 +124,10 @@ fn sort_switches(
 /// move. The end of the turn runs with them still in their slots, but not active
 /// (`Battle::inactive_in_slot`), and so does the drag of a Pokémon a Red Card hit by
 /// Future Sight forced out then (`drag.rs`), which Showdown makes after its `residual`
-/// action as after any other. Showdown resolves faints after that, with a check for a
+/// action as after any other. A revived Pokémon dragged out there doesn't switch back
+/// in, as Showdown's `switchIn` cancels its `instaswitch` as it leaves; none can be now,
+/// as a Red Card ignores an attacker that isn't active, but the others would still
+/// switch back in. Showdown resolves faints after that, with a check for a
 /// win, as after any end of the turn, so a Pokémon that Perish Song's end knocks out
 /// faints before the switch, and a win ends the battle before it. A battle won there
 /// ends with the revived Pokémon in its slot but off the field
@@ -134,7 +137,9 @@ fn sort_switches(
 /// # Errors
 ///
 /// `Unported` for a battle won there with two waiting, which the state can't hold, and
-/// which can't happen.
+/// which can't happen; and for every one waiting dragged out, after which Showdown,
+/// with no `instaswitch` next, would check for waiting effects and Emergency Exit as
+/// after any end of the turn.
 pub(crate) fn come_back_after_turn(
     battle: &mut Battle<'_>,
     returning: &[PokemonId],
@@ -143,7 +148,9 @@ pub(crate) fn come_back_after_turn(
     // A Red Card hit by Future Sight forces its attacker out, which Showdown drags out
     // after the `residual` action, before the switches back in, as in `turn.rs`.
     let ended = end_of_turn::run(battle).and_then(|()| drag::run(battle));
-    battle.inactive_in_slot.clear();
+    // Those still waiting, in the order of their revivals: one dragged out has left the
+    // list (`drag.rs`).
+    let returning = std::mem::take(&mut battle.inactive_in_slot);
     ended?;
     // The end of the turn takes the mark off the slot of a Pokémon whose player passed,
     // as in `turn.rs`.
@@ -152,9 +159,13 @@ pub(crate) fn come_back_after_turn(
         battle.resolve_faints(true, true)?;
     }
     if battle.state.ended() {
-        if let &[revived] = returning {
-            battle.write_off_field_in_slot(revived);
-            return Ok(());
+        match returning[..] {
+            [] => return Ok(()),
+            [revived] => {
+                battle.write_off_field_in_slot(revived);
+                return Ok(());
+            }
+            _ => {}
         }
         // Can't happen: two wait only when both sides revived one, and a revived Pokémon
         // keeps its HP until it's back in, since Showdown's damage refuses a Pokémon that
@@ -165,7 +176,12 @@ pub(crate) fn come_back_after_turn(
             "a battle won at the end of the turn while two Pokémon revived with Revival Blessing wait to switch back in",
         )));
     }
-    switch_back(battle, returning)?;
+    if returning.is_empty() {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "the drag at the end of the turn of every Pokémon revived with Revival Blessing waiting in its slot to switch back in",
+        )));
+    }
+    switch_back(battle, &returning)?;
     if battle.state.ended() {
         return Ok(());
     }
@@ -368,4 +384,64 @@ fn slot(battle: &Battle<'_>, id: PokemonId) -> Position {
         .state
         .position(id)
         .expect("a Pokémon waiting in its slot, or a move's user, is in its slot")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{EffectMoment, RollId, Rolls, sample_battle};
+
+    /// Ends the first turn of a battle with a Milotic on each bench, with the Pokémon at
+    /// `waiting` revived where they fainted and waiting to switch back in, and p1a, the
+    /// first of them, forced out as a Red Card hit by Future Sight would, so it's dragged
+    /// out at the end of the turn. Gives what that gave back, the battle's state after,
+    /// and the ids of p1a and p2a.
+    fn drag_out_one_waiting(
+        waiting: &[Position],
+    ) -> (
+        Result<(), StepError>,
+        crate::BattleState,
+        PokemonId,
+        PokemonId,
+    ) {
+        let state = sample_battle::with_benches("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let at = |position| state.at(position).expect("on the field");
+        let (p1a, p2a) = (at(Position::P1A), at(Position::P2A));
+        let name = RollId {
+            turn: battle.state.turn(),
+            moment: Moment::Effect(EffectMoment {
+                user: Position::P2A,
+                effect: crate::Effect::Move(crate::MoveId::new("futuresight").expect("a move"))
+                    .name(),
+                target: None,
+                hit: None,
+                stage: None,
+            }),
+            occurrence: 1,
+            question: Question::DraggedIn,
+        };
+        battle.forced_out.push((p1a, name));
+        let returning: Vec<PokemonId> = waiting.iter().map(|&position| at(position)).collect();
+        let result = come_back_after_turn(&mut battle, &returning);
+        (result, battle.finish().state, p1a, p2a)
+    }
+
+    // Showdown's `switchIn` cancels the `instaswitch` of a Pokémon dragged out, so only the
+    // other switches back in.
+    #[test]
+    fn a_revived_pokemon_dragged_out_at_the_end_of_the_turn_doesnt_switch_back_in() {
+        let (result, state, p1a, p2a) = drag_out_one_waiting(&[Position::P1A, Position::P2A]);
+        result.unwrap();
+        assert_eq!(state.position(p1a), None);
+        assert!(state.at(Position::P1A).is_some_and(|id| id != p1a));
+        assert_eq!(state.position(p2a), Some(Position::P2A));
+    }
+
+    // With no `instaswitch` left, Showdown ends the turn as usual, which isn't ported here.
+    #[test]
+    fn every_revived_pokemon_dragged_out_is_unported() {
+        let (result, ..) = drag_out_one_waiting(&[Position::P1A]);
+        assert!(matches!(result, Err(StepError::Unported(_))));
+    }
 }

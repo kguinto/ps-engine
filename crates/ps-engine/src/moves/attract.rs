@@ -22,8 +22,8 @@
 //!   Snorlax|Attract` (`onBeforeMove`, priority 2, after confusion and before paralysis,
 //!   `move_checks.rs`). The roll is named after its holder's position:
 //!   `t3:p2a:attract:stopped`;
-//! - once whoever infatuated its holder has left the field or fainted, it ends at the
-//!   next check for waiting effects (`onUpdate`).
+//! - once whoever infatuated its holder isn't active (Showdown's `isActive`), it ends
+//!   at the next check for waiting effects (`onUpdate`).
 //!
 //! It ends saying `-end|p2a: Snorlax|Attract|[silent]`. Baton Pass doesn't pass it on
 //! (`noCopy`). Mental Herb and Oblivious cure it, each with a line of its own after that
@@ -92,9 +92,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
                 .volatiles()
                 .get::<Attract>()
                 .map(|attract| attract.source);
-            // Showdown's `isActive`, which a Pokémon loses as it faints.
-            let gone = |source| battle.state.position(source).is_none() || battle.fainted(source);
-            if source.is_some_and(gone) {
+            if source.is_some_and(|source| !battle.is_active(source)) {
                 battle.end_condition(At::Volatile(holder, ID));
             }
             Ok(())
