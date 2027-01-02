@@ -284,6 +284,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+    use crate::conditions::{HealingWish, SlotCondition};
     use crate::state::BattleState;
     use crate::trace::{Holder, TraceEvent};
     use crate::{ItemId, Odds, RollRecord, RollValue, Rolls, SideId, Slot, sample_battle};
@@ -431,5 +432,34 @@ mod tests {
             at(SideId::P2, Slot::B),
         ];
         assert_eq!(ties, vec![(vec![everyone], false)]);
+    }
+
+    #[test]
+    fn a_condition_a_swap_left_on_the_slot_is_sorted_but_does_not_act() {
+        // All four tie on Speed and the only effect is Healing Wish's condition on p1a's
+        // slot, which a swap has stopped acting on Pokémon coming in. Showdown still
+        // gathers it, so it still shuffles everyone, taking the same numbers as if it
+        // acted, then skips it: the tie is rolled, though nothing runs.
+        let (state, ids) = field_at("leftovers", [100; 4], &[]);
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let swapped = SlotCondition::HealingWish(HealingWish { swapped: true });
+        battle.start_slot_condition(at(SideId::P1, Slot::A), swapped, None);
+        let everyone = vec![
+            at(SideId::P1, Slot::A),
+            at(SideId::P1, Slot::B),
+            at(SideId::P2, Slot::A),
+            at(SideId::P2, Slot::B),
+        ];
+        let order = RollValue::Order(everyone.iter().rev().copied().collect());
+        let (ran, rolled, ties) = all_come_in(&battle.state, ids, Some(order.clone()));
+        assert!(ran.is_empty());
+        let [record] = rolled.as_slice() else {
+            panic!("one roll, not {rolled:?}");
+        };
+        assert_eq!(record.value, order);
+        assert!(!record.matters);
+        assert_eq!(record.options.len(), 24);
+        assert_eq!(record.numbers.len(), 3);
+        assert_eq!(ties, vec![(vec![everyone], true)]);
     }
 }

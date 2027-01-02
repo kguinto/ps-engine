@@ -174,7 +174,9 @@ pub struct HealingWish {
     /// used up. Showdown's `Swap` event then leaves the state naming that Pokémon as its
     /// holder, so it no longer acts on a Pokémon coming into the slot, though it stays
     /// there and still acts on one moved in by another swap (`moves/healingwish.rs`).
-    #[serde(default)]
+    /// Left out of saved state when false, so a wait no swap has touched saves as it did
+    /// before the field was added.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub swapped: bool,
 }
 
@@ -194,5 +196,42 @@ impl ConditionState for HealingWish {
             SlotCondition::HealingWish(state) => Some(state),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::conditions::{Conditions, EffectState, StartOrder};
+
+    #[test]
+    fn healing_wish_saved_before_swaps_were_tracked_is_saved_the_same() {
+        // State saved before `swapped` was added has no such field: it loads as a wait no
+        // swap has touched, and saves again byte for byte.
+        let old = r#"[{"id":"healingwish","order":4}]"#;
+        let loaded: Conditions<SlotCondition> = serde_json::from_str(old).unwrap();
+        let state = loaded.find("healingwish").unwrap();
+        assert_eq!(
+            state.condition(),
+            &SlotCondition::HealingWish(HealingWish { swapped: false })
+        );
+        assert!(state.condition().acts_on_switch_in());
+        assert_eq!(serde_json::to_string(&loaded).unwrap(), old);
+    }
+
+    #[test]
+    fn healing_wish_left_by_a_swap_is_saved_and_no_longer_acts_on_switch_in() {
+        let mut slot = Conditions::<SlotCondition>::default();
+        slot.push(EffectState {
+            condition: SlotCondition::HealingWish(HealingWish { swapped: true }),
+            duration: None,
+            order: StartOrder(4),
+        });
+        let json = serde_json::to_string(&slot).unwrap();
+        assert_eq!(json, r#"[{"id":"healingwish","swapped":true,"order":4}]"#);
+        let loaded: Conditions<SlotCondition> = serde_json::from_str(&json).unwrap();
+        assert_eq!(loaded, slot);
+        let state = loaded.find("healingwish").unwrap();
+        assert!(!state.condition().acts_on_switch_in());
     }
 }

@@ -165,8 +165,8 @@ pub(crate) enum SwitchCause {
     Move(MoveId),
     /// Something marked it during the action of the Pokémon at `after`, other than that
     /// Pokémon's own move, as an Eject Button marks its holder
-    /// (`effects/items/ejectbutton.rs`), or it doesn't leave, and others do. The line
-    /// for the one replacing it names no move.
+    /// (`effects/items/ejectbutton.rs`), or nothing marked it to leave by a move, while
+    /// others leave. The line for the one replacing it names no move.
     Action,
     /// Something marked it, or others, at the end of a switch-in action, as Emergency
     /// Exit does (`emergency_exit.rs`), with fainted Pokémon to be replaced too if
