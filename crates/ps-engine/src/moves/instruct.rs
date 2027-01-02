@@ -105,5 +105,20 @@ mod tests {
         assert_eq!(action.target, Some(aimed));
         assert_eq!(action.original_target, Some(victim));
         assert!(action.added, "resolved only as Instruct adds it");
+        // It's saved as added, and loads back the same.
+        let json = serde_json::to_string(action).unwrap();
+        assert!(json.contains(r#""added":true"#), "{json}");
+        let loaded: MoveAction = serde_json::from_str(&json).unwrap();
+        assert_eq!(&loaded, action);
+    }
+
+    #[test]
+    fn a_move_action_saved_before_added_was_noted_is_saved_the_same() {
+        // A queued move action as saved before `added` existed: Instruct's, moved up
+        // from nothing.
+        let old = r#"{"user":{"side":"p2","index":0},"id":{"move":"bodyslam"},"target":"p1a","mega":false,"moved_up":{"by":null},"original_target":{"side":"p1","index":0}}"#;
+        let loaded: MoveAction = serde_json::from_str(old).unwrap();
+        assert!(!loaded.added);
+        assert_eq!(serde_json::to_string(&loaded).unwrap(), old);
     }
 }

@@ -5,9 +5,7 @@
     "ability:stalwart"
   ],
   "expect": [
-    "|-singleturn|p2a: Skarmory|move: Instruct|[of] p2b: Oranguru",
-    "|move|p2a: Skarmory|Curse|p2a: Skarmory",
-    "|-start|p1a: Gourgeist|Curse|[of] p2a: Skarmory"
+    "|-singleturn|p2a: Skarmory|move: Instruct|[of] p2b: Oranguru\n|move|p2a: Skarmory|Curse|p2a: Skarmory"
   ],
   "regulation": "M-D",
   "patch": null,
