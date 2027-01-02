@@ -2,8 +2,9 @@
 //! an effect's code on directly. Only built for tests.
 //!
 //! Both sides are doubles teams of Snorlax and Garchomp, started through the public
-//! `step` as a game would. The first Pokémon of side 1 holds `item`, so a test can
-//! try an item's code without playing a move.
+//! `step` as a game would, with a Milotic on each bench if a test needs one. The first
+//! Pokémon of side 1 holds `item`, so a test can try an item's code without playing a
+//! move.
 
 use crate::{
     AbilityId, BattleSpec, BattleState, Choices, GameType, Gender, ItemId, MoveId, NatureId,
@@ -34,9 +35,25 @@ fn set(species: &str, item: Option<&str>) -> PokemonSet {
 
 /// A battle at its first turn, where side 1's first Pokémon holds `item`.
 pub(crate) fn holding(item: &str) -> BattleState {
-    let player = |name: &str, first: PokemonSet| PlayerSpec {
-        name: name.to_owned(),
-        team: vec![first, set("garchomp", None)],
+    started(item, false)
+}
+
+/// The battle [`holding`] gives, with a Milotic off the field on each side, brought to the
+/// battle, so that a Pokémon can be dragged in.
+pub(crate) fn with_benches(item: &str) -> BattleState {
+    started(item, true)
+}
+
+fn started(item: &str, benches: bool) -> BattleState {
+    let player = |name: &str, first: PokemonSet| {
+        let mut team = vec![first, set("garchomp", None)];
+        if benches {
+            team.push(set("milotic", None));
+        }
+        PlayerSpec {
+            name: name.to_owned(),
+            team,
+        }
     };
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").expect("a regulation"),
@@ -49,7 +66,8 @@ pub(crate) fn holding(item: &str) -> BattleState {
     })
     .expect("a valid battle");
     let preview = step(&state, &Choices::none(), Rolls::likeliest()).expect("team preview");
-    let team = || Some(SideChoice::Team(vec![0, 1]));
+    let lineup = if benches { vec![0, 1, 2] } else { vec![0, 1] };
+    let team = || Some(SideChoice::Team(lineup.clone()));
     let teams = Choices {
         p1: team(),
         p2: team(),

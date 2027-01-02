@@ -11,14 +11,16 @@
 //!
 //! While it's there:
 //!
-//! - as each turn starts, it traps its holder openly while the move's user is on the
-//!   field, unless its holder is a Ghost type, which can't be trapped: Showdown's
+//! - as each turn starts, it traps its holder openly while the move's user is active,
+//!   unless its holder is a Ghost type, which can't be trapped: Showdown's
 //!   `onTrapPokemon`, in the `TrapPokemon` event (`trap_pokemon.rs`);
 //! - at the end of each turn, in step 13, it counts down, and if it's still there takes
 //!   an eighth of its holder's maximum HP, at least 1, or a sixth if the move's user held
 //!   a Binding Band as it started: `-damage|p1a: Snorlax|184/235|[from] move:
-//!   Whirlpool|[partiallytrapped]`. If the move's user has left the field, fainted, or
-//!   only came in this turn, it ends instead, deleted without its end handler:
+//!   Whirlpool|[partiallytrapped]`. If the move's user isn't active (Showdown's
+//!   `isActive`: it has left the field, fainted, or was revived with Revival Blessing
+//!   where it fainted and waits in its slot to switch back in), is out of HP, or only
+//!   came in this turn, it ends instead, deleted without its end handler:
 //!   `-end|p1a: Snorlax|Whirlpool|[partiallytrapped]|[silent]`. Showdown lets G-Max
 //!   Centiferno's and G-Max Sandblast's go on, which Champions doesn't have.
 //!
@@ -124,18 +126,18 @@ pub(crate) fn start(
 }
 
 /// What the condition does at the moments the event runner runs: as each turn starts,
-/// it traps its holder openly while the move's user is on the field.
+/// it traps its holder openly while the move's user is active.
 pub(crate) const EVENTS: Hooks = Hooks {
     trap_pokemon: Some(Trap {
         priority: 0,
         run: |battle, _, pokemon, traps| {
-            let user_on_field = battle
+            let user_active = battle
                 .state
                 .pokemon(pokemon)
                 .volatiles()
                 .get::<PartiallyTrapped>()
-                .is_some_and(|state| on_field(battle, state.source));
-            if user_on_field {
+                .is_some_and(|state| battle.is_active(state.source));
+            if user_active {
                 traps.try_trap(battle, pokemon, false);
             }
         },
@@ -171,7 +173,7 @@ fn hurt(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
         return Ok(());
     };
     let source = battle.state.pokemon(state.source);
-    if !on_field(battle, state.source) || source.active_turns() == 0 {
+    if !battle.is_active(state.source) || source.hp() == 0 || source.active_turns() == 0 {
         end_silently(battle, holder);
         return Ok(());
     }
@@ -179,11 +181,6 @@ fn hurt(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let amount = hp_share(max, 1, u32::from(state.divisor));
     battle.damage_by_partial_trap(holder, amount, state.by_move)?;
     Ok(())
-}
-
-/// Whether the move's user is on the field and hasn't fainted: Showdown's `isActive`.
-fn on_field(battle: &Battle<'_>, source: PokemonId) -> bool {
-    battle.state.position(source).is_some() && battle.state.pokemon(source).hp() > 0
 }
 
 /// Writes the line that says the condition has ended: `-end|…|[partiallytrapped]`, with
