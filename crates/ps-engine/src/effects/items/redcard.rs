@@ -3,8 +3,10 @@
 //!
 //! It's Showdown's `onAfterMoveSecondary`, with no priority, run by the event runner
 //! once the attack is done (`after_move_secondary.rs`). It acts only for another
-//! Pokémon's attack, while both have HP, the attacker is on the field with someone to
-//! bring in, and neither is already being forced out (Showdown's `forceSwitchFlag`).
+//! Pokémon's attack, while both have HP, the attacker is active (Showdown's `isActive`,
+//! so not a Future Sight user that Revival Blessing brought back, while it waits in its
+//! slot to switch back in) with someone to bring in, and neither is already being
+//! forced out (Showdown's `forceSwitchFlag`).
 //! The card is used up first, naming the attacker:
 //! `-enditem|p2a: Milotic|Red Card|[of] p1a: Flygon`. So it's used up even when the
 //! attacker's effects then keep it in, as Suction Cups or Ingrain do (Showdown's
@@ -44,6 +46,11 @@ fn show(
         || !has_hp(holder)
         || usable.category == ps_data::MoveCategory::Status
     {
+        return Ok(());
+    }
+    // A Future Sight user revived by Revival Blessing and waiting in its slot to
+    // switch back in has HP and a slot, but isn't active, so the card stays.
+    if !battle.is_active(user) {
         return Ok(());
     }
     let (Some(holder_at), Some(user_at)) =
