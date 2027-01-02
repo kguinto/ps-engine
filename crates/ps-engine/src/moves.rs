@@ -246,7 +246,7 @@ pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
 pub(crate) use own_events::{Charge, charge, events, prepare_hit, stopped_by_own_check};
 pub(crate) use protect::HitProtect;
-pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
+pub(crate) use usable::{IgnoredImmunity, Usable, in_use, partially_traps, usable};
 
 use crate::battle::Battle;
 use crate::status_guards::Refusal;

@@ -101,6 +101,11 @@ pub(crate) fn run(
         )?;
     }
     modify_type::run_others(battle, usable, user)?;
+    // The type is settled now, and kept on the active move for the move's own code that
+    // rebuilds it (`moves::in_use`).
+    if let Some(active) = &mut battle.active_move {
+        active.kind = usable.kind;
+    }
     let hook = |hooks: &Hooks| hooks.modify_move.map(|hook| (hook.priority, hook.run));
     let mut found = event_runner::on_pokemon(battle, user, Handler::ModifyMove, hook);
     found.extend(event_runner::on_side(
