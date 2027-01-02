@@ -12,9 +12,9 @@
 //! Each of those is an entry with a key, written in the text as inline code: a group's key
 //! without its kind, `couldn't be recorded`, or `couldn't be checked: ` and the reason's
 //! first line without its digits, as [`first_difference`](crate::first_difference) does for
-//! a failure, cut to a few hundred bytes so that every entry's heading fits. It's cut after
-//! the digits are taken out, so it's the same every night. An entry whose key is in the body of an open nightly issue is a repeat, and
-//! links to the newest such issue. If every entry is a repeat, it's a comment on the newest
+//! a failure. A key is cut to a few hundred bytes so that every entry's heading fits, after
+//! its digits are taken out, so that it's the same every night. An entry whose key is in
+//! the body of an open nightly issue is a repeat, and links to the newest such issue. If every entry is a repeat, it's a comment on the newest
 //! open nightly issue; otherwise a new issue, which lists the repeats too. Each entry lists
 //! its battles either way, since two bugs can share a key. The key is looked for anywhere in
 //! the body, so a person who quotes one there, as inline code, makes it a repeat too.
@@ -55,8 +55,8 @@ const MOST: usize = 60_000;
 /// The most of an example's verdict shown, in bytes.
 const MOST_DETAIL: usize = 2_000;
 
-/// The most of a reason's first line kept in its key, in bytes, after its digits are taken
-/// out.
+/// The most of a group's key, or of a reason's first line, kept in an entry's key, in
+/// bytes, after its digits are taken out.
 const MOST_KEY: usize = 300;
 
 /// The most battle numbers listed for one entry.
@@ -343,8 +343,9 @@ fn entries(report: &Report) -> Vec<(String, Battles<'_>)> {
         .iter()
         .filter(|g| kind(g) == Kind::Mismatch)
         .map(|g| {
+            // `first_difference` has taken the digits out already.
             let key = Kind::read(&g.key).map_or(g.key.as_str(), |(_, rest)| rest);
-            (key.to_owned(), Battles::Differ(g))
+            (cut(key, MOST_KEY), Battles::Differ(g))
         })
         .collect();
     if !report.not_recorded.is_empty() {
@@ -1022,13 +1023,22 @@ mod tests {
 
     #[test]
     fn every_key_is_in_the_body_even_when_the_battles_dont_fit() {
-        let groups: Vec<Group> = (0..30_u32)
+        let mut groups: Vec<Group> = (0..30_u32)
             .map(|i| {
                 let mut group = group(&format!("mismatch: state /path/{i}"), 1, 2_000_001 + i);
                 group.example.detail = Some("y".repeat(1_900));
                 group
             })
             .collect();
+        // Groups whose keys are far too long for a heading.
+        groups.extend((0..3_u32).map(|i| {
+            let key = format!(
+                "mismatch: state /{} {}",
+                "g".repeat(i as usize + 1),
+                "q".repeat(60_000)
+            );
+            group(&key, 2, 2_004_000 + i)
+        }));
         let mut nights = not_checked(100, 2_000);
         // Reasons are grouped by their first line, so each of these is an entry of its own.
         nights.extend((0..20_u32).map(|i| NotChecked {
@@ -1058,7 +1068,7 @@ mod tests {
         assert!(!body.contains("left out, to keep under GitHub's limit on an issue's length: the run's summary has them all"));
         assert!(body.contains("The battles are left out, to keep under GitHub's limit"));
         let keys: Vec<String> = entries(&night).into_iter().map(|(key, _)| key).collect();
-        assert_eq!(keys.len(), 30 + 1 + 21 + 3);
+        assert_eq!(keys.len(), 30 + 3 + 1 + 21 + 3);
         for key in &keys {
             assert!(key.len() < MOST_KEY + 100, "{}", key.len());
             assert!(body.contains(&code(key)), "{key}");
