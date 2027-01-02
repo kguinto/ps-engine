@@ -19,15 +19,14 @@
 //! the user even if the user has become a Ghost type by the time it's used. A Ghost type
 //! that has stopped being one by then aims it at itself too. A Ghost type that aims it at
 //! its partner's place, even one that a swap, as Ally Switch makes, has since made its
-//! own, or that Instruct makes use again a Curse it aimed at itself before it was a
-//! Ghost type ([`aimed_kind`]), has it aimed at a foe at random instead, as its
-//! `onModifyMove` does ([`EVENTS`]), once nothing can stop the move, just before its
-//! `move` line: the roll `t1:p1a:curse:target`, which a Ghost type that hurts itself in
-//! confusion never makes. And a Ghost type whose Curse is aimed at itself or its
-//! partner as it hits, as one that became a Ghost type after choosing it, or through
-//! Protean as it's used, curses a foe at random instead, after losing its HP, named the
-//! same way. A foe cursed already is
-//! cursed again then, as a new condition.
+//! own, or that Instruct makes use again a Curse it aimed at itself before it was a Ghost
+//! type ([`aimed_kind`]), has it aimed at a foe at random instead, as its `onModifyMove`
+//! does ([`EVENTS`]), once nothing can stop the move, just before its `move` line: the
+//! roll `t1:p1a:curse:target`, which a Ghost type that hurts itself in confusion never
+//! makes. And a Ghost type whose Curse is aimed at itself or its partner as it hits, as
+//! one that became a Ghost type after choosing it, or through Protean as it's used,
+//! curses a foe at random instead, after losing its HP, named the same way. A foe cursed
+//! already is cursed again then, as a new condition.
 //!
 //! The Showdown each patch before 2026.9.9 is checked against has the base game's Curse
 //! instead ([`base_hit`]): changing a user's stats rolls, never fails, and in doubles
