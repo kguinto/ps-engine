@@ -346,6 +346,12 @@ pub(crate) fn play_moves(
     if battle.state.ended() {
         return Ok(());
     }
+    // A Red Card hit by Future Sight forces its attacker out, and Showdown drags it out
+    // after the end of the turn as after any action, before anyone faints.
+    drag::run(battle)?;
+    if battle.state.ended() {
+        return Ok(());
+    }
     battle.resolve_faints(true, true)?;
     if battle.state.ended() {
         return Ok(());
