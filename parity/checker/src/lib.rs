@@ -17,7 +17,8 @@
 //!
 //! [`explore_battles`] checks new random battles, setting aside any that can't be
 //! checked, and [`explore_report`] groups the rest by their [`first_difference`], so that
-//! one bug found in many of them is reported once.
+//! one bug found in many of them is reported once. [`nightly_issue`] turns a night's report
+//! into an issue on GitHub, or a comment on one already open.
 //!
 //! [`exercised`] reads which effects the recorded battles use on Showdown, whatever the
 //! engine does, and [`verified`] which of that the scenarios the engine matches run. [`pages`] are the web pages around the battles' own.
@@ -45,6 +46,7 @@ pub mod first_difference;
 pub mod frame;
 pub mod gate;
 pub mod job_summary;
+pub mod nightly_issue;
 pub mod pages;
 pub mod ported_counts;
 pub mod recording;

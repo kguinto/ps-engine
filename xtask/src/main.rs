@@ -42,6 +42,12 @@ usage: cargo xtask <command>
                                       .cache/parity/explore/report.md and report.json
   parity keep <number> <scenario>     save a battle `explore` played as a scenario, to
                                       cut down by hand
+  parity nightly-issue <report.json> <open issues.json> <folder> <date> <repo's address>
+                       <run's id> <commit>
+                                      decide what the nightly run of `explore` tells
+                                      GitHub: a new issue, a comment on an open one from
+                                      `gh issue list --json number,body`, or nothing;
+                                      write its text and the step's outputs in <folder>
   parity make-legal [--dry-run] [--seed <n>] [--hints <folder>] [<scenario>...]
                                       rewrite scenarios, or all of them, so that both
                                       teams are legal, where one plays the same way,
@@ -114,6 +120,7 @@ fn main() -> ExitCode {
         ["parity", "coverage"] => coverage::write(),
         ["parity", "explore", args @ ..] => explore::explore(args),
         ["parity", "keep", number, name] => explore::keep(number, name),
+        ["parity", "nightly-issue", args @ ..] => parity::nightly_issue(args),
         ["parity", "make-legal", args @ ..] => make_legal::run(args),
         ["parity", "pairs"] => parity::pairs(),
         ["parity", "showdown-changes", "--write", effects @ ..] => showdown_changes::write(effects),

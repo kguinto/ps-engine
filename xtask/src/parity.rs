@@ -20,6 +20,9 @@
 //! view's data, which needs Showdown and the engine. `site` only draws it, so it can run
 //! with other code, on another machine. `.github/workflows/parity-site.yml` says why
 //! they're apart.
+//!
+//! `nightly-issue` hands its arguments to the `parity` program, which decides what
+//! `.github/workflows/nightly-random-battles.yml` tells GitHub.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -250,6 +253,12 @@ pub fn view_data(folder: &str, names: &[&str]) -> Result<(), String> {
     let battles: Vec<&str> = all.iter().map(String::as_str).collect();
     checker::run(&[&["data", &traces, &folder][..], &battles[..]].concat())
         .map_err(|()| "the parity viewer failed".to_owned())
+}
+
+/// Decides what the nightly run of `explore` tells GitHub, and writes it in a folder.
+pub fn nightly_issue(args: &[&str]) -> Result<(), String> {
+    checker::run(&[&["nightly-issue"], args].concat())
+        .map_err(|()| "nothing was decided for GitHub".to_owned())
 }
 
 /// Makes a website from a folder of view data.

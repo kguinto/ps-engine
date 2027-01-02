@@ -18,11 +18,13 @@
 //! So are battles it recorded that couldn't be checked, such as one whose file can't be
 //! read, with the reason, as [`explore_battles`](crate::explore_battles) explains: they're
 //! counted as played, but in no group.
+//!
+//! [`nightly_issue`](crate::nightly_issue) reads the JSON back, to tell GitHub.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::first_difference;
 use crate::verdict::{Kind, Verdict};
@@ -44,7 +46,7 @@ pub struct Played {
 }
 
 /// What a run found.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Report {
     /// The first battle's number that the run meant to play.
     pub first: u32,
@@ -63,7 +65,7 @@ pub struct Report {
 }
 
 /// A battle that was recorded but couldn't be checked.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NotChecked {
     /// Its number.
     pub number: u32,
@@ -72,7 +74,7 @@ pub struct NotChecked {
 }
 
 /// Battles that first go wrong the same way.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Group {
     /// What they have in common, from [`first_difference::key`].
     pub key: String,
@@ -83,7 +85,7 @@ pub struct Group {
 }
 
 /// A battle to start from.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Example {
     /// Its number.
     pub number: u32,

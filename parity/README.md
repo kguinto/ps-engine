@@ -476,6 +476,19 @@ expects nothing yet: cut it down by hand, give it an `expect`, then record and v
 numbers no other night plays. The report is in the run's summary and its artifact, and the run
 fails if a battle differs from Showdown or couldn't be recorded or checked.
 
+Such a night also tells GitHub, with `cargo xtask parity nightly-issue`, which reads the report
+and the open issues labeled `nightly-battles`. It opens an issue with that label, titled like
+"Nightly random battles, 31 Dec: 17 of 16,000 differ", listing each group with its count, its
+smallest example, where that first differs, and the command that plays it again, then the
+battles not recorded or not checked, and links to the run and the commit. Battles not checked
+are grouped by their reason without its digits, and those not recorded are one group. A group
+whose key is in an open nightly issue already says so and links to it; if every group is, the
+night is a comment on the newest open nightly issue instead. Groups are listed in full either
+way, since two bugs can share a key. A night where everything matches, or only stops at
+something unported, tells nothing. Battle and error text only goes in code, so it can't mention
+anyone or link an issue, and a body too long for GitHub is cut, with a note. The job that
+writes to GitHub runs none of the repo's code: it only passes on what the command wrote.
+
 ### The same result everywhere
 
 ```sh
