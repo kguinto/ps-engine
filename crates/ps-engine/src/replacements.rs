@@ -298,8 +298,9 @@ fn come_in(
     Ok(Stop::TurnOver)
 }
 
-/// Each switch with the move that switched out the Pokémon leaving, if any: only the
-/// Pokémon whose action it was can be leaving by its own move.
+/// Each switch with the move that switched out the Pokémon leaving, if any: the move of
+/// the Pokémon whose action it was, or of another that used a move during it, as one
+/// that bounced Parting Shot back with Magic Bounce.
 fn with_moves(
     battle: &Battle<'_>,
     rest: Option<&RestOfTurn>,
@@ -309,9 +310,16 @@ fn with_moves(
         .into_iter()
         .map(|switch| {
             let position = battle.state.position(switch.user);
-            let by = rest
-                .filter(|rest| Some(rest.after) == position)
-                .and_then(|rest| rest.cause.the_move());
+            let by = rest.and_then(|rest| {
+                let position = position?;
+                if position == rest.after {
+                    return rest.cause.the_move();
+                }
+                rest.others_by_move
+                    .iter()
+                    .find(|&&(at, _)| at == position)
+                    .map(|&(_, by)| by)
+            });
             (switch, by)
         })
         .collect()

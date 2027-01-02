@@ -128,6 +128,13 @@ pub(crate) struct RestOfTurn {
     /// switches, with the revival still in its queue (`replacements.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revived: Option<(Position, PokemonId)>,
+    /// The positions of the other Pokémon leaving by a move they used, not the one at
+    /// `after`, each with that move: one that bounced Parting Shot back with Magic
+    /// Bounce, as the move's user leaves by it during its foe's action. Showdown names
+    /// the move on the line of whoever replaces any Pokémon whose `switchFlag` is a move
+    /// (`switch_request.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub others_by_move: Vec<(Position, MoveId)>,
 }
 
 /// The actions of a turn still to come, in the order they'll go.
@@ -158,7 +165,8 @@ pub(crate) enum SwitchCause {
     Move(MoveId),
     /// Something marked it during the action of the Pokémon at `after`, other than that
     /// Pokémon's own move, as an Eject Button marks its holder
-    /// (`effects/items/ejectbutton.rs`). No line names a move.
+    /// (`effects/items/ejectbutton.rs`), or it doesn't leave, and others do. The line
+    /// for the one replacing it names no move.
     Action,
     /// Something marked it, or others, at the end of a switch-in action, as Emergency
     /// Exit does (`emergency_exit.rs`), with fainted Pokémon to be replaced too if
