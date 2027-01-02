@@ -16,9 +16,9 @@
     "test:browser": "node --test browser/site.test.ts"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^6.1.0",
+    "@stylistic/eslint-plugin": "^6.1.1",
     "@types/node": "^26.6.12",
-    "oxlint": "^1.98.0",
+    "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2"
