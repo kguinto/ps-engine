@@ -12,8 +12,9 @@
 //! `explore` checks the new random battles `cargo xtask parity explore` played, and writes
 //! its report, which `explore_report.rs` in the library describes, after checking every
 //! battle it can, as `explore_battles.rs` says. `keep` saves one of them as a scenario, to
-//! cut down by hand. `verdicts` checks the rewritten scenarios that `cargo xtask parity
-//! make-legal` made, before it puts any in the repo.
+//! cut down by hand. `nightly-issue` decides what the nightly run of `explore` tells
+//! GitHub, as `nightly_issue.rs` in the library says. `verdicts` checks the rewritten
+//! scenarios that `cargo xtask parity make-legal` made, before it puts any in the repo.
 //!
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
 //!
@@ -39,6 +40,7 @@ use parity::explore_battles;
 use parity::explore_report::Report;
 use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
+use parity::nightly_issue::{self, OpenIssue, Run};
 use parity::pages;
 use parity::site::{self, Addresses};
 use parity::threads;
@@ -50,6 +52,8 @@ const USAGE: &str = "\
 usage: parity check [--write | --compare <before folder> <reports folder>]
        parity fingerprint <file> [--same-as <file>]
        parity explore <battles folder> <report folder> <first> <last>
+       parity nightly-issue <report.json> <open issues.json> <folder> <date> <repo's address>
+                            <run's id> <commit>
        parity keep <battle.json> <scenario.json>
        parity verdicts <battles folder> <verdicts.json>
        parity view <scenario> <trace.json> <view.json>
@@ -77,6 +81,18 @@ fn main() -> ExitCode {
         ["explore", battles, reports, first, last] => {
             explore(Path::new(battles), Path::new(reports), first, last)
         }
+        [
+            "nightly-issue",
+            report,
+            open,
+            folder,
+            date,
+            repo,
+            id,
+            commit,
+        ] => Run::new(date, repo, id, commit).and_then(|run| {
+            nightly_issue(Path::new(report), Path::new(open), Path::new(folder), &run)
+        }),
         ["keep", battle, scenario] => keep(Path::new(battle), Path::new(scenario)),
         ["verdicts", battles, output] => verdicts(Path::new(battles), Path::new(output)),
         ["view", name, trace, output] => view(name, trace, output),
@@ -165,6 +181,19 @@ fn explore(battles: &Path, reports: &Path, first: &str, last: &str) -> Result<()
             "{n} battles couldn't be checked: the report says why"
         )),
     }
+}
+
+/// Decides what the nightly random battles tell GitHub, from their report and the open
+/// nightly issues that `gh issue list --json number,body` listed, and writes it in
+/// `folder`, as `nightly_issue::write` says, after removing what an earlier run left
+/// there. Prints the step's outputs too.
+fn nightly_issue(report: &Path, open: &Path, folder: &Path, run: &Run) -> Result<(), String> {
+    let report: Report = read_json(report)?;
+    let open: Vec<OpenIssue> = read_json(open)?;
+    let action = nightly_issue::decide(&report, &open, run);
+    nightly_issue::write(&action, folder)?;
+    print!("{}", action.outputs());
+    Ok(())
 }
 
 /// Saves a new random battle as a scenario, to cut down by hand: the same teams, seed and

@@ -87,6 +87,7 @@ cargo xtask parity showdown-changes --write [<effect>...]  # accept it, once the
 cargo xtask parity showdown-changes --older              # how each older patch's build differs from the newest's
 cargo xtask parity explore <count> [--from <n>] [--minutes <m>]  # new random battles, grouped by first difference
 cargo xtask parity keep <number> <scenario>             # save one of them as a scenario, to cut down
+cargo xtask parity nightly-issue <report.json> ...       # what the nightly run tells GitHub, as its workflow runs it
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
 cargo xtask parity views                                # pages for every scenario and effect
 cargo xtask parity views --data <folder>                # only their data, as CI does
@@ -99,8 +100,9 @@ cargo xtask parity site preview <data> <folder> ...     # a PR's website, with o
 runs with a Cloudflare token, so it must never check out or run a PR's code.
 
 Two workflows run on a schedule, and can be started by hand: `nightly-random-battles.yml` plays
-new random battles (`explore`), and `showdown-changes.yml` checks Showdown's latest commit
-every day for changes to code the engine was ported from. `parity/README.md` explains both.
+new random battles (`explore`) and opens an issue labeled `nightly-battles` when any differ, and
+`showdown-changes.yml` checks Showdown's latest commit every day for changes to code the engine
+was ported from. `parity/README.md` explains both.
 
 A new scenario's teams have to be legal, as Showdown's validator judges them: six Pokémon on each
 side, each with an ability and moves it can have, and no species or item twice on a side.

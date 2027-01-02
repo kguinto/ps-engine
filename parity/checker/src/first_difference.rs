@@ -155,7 +155,7 @@ fn without_positions(name: &str) -> String {
 
 /// Text with each run of digits as `*`, so that `/p1/side/pokemon/2/hp` and
 /// `/p1/side/pokemon/5/hp` are the same.
-fn without_digits(text: &str) -> String {
+pub(crate) fn without_digits(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut in_digits = false;
     for c in text.chars() {
