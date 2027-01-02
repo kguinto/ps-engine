@@ -1,0 +1,307 @@
+{
+  "about": "A status move checks for effects waiting to act once it has hit, as an attack does: Swagger's confusion makes Regice eat its Persim Berry before the move ends, and only then does Flareon's Mirror Herb copy the Attack boost. From random battle 2002588",
+  "expect": [
+    "|-start|p1b: Regice|confusion\n|-enditem|p1b: Regice|Persim Berry|[eat]\n|-end|p1b: Regice|confusion\n|-enditem|p2a: Flareon|Mirror Herb"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000001e8e9c",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "raindish",
+          "item": "adrenalineorb",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "protect",
+            "endure",
+            "stockpile",
+            "bodyslam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regice",
+          "gender": "N",
+          "shiny": false,
+          "ability": "icebody",
+          "item": "persimberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "rockslide",
+            "round",
+            "substitute",
+            "brickbreak"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "houndstone",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sandrush",
+          "item": "sitrusberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "phantomforce",
+            "mudslap",
+            "psychicfangs",
+            "yawn"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonmonsoon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "compoundeyes",
+          "item": "lifeorb",
+          "nature": "docile",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "energyball",
+            "rest",
+            "poisonpowder",
+            "round"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cofagrigus",
+          "gender": "F",
+          "shiny": false,
+          "ability": "mummy",
+          "item": "babiriberry",
+          "nature": "quiet",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "psychup",
+            "protect",
+            "payback",
+            "substitute"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "porygonz",
+          "gender": "N",
+          "shiny": false,
+          "ability": "download",
+          "item": "kingsrock",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "recover",
+            "chargebeam",
+            "triattack",
+            "guardswap"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "seviper",
+          "gender": "F",
+          "shiny": false,
+          "ability": "shedskin",
+          "item": "chartiberry",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "dig",
+            "swagger",
+            "lashout",
+            "bulldoze"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "swalot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "gluttony",
+          "item": "oranberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "belch",
+            "mudshot",
+            "icebeam",
+            "stuffcheeks"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "toucannon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "skilllink",
+          "item": "focussash",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 2,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "hypervoice",
+            "roost",
+            "gunkshot",
+            "facade"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "flareon",
+          "gender": "F",
+          "shiny": false,
+          "ability": "guts",
+          "item": "mirrorherb",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "faketears",
+            "detect",
+            "flamecharge",
+            "doubleedge"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sylveon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": "persimberry",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "charm",
+            "roar",
+            "flail",
+            "raindance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "delphox",
+          "gender": "F",
+          "shiny": true,
+          "ability": "blaze",
+          "item": "delphoxite",
+          "nature": "hasty",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 2,
+            "spe": 32
+          },
+          "moves": [
+            "agility",
+            "mudshot",
+            "psyshock",
+            "round"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 3215",
+      "p2": "team 4125"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 2, move 2 2"
+    }
+  ]
+}

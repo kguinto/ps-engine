@@ -4,7 +4,9 @@
 //! unless it has it already or has one that can't be suppressed, each saying
 //! `-ability|p1a: Grafaiai|Rough Skin|Honey Gather|[from] move: Doodle`. Nothing is
 //! copied from a target whose ability can't be (`failroleplay`). If nobody took it, it
-//! fails, `-fail` with `[still]`. Protect doesn't stop it, as its data has no flags.
+//! fails, `-fail` with `[still]`, but only as Showdown's `NOT_FAIL`: the move still
+//! counts as having worked, though the target keeps no record of it (`attacked_by.rs`).
+//! Protect doesn't stop it, as its data has no flags.
 //!
 //! Showdown's code also tells a refusal by the `SetAbility` event apart, saying nothing
 //! then; only the item Ability Shield refuses, and Champions doesn't have it.
@@ -34,6 +36,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if !copied {
             battle.add_fail(user);
             battle.attr_last_move(Tag::Still, None)?;
+            return Ok(HitOutcome::NotFail);
         }
         Ok(HitOutcome::Did)
     },

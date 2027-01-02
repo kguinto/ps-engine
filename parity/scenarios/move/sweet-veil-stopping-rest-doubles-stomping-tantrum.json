@@ -1,6 +1,11 @@
 {
   "about": "Rest that Sweet Veil stops has failed, quietly: Showdown's `onHit` gives `null`, which counts as a failure, so Chesnaught's Stomping Tantrum next turn has double power. From random battle 2005984.",
+  "subjects": [
+    "move:rest",
+    "ability:sweetveil"
+  ],
   "expect": [
+    "|-block|p1b: Chesnaught|ability: Sweet Veil",
     "|-damage|p2b: Clefable|0 fnt"
   ],
   "regulation": "M-D",

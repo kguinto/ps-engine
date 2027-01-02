@@ -281,6 +281,11 @@ pub(crate) enum HitOutcome {
     /// did, such as raising stats, and counts as having done something if it did
     /// nothing else.
     Nothing,
+    /// It did nothing, and said why, but isn't a failure: `NOT_FAIL`, as Heal Pulse
+    /// at full HP. It counts as having done something for whether the move worked, but
+    /// the target keeps no record of the move (`attacked_by.rs`), as Showdown's
+    /// `spreadMoveHit` drops a target whose result is falsy.
+    NotFail,
     /// It did nothing, and said why, or there's nothing to say: `null`, as when an
     /// ability refuses the condition the move would start, as Vital Spirit refuses
     /// Yawn's, or when the move has written its own failure.
