@@ -647,8 +647,10 @@ impl Battle<'_> {
         // isn't active (`sim/pokemon.ts`), so the engine leaves them out as they're found
         // (`effects::of_for`), with nothing to tie. Its volatile conditions ended as it
         // left, and the handlers of the statuses in Champions are only for its own move,
-        // its Speed or a hit on it (`data/conditions.ts` and the Champions mod's), none
-        // of which happens off the field. The harness records Showdown's shuffle there as
+        // its Speed, a hit on it, the end of the turn (burn's, poison's and toxic
+        // poison's `onResidual`) or its coming in (toxic poison's `onSwitchIn`)
+        // (`data/conditions.ts` and the Champions mod's), none of which happens off the
+        // field. The harness records Showdown's shuffle there as
         // an unnamed tie (`tie-values.ts`), so it asks the engine for nothing.
         let mut named = Vec::with_capacity(groups.len());
         for group in &groups {

@@ -40,9 +40,14 @@
 //! its queued switch back in (`instaswitch`) among them, so it doesn't come back.
 //!
 //! A Red Card marks the attacker of its holder the same way, with its own roll name
-//! (`effects/items/redcard.rs`). As Future Sight can hit it at the end of the turn, the
-//! Pokémon marked then are dragged out once the end of the turn is over, after `upkeep`
-//! and before anyone faints, as Showdown drags out after its `residual` action too.
+//! (`effects/items/redcard.rs`). Future Sight can hit a Red Card's holder at the end of
+//! the turn, so the Pokémon marked then are dragged out once the end of the turn is over,
+//! after `upkeep` and before anyone faints, as Showdown drags out after its `residual`
+//! action too: before the switch back in of a Pokémon revived where it fainted
+//! (`switch_back.rs`), and even when a later effect of the end of the turn has won the
+//! battle, as Showdown's phazing comes before its check for a battle that's over. For
+//! the same reason, a battle won by one Pokémon's coming in doesn't stop the next being
+//! dragged out.
 
 use std::ops::ControlFlow;
 
@@ -200,9 +205,6 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             came_in: battle.pokemon_ref(target),
         });
         switch_in::run_effects(battle, &[target])?;
-        if battle.state.ended() {
-            break;
-        }
     }
     battle.moment = moment;
     Ok(())

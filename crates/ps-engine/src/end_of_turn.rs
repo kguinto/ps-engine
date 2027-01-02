@@ -8,8 +8,10 @@
 //! 7), toxic poison (step 9), burn (step 10), Magnet Rise's condition (step 18), Throat
 //! Chop's condition (step 22), Perish Song's count (step 24), Tailwind and Safeguard on
 //! each side (step 26), Trick Room then the terrain (step 27), Speed Boost (step 28),
-//! White Herb (step 29), and conditions on a Pokémon that last a set number of turns,
-//! such as Helping Hand's, which have no step and come last. Weather, Tailwind, Trick
+//! White Herb (step 29), and last a step with no number: conditions on a Pokémon that
+//! last a set number of turns, such as Helping Hand's, which have no order of their own,
+//! with any other condition that has none. That step goes by Speed like the others, with
+//! its own roll, `t3:end:effect-order`, for ties. Weather, Tailwind, Trick
 //! Room, terrain and those conditions count down first, and end instead of acting when
 //! they run out. Tailwind on both sides is tied, as sides have no Speed, and goes by the
 //! step's roll as Pokémon do, each side by its first position. Where a holder has more

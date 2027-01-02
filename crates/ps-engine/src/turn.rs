@@ -35,8 +35,10 @@
 //! move (`last_move.rs`).
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
-//! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is canceled,
-//! as is the move of a Pokémon Gravity brings down from Bounce (`two_turn.rs`).
+//! over, before anyone faints (`drag.rs`), and one that Red Card forced out at the end of
+//! the turn, as when Future Sight hits its holder, once the end of the turn is over. If it
+//! hadn't moved yet, its move is canceled, as is the move of a Pokémon Gravity brings down
+//! from Bounce (`two_turn.rs`).
 //! A move that switches its user out, as U-turn does, stops the turn there until its
 //! player chooses who comes in (`self_switch.rs`), and the turn then goes on. If a move
 //! moved up is still to come then, it goes before the effects of those who came in, which
@@ -343,11 +345,10 @@ pub(crate) fn play_moves(
     // The end of the turn takes the mark off the slot of a Pokémon whose player passed on
     // Revival Blessing, so Showdown takes its `switchFlag` away after it, unasked.
     battle.revival_passed.clear();
-    if battle.state.ended() {
-        return Ok(());
-    }
     // A Red Card hit by Future Sight forces its attacker out, and Showdown drags it out
-    // after the end of the turn as after any action, before anyone faints.
+    // after the end of the turn as after any action, before anyone faints: even once a
+    // later effect of the end of the turn has won the battle, as its phazing comes
+    // before its check for a battle that's over.
     drag::run(battle)?;
     if battle.state.ended() {
         return Ok(());
