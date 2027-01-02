@@ -484,10 +484,13 @@ battles not recorded or not checked, and links to the run and the commit. Battle
 are grouped by their reason without its digits, and those not recorded are one group. A group
 whose key is in an open nightly issue already says so and links to it; if every group is, the
 night is a comment on the newest open nightly issue instead. Groups are listed in full either
-way, since two bugs can share a key. A night where everything matches, or only stops at
-something unported, tells nothing. Battle and error text only goes in code, so it can't mention
-anyone or link an issue, and a body too long for GitHub is cut, with a note. The job that
-writes to GitHub runs none of the repo's code: it only passes on what the command wrote.
+way, since two bugs can share a key. The key is looked for anywhere in an open nightly issue's
+body, so quoting one there as inline code, or editing it in, makes it a repeat too. A night
+where everything matches, or only stops at something unported, tells nothing. Battle and error
+text only goes in code, so it can't mention anyone or link an issue. A body too long for GitHub
+is cut, with a note, but keeps each group's heading and key, so that the group is still a repeat
+the next night. The job that writes to GitHub runs none of the repo's code: it only passes on
+what the command wrote.
 
 ### The same result everywhere
 

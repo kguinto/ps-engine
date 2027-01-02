@@ -40,7 +40,7 @@ use parity::explore_battles;
 use parity::explore_report::Report;
 use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
-use parity::nightly_issue::{self, Action, OpenIssue, Run};
+use parity::nightly_issue::{self, OpenIssue, Run};
 use parity::pages;
 use parity::site::{self, Addresses};
 use parity::threads;
@@ -185,23 +185,14 @@ fn explore(battles: &Path, reports: &Path, first: &str, last: &str) -> Result<()
 
 /// Decides what the nightly random battles tell GitHub, from their report and the open
 /// nightly issues that `gh issue list --json number,body` listed, and writes it in
-/// `folder`: `outputs.txt` for the step's outputs, and for an issue `title.txt` and
-/// `body.md`, or for a comment `body.md`. Prints the outputs too.
+/// `folder`, as `nightly_issue::write` says, after removing what an earlier run left
+/// there. Prints the step's outputs too.
 fn nightly_issue(report: &Path, open: &Path, folder: &Path, run: &Run) -> Result<(), String> {
     let report: Report = read_json(report)?;
     let open: Vec<OpenIssue> = read_json(open)?;
     let action = nightly_issue::decide(&report, &open, run);
-    match &action {
-        Action::Nothing => {}
-        Action::Open { title, body } => {
-            write_file(&folder.join("title.txt"), title)?;
-            write_file(&folder.join("body.md"), body)?;
-        }
-        Action::Comment { body, .. } => write_file(&folder.join("body.md"), body)?,
-    }
-    let outputs = action.outputs();
-    write_file(&folder.join("outputs.txt"), &outputs)?;
-    print!("{outputs}");
+    nightly_issue::write(&action, folder)?;
+    print!("{}", action.outputs());
     Ok(())
 }
 

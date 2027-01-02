@@ -15,7 +15,8 @@
 //! a failure. An entry whose key is in the body of an open nightly issue is a repeat, and
 //! links to the newest such issue. If every entry is a repeat, it's a comment on the newest
 //! open nightly issue; otherwise a new issue, which lists the repeats too. Each entry lists
-//! its battles either way, since two bugs can share a key.
+//! its battles either way, since two bugs can share a key. The key is looked for anywhere in
+//! the body, so a person who quotes one there, as inline code, makes it a repeat too.
 //!
 //! Battles not recorded or not checked are grouped the same way, so that a harness failure
 //! that lasts for weeks makes one issue with a comment a night, not an issue a night. Their
@@ -25,15 +26,23 @@
 //! The text is data from battles and errors, so it's only ever in code spans and code
 //! blocks, which GitHub doesn't turn into mentions or links to issues. The title has only
 //! the date and counts. The body is kept under GitHub's limit of 65,536 characters: long
-//! details and lists of numbers are cut, and entries that don't fit are left out, with a
-//! note. An entry left out isn't in the issue, so it counts as new the next night it's
-//! seen.
+//! details and lists of battles are cut, and an entry whose battles don't fit keeps only its
+//! heading, with its key, so that it's still a repeat the next night. Only if even the
+//! headings don't fit are the last entries left out, with a note. An entry left out isn't in
+//! the issue, so it counts as new the next night it's seen.
+//!
+//! [`write()`] puts what was decided in a folder, for the workflow's next job to post, and
+//! first removes what an earlier run left there, so that job never posts stale text.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
 
 use serde::Deserialize;
 
+use crate::disk::write_file;
 use crate::explore_report::{Group, NotChecked, Report};
 use crate::first_difference::without_digits;
 use crate::verdict::Kind;
@@ -47,6 +56,10 @@ const MOST_DETAIL: usize = 2_000;
 
 /// The most battle numbers listed for one entry.
 const MOST_NUMBERS: usize = 100;
+
+/// The most the list of an entry's battles not checked can be, in bytes, since each has
+/// its reason.
+const MOST_LIST: usize = 20_000;
 
 /// An open nightly issue, as `gh issue list --json number,body` gives it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -82,18 +95,23 @@ impl Run {
         let digits = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
         let day = match date.split('-').collect::<Vec<_>>()[..] {
             [year, month, day] if digits(year) && digits(month) && digits(day) => {
-                let day = day
-                    .parse::<u8>()
-                    .ok()
-                    .filter(|d| (1..=31).contains(d))
-                    .ok_or_else(|| format!("not a date such as 2026-12-31: {date}"))?;
-                let month = month
+                let not_a_date = || format!("not a date such as 2026-12-31: {date}");
+                let year = year.parse::<u32>().map_err(|_| not_a_date())?;
+                let (name, days) = month
                     .parse::<usize>()
                     .ok()
                     .and_then(|m| m.checked_sub(1))
                     .and_then(|m| MONTHS.get(m))
-                    .ok_or_else(|| format!("not a date such as 2026-12-31: {date}"))?;
-                format!("{day} {month}")
+                    .ok_or_else(not_a_date)?;
+                let leap = year.is_multiple_of(4)
+                    && (!year.is_multiple_of(100) || year.is_multiple_of(400));
+                let days = if *name == "Feb" && leap { 29 } else { *days };
+                let day = day
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|d| (1..=days).contains(d))
+                    .ok_or_else(not_a_date)?;
+                format!("{day} {name}")
             }
             _ => return Err(format!("not a date such as 2026-12-31: {date}")),
         };
@@ -117,8 +135,20 @@ impl Run {
     }
 }
 
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+/// Each month's short name and its days, in a year that isn't a leap year.
+const MONTHS: [(&str, u8); 12] = [
+    ("Jan", 31),
+    ("Feb", 28),
+    ("Mar", 31),
+    ("Apr", 30),
+    ("May", 31),
+    ("Jun", 30),
+    ("Jul", 31),
+    ("Aug", 31),
+    ("Sep", 30),
+    ("Oct", 31),
+    ("Nov", 30),
+    ("Dec", 31),
 ];
 
 /// What to tell GitHub.
@@ -155,6 +185,34 @@ impl Action {
     }
 }
 
+/// Writes what was decided in `folder`: `outputs.txt` for the step's outputs, and for an
+/// issue `title.txt` and `body.md`, or for a comment `body.md`. Removes any of those an
+/// earlier run left there first, so that a folder used again never holds stale text.
+///
+/// # Errors
+///
+/// If a file can't be removed or written.
+pub fn write(action: &Action, folder: &Path) -> Result<(), String> {
+    for name in ["outputs.txt", "title.txt", "body.md"] {
+        let path = folder.join(name);
+        match fs::remove_file(&path) {
+            Err(error) if error.kind() != ErrorKind::NotFound => {
+                return Err(format!("can't remove {}: {error}", path.display()));
+            }
+            _ => {}
+        }
+    }
+    match action {
+        Action::Nothing => {}
+        Action::Open { title, body } => {
+            write_file(&folder.join("title.txt"), title)?;
+            write_file(&folder.join("body.md"), body)?;
+        }
+        Action::Comment { body, .. } => write_file(&folder.join("body.md"), body)?,
+    }
+    write_file(&folder.join("outputs.txt"), &action.outputs())
+}
+
 /// Decides what to tell GitHub about a night's report, given the nightly issues that are
 /// open.
 #[must_use]
@@ -179,12 +237,14 @@ pub fn decide(report: &Report, open: &[OpenIssue], run: &Run) -> Action {
         return Action::Nothing;
     }
     let totals = totals(report);
+    let unported = unported(report);
     let newest = open.iter().map(|issue| issue.number).max();
     match newest {
         Some(issue) if entries.iter().all(|e| e.seen_in.is_some()) => {
             let head = format!(
-                "Seen again by {} of {}, battles {} to {} on {}: {}. All of it is in \
-                 open nightly issues already, so this is a comment rather than a new issue.\n",
+                "Seen again by {} of {}, battles {} to {} on {}: {}.{unported} All of it is \
+                 in open nightly issues already, so this is a comment rather than a new \
+                 issue.\n",
                 link("the nightly random battles", &run.url),
                 run.day,
                 thousands(&report.first),
@@ -200,26 +260,13 @@ pub fn decide(report: &Report, open: &[OpenIssue], run: &Run) -> Action {
         _ => {
             let repeats = entries.iter().filter(|e| e.seen_in.is_some()).count();
             let mut head = format!(
-                "{} played battles {} to {} on {}: {}.",
+                "{} played battles {} to {} on {}: {}.{unported}",
                 link("The nightly random battles", &run.url),
                 thousands(&report.first),
                 thousands(&report.last),
                 commit_link(run),
                 totals,
             );
-            let unported: usize = report
-                .groups
-                .iter()
-                .filter(|g| kind(g) == Kind::Unported)
-                .map(|g| g.count)
-                .sum();
-            if unported > 0 {
-                let _ = write!(
-                    head,
-                    " {} more stop at something unported, which the run's summary lists.",
-                    battles(unported)
-                );
-            }
             if repeats > 0 {
                 let _ = write!(
                     head,
@@ -239,6 +286,24 @@ pub fn decide(report: &Report, open: &[OpenIssue], run: &Run) -> Action {
             }
         }
     }
+}
+
+/// A sentence on the battles that stop at something unported, after a space, or nothing if
+/// none do.
+fn unported(report: &Report) -> String {
+    let count: usize = report
+        .groups
+        .iter()
+        .filter(|g| kind(g) == Kind::Unported)
+        .map(|g| g.count)
+        .sum();
+    if count == 0 {
+        return String::new();
+    }
+    format!(
+        " {} more stop at something unported, which the run's summary lists.",
+        battles(count)
+    )
 }
 
 /// Something worth telling, with the key that finds it in an issue.
@@ -338,7 +403,10 @@ fn totals(report: &Report) -> String {
     }
 }
 
-/// The text of an issue or comment: `head`, the entries that fit, and links to the run.
+/// The text of an issue or comment: `head`, the entries, and links to the run. An entry
+/// is in full if the ones after it still fit with only their headings; otherwise only its
+/// heading is, so that its key is. Entries are left out only if even their headings don't
+/// fit.
 fn body(head: &str, entries: &[Entry<'_>], run: &Run) -> String {
     let foot = format!(
         "\n---\n\n{} · {} · the artifact has the battle files of the examples and of any \
@@ -346,24 +414,44 @@ fn body(head: &str, entries: &[Entry<'_>], run: &Run) -> String {
         link("The run", &run.url),
         commit_link(run),
     );
-    let mut text = head.to_owned();
+    // Each entry's section heading, if it starts a section, then its text in full and in
+    // short.
     let mut section = "";
+    let parts: Vec<(&str, String, String)> = entries
+        .iter()
+        .map(|entry| {
+            let heading = match entry.battles {
+                Battles::Differ(_) => "\n## Differences from Showdown\n",
+                _ => "\n## Battles that couldn't be recorded or checked\n",
+            };
+            let starts = if heading == section { "" } else { heading };
+            section = heading;
+            let short = format!(
+                "{}The battles are left out, to keep under GitHub's limit on an issue's \
+                 length: the run's summary has them.\n",
+                entry_heading(entry)
+            );
+            (starts, entry_text(entry), short)
+        })
+        .collect();
+    // How long the entries from each one on are, in short.
+    let mut after = vec![0; parts.len() + 1];
+    for (i, (starts, _, short)) in parts.iter().enumerate().rev() {
+        after[i] = after[i + 1] + starts.len() + short.len();
+    }
+    let mut text = head.to_owned();
     let mut shown = 0;
-    for entry in entries {
-        let heading = match entry.battles {
-            Battles::Differ(_) => "\n## Differences from Showdown\n",
-            _ => "\n## Battles that couldn't be recorded or checked\n",
-        };
-        let mut part = String::new();
-        if heading != section {
-            part.push_str(heading);
-        }
-        part.push_str(&entry_text(entry));
-        if text.len() + part.len() + foot.len() > MOST {
+    for (i, (starts, full, short)) in parts.iter().enumerate() {
+        let room = MOST.saturating_sub(text.len() + foot.len() + starts.len());
+        let part = if full.len() + after[i + 1] <= room {
+            full
+        } else if short.len() <= room {
+            short
+        } else {
             break;
-        }
-        text.push_str(&part);
-        section = heading;
+        };
+        text.push_str(starts);
+        text.push_str(part);
         shown += 1;
     }
     if shown < entries.len() {
@@ -380,8 +468,8 @@ fn body(head: &str, entries: &[Entry<'_>], run: &Run) -> String {
     text
 }
 
-/// One entry: a heading with its count and key, then where it's been seen and its battles.
-fn entry_text(entry: &Entry<'_>) -> String {
+/// An entry's heading, with its count and key, and where it's been seen.
+fn entry_heading(entry: &Entry<'_>) -> String {
     let mut text = format!(
         "\n### {}: {}\n\n",
         battles(entry.battles.count()),
@@ -390,6 +478,12 @@ fn entry_text(entry: &Entry<'_>) -> String {
     if let Some(issue) = entry.seen_in {
         let _ = writeln!(text, "Already in #{issue}.\n");
     }
+    text
+}
+
+/// One entry: its heading, then its battles.
+fn entry_text(entry: &Entry<'_>) -> String {
+    let mut text = entry_heading(entry);
     match &entry.battles {
         Battles::Differ(group) => {
             let example = &group.example;
@@ -421,22 +515,29 @@ fn entry_text(entry: &Entry<'_>) -> String {
             );
         }
         Battles::NotChecked(battles) => {
+            let mut list = String::new();
+            let mut listed = 0;
             for battle in battles.iter().take(MOST_NUMBERS) {
-                let _ = writeln!(
-                    text,
-                    "- battle {}: {}; to play it again: {}",
+                let line = format!(
+                    "- battle {}: {}; to play it again: {}\n",
                     battle.number,
                     code(&cut(&one_line(&battle.reason), MOST_DETAIL)),
                     replay(battle.number),
                 );
+                if listed > 0 && list.len() + line.len() > MOST_LIST {
+                    break;
+                }
+                list.push_str(&line);
+                listed += 1;
             }
-            if battles.len() > MOST_NUMBERS {
+            if battles.len() > listed {
                 let _ = writeln!(
-                    text,
+                    list,
                     "- and {} more, in the run's summary",
-                    battles.len() - MOST_NUMBERS
+                    battles.len() - listed
                 );
             }
+            text.push_str(&list);
         }
     }
     text
@@ -689,6 +790,14 @@ mod tests {
         ), "{body}");
         assert!(body.contains("Already in #40."));
         assert!(body.contains("Already in #52."));
+        // Like a new issue, it counts the battles that stop at something unported.
+        assert!(
+            body.contains(
+                "17 of 16,000 differ. 4 battles more stop at something unported, which the \
+                 run's summary lists. All of it is in open nightly issues already"
+            ),
+            "{body}"
+        );
         // Each example is still listed, since two bugs can share a key.
         assert!(body.contains("battle 2010938") && body.contains("battle 2000500"));
     }
@@ -855,9 +964,117 @@ mod tests {
             panic!("no issue")
         };
         assert!(body.len() <= 65_536, "{}", body.len());
-        assert!(body.contains("[cut: the run's summary has the rest]"));
+        // Even the headings don't all fit, so none has its battles, and the last are left out.
+        assert!(!body.contains("The smallest example"));
+        assert!(body.contains("The battles are left out, to keep under GitHub's limit"));
         assert!(body.contains("more entries are left out, to keep under GitHub's limit"));
         assert!(body.ends_with("for `cargo xtask parity keep <number> <scenario>`.\n"));
+    }
+
+    #[test]
+    fn a_long_detail_is_cut() {
+        let mut long = group("mismatch: state /path", 1, 2_000_001);
+        long.example.detail = Some("y".repeat(10_000));
+        let Action::Open { body, .. } = decide(&report(vec![long], vec![], vec![]), &[], &run())
+        else {
+            panic!("no issue")
+        };
+        assert!(
+            body.contains("[cut: the run's summary has the rest]"),
+            "{body}"
+        );
+        assert!(body.len() < MOST_DETAIL + 2_000, "{}", body.len());
+    }
+
+    /// Battles not checked, all with one key: a reason of `length` bytes whose digits are
+    /// the battle's number.
+    fn not_checked(count: u32, length: usize) -> Vec<NotChecked> {
+        (0..count)
+            .map(|i| NotChecked {
+                number: 2_000_001 + i,
+                reason: format!("{} {i}", "z".repeat(length)),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_long_list_of_battles_not_checked_is_cut() {
+        let Action::Open { body, .. } = decide(
+            &report(vec![], vec![], not_checked(100, 2_000)),
+            &[],
+            &run(),
+        ) else {
+            panic!("no issue")
+        };
+        assert!(body.contains("### 100 battles: `couldn't be checked: zzz"));
+        assert!(body.contains("- battle 2000001: `zzz"));
+        assert!(body.contains(" more, in the run's summary\n"), "{body}");
+        assert!(body.len() < MOST_LIST + 5_000, "{}", body.len());
+    }
+
+    #[test]
+    fn every_key_is_in_the_body_even_when_the_battles_dont_fit() {
+        let groups: Vec<Group> = (0..30_u32)
+            .map(|i| {
+                let mut group = group(&format!("mismatch: state /path/{i}"), 1, 2_000_001 + i);
+                group.example.detail = Some("y".repeat(1_900));
+                group
+            })
+            .collect();
+        let mut nights = not_checked(100, 2_000);
+        // Reasons are grouped by their first line, so each of these is an entry of its own.
+        nights.extend((0..20_u32).map(|i| NotChecked {
+            number: 2_001_000 + i,
+            reason: format!("{} {}", "w".repeat(1_500), "v".repeat(i as usize + 1)),
+        }));
+        let night = report(groups, (2_002_000..2_002_200).collect(), nights);
+        let Action::Open { body, .. } = decide(&night, &[], &run()) else {
+            panic!("no issue")
+        };
+        assert!(body.len() <= MOST, "{}", body.len());
+        assert!(!body.contains("left out, to keep under GitHub's limit on an issue's length: the run's summary has them all"));
+        assert!(body.contains("The battles are left out, to keep under GitHub's limit"));
+        let keys: Vec<String> = entries(&night).into_iter().map(|(key, _)| key).collect();
+        assert_eq!(keys.len(), 30 + 1 + 21);
+        for key in &keys {
+            assert!(body.contains(&code(key)), "{key}");
+        }
+        // So the next night, with the same battles, is a comment, with every key in it too.
+        let Action::Comment { issue, body } = decide(&night, &[issue(80, &body)], &run()) else {
+            panic!("not a comment")
+        };
+        assert_eq!(issue, 80);
+        assert!(body.len() <= MOST, "{}", body.len());
+        for key in &keys {
+            assert!(body.contains(&code(key)), "{key}");
+        }
+    }
+
+    #[test]
+    fn writing_removes_what_an_earlier_run_left() {
+        let folder = crate::site::tests::Folder::new("nightly-issue");
+        let open = Action::Open {
+            title: "a title".to_owned(),
+            body: "a body".to_owned(),
+        };
+        write(&open, &folder.0).unwrap();
+        let read = |name: &str| fs::read_to_string(folder.0.join(name)).ok();
+        assert_eq!(read("title.txt").as_deref(), Some("a title"));
+        assert_eq!(read("body.md").as_deref(), Some("a body"));
+        assert_eq!(read("outputs.txt").as_deref(), Some("action=open\n"));
+
+        let comment = Action::Comment {
+            issue: 9,
+            body: "a comment".to_owned(),
+        };
+        write(&comment, &folder.0).unwrap();
+        assert_eq!(read("title.txt"), None);
+        assert_eq!(read("body.md").as_deref(), Some("a comment"));
+
+        write(&Action::Nothing, &folder.0).unwrap();
+        assert_eq!(read("title.txt"), None);
+        assert_eq!(read("body.md"), None);
+        assert_eq!(read("outputs.txt").as_deref(), Some("action=none\n"));
     }
 
     #[test]
@@ -883,6 +1100,15 @@ mod tests {
             "1 Jan"
         );
         assert!(Run::new("2027-13-01", repo, "1", commit).is_err());
+        assert!(Run::new("2026-02-31", repo, "1", commit).is_err());
+        assert!(Run::new("2026-04-31", repo, "1", commit).is_err());
+        assert!(Run::new("2026-02-29", repo, "1", commit).is_err());
+        assert!(Run::new("1900-02-29", repo, "1", commit).is_err());
+        assert_eq!(
+            Run::new("2028-02-29", repo, "1", commit).unwrap().day,
+            "29 Feb"
+        );
+        assert!(Run::new("2000-02-29", repo, "1", commit).is_ok());
         assert!(Run::new("31 Dec", repo, "1", commit).is_err());
         assert!(Run::new("2027-01-01", "http://x", "1", commit).is_err());
         assert!(Run::new("2027-01-01", "https://x/$(y)", "1", commit).is_err());
