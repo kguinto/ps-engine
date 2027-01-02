@@ -7,15 +7,15 @@
 //! Guard lets it through, written `-miss|p1a: Gengar|p2a: Noivern` (Showdown's
 //! `Invulnerability` event, `invulnerability.rs`).
 //! One the move is stopped at as it's about to hit (the `TryHit` event, `try_hit.rs`:
-//! Psychic Terrain against a Perish Song sped up by Prankster, or the Pokémon's
-//! abilities and items) is passed over, as is one already counting down. It asks with
-//! the type it's being used with, so a Perish Song that Liquid Voice made Water is
-//! stopped by a foe's Water Absorb, which heals it. Showdown's Soundproof would stop it
-//! this way, and isn't ported. Each of the rest gets the
-//! condition, with `-start|p1a: Gengar|perish3|[silent]`; Showdown writes that line even
-//! if something stops the condition starting, which nothing the engine has does. Then,
-//! if any got it, `-fieldactivate|move: Perish Song` once. It fails if no one got it,
-//! dodged it or stopped it.
+//! Psychic Terrain against a Perish Song sped up by Prankster, or the Pokémon's abilities
+//! and items) is passed over, as is one already counting down. It asks with the type it's
+//! being used with, so a Perish Song that Liquid Voice made Water is stopped by a foe's
+//! Water Absorb, which heals it. Showdown's Soundproof would stop it this way, and isn't
+//! ported. Each of the rest gets the condition, with
+//! `-start|p1a: Gengar|perish3|[silent]`; Showdown writes that line even if something
+//! stops the condition starting, which nothing the engine has does. Then, if any got it,
+//! `-fieldactivate|move: Perish Song` once. It fails if no one got it, dodged it or
+//! stopped it.
 //!
 //! The condition lasts 4 turns. It counts down in step 24 of the end of the turn, by its
 //! holder's recorded speed (`end_of_turn.rs`), saying the turns left as it does:
