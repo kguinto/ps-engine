@@ -5,13 +5,14 @@
 //! out of reach in the middle of a two-turn move, such as Bounce, dodges it, unless No
 //! Guard lets it through, written `-miss|p1a: Polteageist|p2a: Noivern` (Showdown's
 //! `Invulnerability` event, `invulnerability.rs`). One the move is stopped at as it's
-//! about to hit (the `TryHit` event, `try_hit.rs`) is passed over, as is one that holds
-//! no berry. Then it says `-fieldactivate|move: Teatime`. If no one is left, it fails
-//! with `-fail|p1a: Polteageist|move: Teatime` and `[still]`, which Showdown doesn't
-//! count as a failure (`NOT_FAIL`). Otherwise each left eats what it holds, in the same
-//! order, without its effects or its foes' being asked first (Showdown's
-//! `eatItem(true)`, [`Battle::force_eat_item`]), so a foe's Unnerve doesn't stop it and
-//! Ripen says nothing, though it still doubles a berry's healing.
+//! about to hit (the `TryHit` event, `try_hit.rs`), asked with the type it's being used
+//! with, as Electrify may have changed it, is passed over, as is one that holds no berry.
+//! Then it says `-fieldactivate|move: Teatime`. If no one is left, it fails with
+//! `-fail|p1a: Polteageist|move: Teatime` and `[still]`, which Showdown doesn't count as
+//! a failure (`NOT_FAIL`). Otherwise each left eats what it holds, in the same order,
+//! without its effects or its foes' being asked first (Showdown's `eatItem(true)`,
+//! [`Battle::force_eat_item`]), so a foe's Unnerve doesn't stop it and Ripen says
+//! nothing, though it still doubles a berry's healing.
 //!
 //! Showdown names the first Pokémon on its user's side with HP left as the source of
 //! each eating, as that's where it aims a move at the whole field: so a berry that heals
@@ -23,7 +24,7 @@
 use super::MoveHooks;
 use crate::invulnerability;
 use crate::moves::HitOutcome;
-use crate::moves::usable;
+use crate::moves::in_use;
 use crate::try_hit;
 use crate::{Arg, Effect, LineKind, MoveId, Tag};
 
@@ -32,7 +33,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let id = MoveId::new("teatime").expect("a move");
-        let teatime = usable(battle, id)?;
+        let teatime = in_use(battle, id)?;
         let active: Vec<_> = battle
             .state
             .active()

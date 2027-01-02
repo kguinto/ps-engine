@@ -23,7 +23,8 @@
 use ps_data::{AbilityFlag, MoveCategory};
 
 use crate::battle::Battle;
-use crate::{AbilityId, MoveId, PokemonId};
+use crate::moves::struggle;
+use crate::{AbilityId, MoveId, PokemonId, TypeName};
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
 /// `activePokemon`. It also carries the marks effects leave on the move that last for
@@ -67,6 +68,15 @@ pub(crate) struct ActiveMove {
     /// Status guards that speak up only for a move with none ask it
     /// (`set_status::plain_move`).
     pub secondaries_added: bool,
+    /// Its type as it's used: its data's, or `None` for Struggle, until the `ModifyType`
+    /// event changes it, as Liquid Voice makes a sound move Water (`modify_move.rs` copies
+    /// [`Usable::kind`] here). A move whose own code asks the `TryHit` event of each
+    /// Pokémon on the field rebuilds the move with it, as Perish Song does
+    /// ([`moves::in_use`]).
+    ///
+    /// [`Usable::kind`]: crate::moves::Usable::kind
+    /// [`moves::in_use`]: crate::moves::in_use
+    pub kind: Option<TypeName>,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -91,6 +101,7 @@ impl Battle<'_> {
             multihit: false,
             recoil_owed: self.patch.moves[id.as_str()].mind_blown_recoil == Some(true),
             secondaries_added: false,
+            kind: self.data_kind(id),
         });
     }
 
@@ -110,7 +121,14 @@ impl Battle<'_> {
             multihit: false,
             recoil_owed: false,
             secondaries_added: false,
+            kind: self.data_kind(id),
         });
+    }
+
+    /// A move's type by its data, as it starts being used: none for Struggle, as
+    /// [`Usable::kind`](crate::moves::Usable::kind) starts.
+    fn data_kind(&self, id: MoveId) -> Option<TypeName> {
+        (!struggle::is(id)).then_some(self.patch.moves[id.as_str()].r#type)
     }
 
     /// Whether the move being used, if there is one, gets past substitutes and screens:

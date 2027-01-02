@@ -5,7 +5,9 @@
 //! times it hits, whether it checks accuracy for each hit, and side effects added to its
 //! data's. [`usable`] makes one from the data, if the engine can use the move: one with
 //! code in Showdown only if it's ported, and only with data the engine acts on. Effects
-//! change it as it's used (`modify_type.rs`, `modify_move.rs`, `prepare_hit.rs`).
+//! change it as it's used (`modify_type.rs`, `modify_move.rs`, `prepare_hit.rs`). A move's
+//! own code that asks events of it again rebuilds it with [`in_use`], which keeps the type
+//! it's being used with.
 
 use std::borrow::Cow;
 
@@ -127,6 +129,24 @@ impl Usable {
             }
         }
     }
+}
+
+/// The move being used, rebuilt from its data for its own code to ask events with, as
+/// Perish Song asks the `TryHit` event of each Pokémon on the field: [`usable`], with the
+/// type it's being used with ([`ActiveMove::kind`]), which the `ModifyType` event may have
+/// changed, so a Perish Song that Liquid Voice made Water is stopped by Water Absorb.
+///
+/// [`ActiveMove::kind`]: crate::broken_abilities::ActiveMove::kind
+///
+/// # Errors
+///
+/// If the engine can't use it, naming what it would need.
+pub(crate) fn in_use(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepError> {
+    let mut usable = usable(battle, id)?;
+    if let Some(active) = battle.active_move.filter(|active| active.id == id) {
+        usable.kind = active.kind;
+    }
+    Ok(usable)
 }
 
 /// The move, if the engine can use it.
