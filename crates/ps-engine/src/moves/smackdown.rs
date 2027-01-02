@@ -6,7 +6,9 @@
 //! an Air Balloon pops after it. It doesn't start on a target that has fainted. As it
 //! starts (Showdown's `onStart`) it works out whether there's anything to bring down: a
 //! Flying type, or a Pokémon with Levitate or Eelevate, unless an Iron Ball, Ingrain or
-//! Gravity holds it down already. A Pokémon in the air from Fly or Bounce is brought
+//! Gravity holds it down already. The ability counts even against a Mold Breaker user,
+//! since Showdown asks `hasAbility`, which a move's Mold Breaker doesn't stop
+//! ([`Battle::ability_works`]). A Pokémon in the air from Fly or Bounce is brought
 //! down whatever holds it, and its move this turn is canceled if it hasn't struck yet
 //! (`two_turn.rs`). So is one held up by Magnet Rise, whose condition is deleted with no
 //! `-end`. If there's nothing to bring down, the condition doesn't start and nothing is
@@ -76,8 +78,8 @@ fn start(battle: &mut Battle<'_>, _: PokemonId, target: PokemonId) -> Result<(),
     }
     let pokemon = battle.state.pokemon(target);
     let mut applies = (pokemon.types().contains(&TypeName::Flying)
-        || battle.has_ability(target, "levitate")
-        || battle.has_ability(target, "eelevate"))
+        || battle.ability_works(target, "levitate")
+        || battle.ability_works(target, "eelevate"))
         && !(battle.has_item(target, "ironball")
             || ingrain::has(battle, target)
             || gravity::on(battle));
