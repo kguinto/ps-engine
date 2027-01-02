@@ -104,7 +104,15 @@ pub(crate) fn aim_late(
         .flatten()
         .collect();
     let Some(&leftmost) = candidates.first() else {
-        let aim = targets::aim(battle, user, id, chosen, action.original_target, occurrence)?;
+        let aim = targets::aim(
+            battle,
+            user,
+            id,
+            chosen,
+            action.original_target,
+            action.added,
+            occurrence,
+        )?;
         return Ok((aim, None));
     };
     let position = battle
@@ -163,6 +171,7 @@ mod tests {
             quashed: false,
             original_target: None,
             picked_from: None,
+            added: false,
         };
         note(&Battle::new(&state, Rolls::likeliest(), false), &mut action);
         assert!(

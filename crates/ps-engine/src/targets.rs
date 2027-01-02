@@ -182,7 +182,8 @@ pub(crate) fn aimed_late(
 }
 
 /// Who a move is aimed at. `original` is the Pokémon that was at the chosen position as
-/// the choice was made, if the action notes one ([`MoveAction::original_target`]).
+/// the choice was made, if the action notes one ([`MoveAction::original_target`]), and
+/// `added` whether a move added the action, as Instruct does ([`MoveAction::added`]).
 /// `occurrence` is which use of the move this will be this turn, for the names of its
 /// rolls.
 ///
@@ -191,23 +192,18 @@ pub(crate) fn aimed_late(
 /// If a roll can't be made.
 ///
 /// [`MoveAction::original_target`]: crate::use_move::MoveAction::original_target
+/// [`MoveAction::added`]: crate::use_move::MoveAction::added
 pub(crate) fn aim(
     battle: &mut Battle<'_>,
     user: PokemonId,
     id: MoveId,
     chosen: Option<Position>,
     original: Option<PokemonId>,
+    added: bool,
     occurrence: u8,
 ) -> Result<Aim, StepError> {
-    aim_as(
-        battle,
-        user,
-        id,
-        chosen,
-        original,
-        occurrence,
-        Aiming::Chosen,
-    )
+    let aiming = if added { Aiming::Added } else { Aiming::Chosen };
+    aim_as(battle, user, id, chosen, original, occurrence, aiming)
 }
 
 /// Who a move whose target was picked as the choice was made is aimed at
@@ -235,6 +231,8 @@ pub(crate) fn aim_picked(
 enum Aiming {
     /// As chosen.
     Chosen,
+    /// As a move added the action, as Instruct does: at the position it was last aimed at.
+    Added,
     /// From inside another move.
     Called,
     /// At a foe picked as the choice was made, so a foe picked now is picked again.
@@ -272,7 +270,7 @@ fn aim_as(
         .state
         .position(user)
         .expect("its user is on the field");
-    let kind = moves::curse::aimed_kind(battle, user, id, original)
+    let kind = moves::curse::aimed_kind(battle, user, id, original, aiming == Aiming::Added)
         .unwrap_or_else(|| moves::target_type(battle.patch, battle.state.pokemon(user), id));
     // Moves aimed at the user, its side or the whole field show the user as their target.
     if matches!(

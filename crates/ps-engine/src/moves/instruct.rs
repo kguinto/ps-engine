@@ -67,6 +67,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             quashed: false,
             original_target: aimed.and_then(|at| battle.state.at(at)),
             picked_from: None,
+            added: true,
         };
         // With no position to aim at again, Showdown's `resolveAction` picks a foe now.
         crate::first_pick::note(battle, &mut action);
@@ -103,5 +104,6 @@ mod tests {
         };
         assert_eq!(action.target, Some(aimed));
         assert_eq!(action.original_target, Some(victim));
+        assert!(action.added, "resolved only as Instruct adds it");
     }
 }

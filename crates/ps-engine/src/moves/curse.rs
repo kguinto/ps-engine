@@ -19,12 +19,14 @@
 //! the user even if the user has become a Ghost type by the time it's used. A Ghost type
 //! that has stopped being one by then aims it at itself too. A Ghost type that aims it at
 //! its partner's place, even one that a swap, as Ally Switch makes, has since made its
-//! own, has it aimed at a foe at random instead, as its `onModifyMove` does
-//! ([`EVENTS`]), once nothing can stop the move, just before its `move` line: the roll
-//! `t1:p1a:curse:target`, which a Ghost type that hurts itself in confusion never makes. And a
-//! Ghost type whose Curse is aimed at itself or its partner as it hits, as one that became
-//! a Ghost type after choosing it, or through Protean as it's used, curses a foe at
-//! random instead, after losing its HP, named the same way. A foe cursed already is
+//! own, or that Instruct makes use again a Curse it aimed at itself before it was a
+//! Ghost type ([`aimed_kind`]), has it aimed at a foe at random instead, as its
+//! `onModifyMove` does ([`EVENTS`]), once nothing can stop the move, just before its
+//! `move` line: the roll `t1:p1a:curse:target`, which a Ghost type that hurts itself in
+//! confusion never makes. And a Ghost type whose Curse is aimed at itself or its
+//! partner as it hits, as one that became a Ghost type after choosing it, or through
+//! Protean as it's used, curses a foe at random instead, after losing its HP, named the
+//! same way. A foe cursed already is
 //! cursed again then, as a new condition.
 //!
 //! The Showdown each patch before 2026.9.9 is checked against has the base game's Curse
@@ -256,17 +258,27 @@ fn target_roll(battle: &Battle<'_>, user: PokemonId) -> RollId {
 /// aimed at its user: Showdown's `getTarget` finds no target, and the `onModifyMove`
 /// aims it at a foe at random.
 ///
+/// An action a move `added`, as Instruct does, is aimed where the Curse was last aimed,
+/// the user's own position for one it chose before it was a Ghost type, but Showdown's
+/// queue resolves it only as it's added, when the user is a Ghost type already, so it
+/// stays a move that can't be aimed at its user, aimed at a foe at random the same way.
+/// Unless its user keeps its target, as with Stalwart: then `getTarget` gives back the
+/// Pokémon noted at the target, the user itself, as for one aimed at itself.
+///
 /// [`target_type`]: super::target_type
 pub(crate) fn aimed_kind(
     battle: &Battle<'_>,
     user: PokemonId,
     id: MoveId,
     original: Option<PokemonId>,
+    added: bool,
 ) -> Option<MoveTarget> {
     if id.as_str() != ID || !ghost(battle, user) {
         return None;
     }
-    (original == Some(user)).then_some(MoveTarget::Self_)
+    let at_user =
+        original == Some(user) && (!added || crate::swap_position::keeps_target(battle, user, id));
+    at_user.then_some(MoveTarget::Self_)
 }
 
 /// What it does at the moments the event runner runs: its `onModifyMove`, which makes a
