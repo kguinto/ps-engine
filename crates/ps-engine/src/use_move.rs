@@ -118,6 +118,11 @@ pub(crate) struct MoveAction {
     /// no target chosen whose foe Showdown picks then (`first_pick.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picked_from: Option<FoesAtChoice>,
+    /// A move added it as it hit, as Instruct does (`moves/instruct.rs`), rather than its
+    /// user choosing it as the turn began. Showdown's `resolveAction` resolves such an
+    /// action only then, which decides how Curse is aimed (`moves/curse.rs`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub added: bool,
 }
 
 /// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move
@@ -162,7 +167,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // Most moves are aimed now; some only once they're sure to be used.
     let late = targets::aimed_late(battle, user, id, chosen);
     let aimed = (!late)
-        .then(|| targets::aim(battle, user, id, chosen, original, next_use))
+        .then(|| targets::aim(battle, user, id, chosen, original, action.added, next_use))
         .transpose()?;
     if move_checks::stopped_before(battle, user, position, id)? {
         move_aborted::run(battle, user, position, id)?;

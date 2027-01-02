@@ -510,6 +510,7 @@ mod tests {
                 quashed: false,
                 original_target: None,
                 picked_from: None,
+                added: false,
             })
         };
         let chosen = vec![
