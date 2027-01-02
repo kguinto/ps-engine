@@ -9,6 +9,7 @@
 //! Otherwise the turn stops for its player to choose who comes in (`self_switch.rs`).
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{BoostStat, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -22,6 +23,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if fell || battle.ability_works(target, "mirrorarmor") {
             battle.switch_out(user, id);
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

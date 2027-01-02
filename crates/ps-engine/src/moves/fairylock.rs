@@ -15,6 +15,7 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::conditions::{ConditionHooks, ConditionKind, ConditionResidual, PseudoWeather};
 use crate::effects::{Hooks, Trap};
+use crate::moves::HitOutcome;
 use crate::{Arg, LineKind};
 
 /// How many turns it lasts.
@@ -26,14 +27,14 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, _, _| {
         let condition = PseudoWeather::FairyLock;
         if battle.state.field().has(condition) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
         battle.add(
             LineKind::FieldActivate,
             vec![Arg::Effect(condition.effect())],
         );
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

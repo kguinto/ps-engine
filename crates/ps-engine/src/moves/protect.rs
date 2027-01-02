@@ -20,6 +20,7 @@
 //! It also holds the state struct [`Protect`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use ps_data::{MoveCategory, MoveFlag};
 
 use super::MoveHooks;
@@ -162,7 +163,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let shown = Arg::Effect(Effect::Move(id()));
         start(battle, user, Volatile::Protect(Protect {}), shown);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

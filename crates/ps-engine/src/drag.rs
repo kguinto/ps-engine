@@ -40,7 +40,9 @@
 //! its queued switch back in (`instaswitch`) among them, so it doesn't come back.
 //!
 //! A Red Card marks the attacker of its holder the same way, with its own roll name
-//! (`effects/items/redcard.rs`).
+//! (`effects/items/redcard.rs`). As Future Sight can hit it at the end of the turn, the
+//! Pokémon marked then are dragged out once the end of the turn is over, after `upkeep`
+//! and before anyone faints, as Showdown drags out after its `residual` action too.
 
 use std::ops::ControlFlow;
 
@@ -155,7 +157,7 @@ enum Answer {
 }
 
 /// Drags out each Pokémon a move forced out, and brings in another at random, as
-/// Showdown does after each action.
+/// Showdown does after each action, the end of the turn among them.
 pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
     if battle.forced_out.is_empty() {
         return Ok(());

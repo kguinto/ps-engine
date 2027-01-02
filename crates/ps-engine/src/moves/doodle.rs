@@ -9,6 +9,7 @@
 //! Showdown's code also tells a refusal by the `SetAbility` event apart, saying nothing
 //! then; only the item Ability Shield refuses, and Champions doesn't have it.
 
+use crate::moves::HitOutcome;
 use ps_data::AbilityFlag;
 
 use super::MoveHooks;
@@ -34,6 +35,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             battle.add_fail(user);
             battle.attr_last_move(Tag::Still, None)?;
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

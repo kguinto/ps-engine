@@ -8,6 +8,7 @@
 use super::MoveHooks;
 use crate::LineKind;
 use crate::boosts::Boosts;
+use crate::moves::HitOutcome;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
@@ -19,6 +20,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 battle.set_boost(pokemon, stat, 0);
             }
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

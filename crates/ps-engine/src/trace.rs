@@ -28,11 +28,10 @@
 //!   Speed goes through, and by `switch_in.rs`, which sorts on its own;
 //! - a tie the engine doesn't roll for, since the order couldn't change anything, where
 //!   Showdown sorts and would shuffle: everyone on the field for an event nothing ported
-//!   reacts to (`effects.rs`, `changes.rs`, `field_countdown.rs`), Pokémon coming in
-//!   whose effects don't clash (`switch_in.rs`), and conditions that only run out at the
-//!   end of the turn (`end_of_turn.rs`). Each Showdown tie then has a counterpart, though
-//!   Showdown can meet a tie the engine doesn't know of, between effects it hasn't
-//!   ported;
+//!   reacts to (`effects.rs`, `changes.rs`, `field_countdown.rs`), and Pokémon coming in
+//!   whose effects don't clash (`switch_in.rs`). Each Showdown tie then has a
+//!   counterpart, though Showdown can meet a tie the engine doesn't know of, between
+//!   effects it hasn't ported;
 //! - a roll, from the records in `dice.rs`. Each is added just before the next event or
 //!   log line, so it lands in the right place without `dice.rs` knowing about the trace.
 //!   An event points to its record in [`StepOutput::rolls`](crate::StepOutput::rolls)

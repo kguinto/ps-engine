@@ -14,6 +14,7 @@
 
 use super::MoveHooks;
 use crate::conditions::sleep;
+use crate::moves::HitOutcome;
 use crate::set_status::Outcome;
 use crate::status_guards::Refusal;
 use crate::{Arg, Effect, LineKind, MoveId, StatusId, Tag};
@@ -48,9 +49,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let rest = Effect::Move(MoveId::new("rest").expect("a move"));
         match battle.set_status(target, StatusId::Slp, user, rest)? {
             Outcome::Started => {}
-            Outcome::Failed => return Ok(false),
-            // Nothing more is said.
-            Outcome::Stopped => return Ok(true),
+            Outcome::Failed => return Ok(HitOutcome::Failed),
+            // Showdown's `null`, as from Sweet Veil or Uproar: nothing more is said, but
+            // the move failed.
+            Outcome::Stopped => return Ok(HitOutcome::Quiet),
         }
         sleep::set_time(battle, target, TIME);
         let max = battle.state.pokemon(target).stats().hp;
@@ -61,6 +63,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::Tag(Tag::Silent, None),
         ];
         battle.add_with_hp(target, LineKind::Heal, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

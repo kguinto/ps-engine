@@ -22,6 +22,7 @@ use super::{MoveHooks, protect};
 use crate::battle::Battle;
 use crate::conditions::Volatile;
 use crate::effects::Hooks;
+use crate::moves::HitOutcome;
 use crate::try_hit::TryHit;
 use crate::{Arg, Effect, MoveId, PatchId, StatusId};
 use serde::{Deserialize, Serialize};
@@ -76,7 +77,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Volatile::BanefulBunker(BanefulBunker {}),
             shown,
         );
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

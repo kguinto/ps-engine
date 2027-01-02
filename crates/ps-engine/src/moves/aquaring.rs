@@ -18,6 +18,7 @@ use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
@@ -31,12 +32,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         if has(battle, user) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.start_volatile(user, Volatile::AquaRing(AquaRing {}), None);
         // Showdown names it bare here, unlike Ingrain's `move: Ingrain`.
         battle.add_start(user, Arg::BareEffect(Effect::Move(id())));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

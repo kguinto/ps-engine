@@ -22,6 +22,7 @@
 //! It also holds the state struct [`Taunt`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveCategory;
 use serde::{Deserialize, Serialize};
 
@@ -49,13 +50,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let pokemon = battle.state.pokemon(target);
         // Showdown's `addVolatile` fails on a Pokémon that has it already.
         if pokemon.hp() == 0 || has(battle, target) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
-        if battle
-            .volatile_refused(target, "taunt", user, effect())?
-            .is_some()
-        {
-            return Ok(true);
+        if let Some(refusal) = battle.volatile_refused(target, "taunt", user, effect())? {
+            return Ok(refusal.into());
         }
         let pokemon = battle.state.pokemon(target);
         let turns = if pokemon.active_turns() > 0 && !battle.will_move(target) {
@@ -65,7 +63,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         };
         battle.start_volatile(target, Volatile::Taunt(Taunt {}), Some(turns));
         battle.add_start(target, Arg::Effect(effect()));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

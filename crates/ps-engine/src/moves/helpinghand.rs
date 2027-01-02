@@ -16,6 +16,7 @@ use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hooks};
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, LineKind};
 use serde::{Deserialize, Serialize};
@@ -83,7 +84,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::of(battle.pokemon_arg(user)),
         ];
         battle.add(LineKind::SingleTurn, args);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

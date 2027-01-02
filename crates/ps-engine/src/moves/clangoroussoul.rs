@@ -12,6 +12,7 @@
 //! `directDamage`, which can't knock it out, as it has more than that.
 
 use super::{MoveHooks, OwnTryHit};
+use crate::moves::HitOutcome;
 use crate::status_guards::Refusal;
 use crate::{Effect, MoveId};
 
@@ -30,7 +31,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         let max = u32::from(battle.state.pokemon(user).stats().hp);
         super::substitute::direct_damage(battle, user, (max * 33 / 100).max(1));
-        Ok(true)
+        Ok(HitOutcome::Nothing)
     },
 };
 

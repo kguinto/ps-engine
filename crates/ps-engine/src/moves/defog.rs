@@ -20,6 +20,7 @@ use super::MoveHooks;
 use super::hazard_clearing;
 use crate::battle::Battle;
 use crate::conditions::{At, Substitute};
+use crate::moves::HitOutcome;
 use crate::{BoostStat, Effect, MoveId, PokemonId, StepError};
 
 /// The conditions on the target's side that go before its hazards, in Showdown's order.
@@ -32,7 +33,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit,
 };
 
-fn hit(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Result<bool, StepError> {
+fn hit(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<HitOutcome, StepError> {
     let defog = MoveId::new("defog").expect("a move");
     let mut success = false;
     let behind_substitute = battle
@@ -57,5 +62,5 @@ fn hit(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Result<bo
         success = true;
     }
     battle.clear_terrain()?;
-    Ok(success)
+    Ok(HitOutcome::from(success))
 }

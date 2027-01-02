@@ -16,6 +16,7 @@ use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, SideCondition, StealthRock};
+use crate::moves::HitOutcome;
 use crate::{MoveId, PokemonId, StepError, TypeName, type_chart};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -23,7 +24,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, _, target| {
         let rocks = SideCondition::StealthRock(StealthRock {});
-        Ok(battle.start_side_condition_saying(target.side, rocks, None))
+        Ok(HitOutcome::from(battle.start_side_condition_saying(
+            target.side,
+            rocks,
+            None,
+        )))
     },
 };
 

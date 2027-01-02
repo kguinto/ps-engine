@@ -18,7 +18,8 @@
 //! the target to the user's own position then ([`chosen_target`]), and it stays aimed at
 //! the user even if the user has become a Ghost type by the time it's used. A Ghost type
 //! that has stopped being one by then aims it at itself too. A Ghost type that aims it at
-//! its partner has it aimed at a foe at random instead, as its `onModifyMove` does
+//! its partner's place, even one that a swap, as Ally Switch makes, has since made its
+//! own, has it aimed at a foe at random instead, as its `onModifyMove` does
 //! ([`EVENTS`]), once nothing can stop the move, just before its `move` line: the roll
 //! `t1:p1a:curse:target`, which a Ghost type that hurts itself in confusion never makes. And a
 //! Ghost type whose Curse is aimed at itself or its partner as it hits, as one that became
@@ -39,6 +40,7 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::effects::Hooks;
 use crate::modify_move::ModifyMove;
+use crate::moves::HitOutcome;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::{
@@ -97,24 +99,26 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     })),
     hit: |battle, user, target| {
         if battle.state.patch() < CHAMPIONS_CURSE_FROM {
-            return base_hit(battle, user, target);
+            return base_hit(battle, user, target).map(HitOutcome::from);
         }
         if !ghost(battle, user) {
-            return battle.boost(user, &CHANGES, Some(user), effect(), false);
+            return battle
+                .boost(user, &CHANGES, Some(user), effect(), false)
+                .map(HitOutcome::from);
         }
         lose_half(battle, user);
         let target = if target.side == user.side {
             let name = target_roll(battle, user);
             match targets::random_target(battle, user, MoveTarget::Normal, name)? {
                 Some(foe) => foe,
-                None => return Ok(false),
+                None => return Ok(HitOutcome::Failed),
             }
         } else {
             target
         };
         battle.remove_condition(At::Volatile(target, ID));
         start_curse(battle, user, target)?;
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
@@ -244,18 +248,25 @@ fn target_roll(battle: &Battle<'_>, user: PokemonId) -> RollId {
 /// at itself. `None` for any other move or case. One aimed at its partner is aimed there
 /// until its `onModifyMove` ([`EVENTS`]).
 ///
+/// Showdown's queue makes a Curse chosen by a Pokémon that isn't a Ghost type a move aimed
+/// at its user for good, so it's told apart by who was at its target as it was chosen,
+/// `original`: the user itself ([`chosen_target`]), wherever the user is now. A Ghost type
+/// can't choose its own position, so one aimed at its partner's that a swap, as Ally
+/// Switch makes, has made the user's own is still aimed there, as a move that can't be
+/// aimed at its user: Showdown's `getTarget` finds no target, and the `onModifyMove`
+/// aims it at a foe at random.
+///
 /// [`target_type`]: super::target_type
 pub(crate) fn aimed_kind(
     battle: &Battle<'_>,
     user: PokemonId,
     id: MoveId,
-    position: Position,
-    chosen: Option<Position>,
+    original: Option<PokemonId>,
 ) -> Option<MoveTarget> {
     if id.as_str() != ID || !ghost(battle, user) {
         return None;
     }
-    (chosen == Some(position)).then_some(MoveTarget::Self_)
+    (original == Some(user)).then_some(MoveTarget::Self_)
 }
 
 /// What it does at the moments the event runner runs: its `onModifyMove`, which makes a

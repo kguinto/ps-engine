@@ -9,6 +9,7 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
+use crate::moves::HitOutcome;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind};
 
@@ -24,12 +25,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if battle.state.field().has(condition) {
             battle.remove_condition(At::PseudoWeather(condition));
             battle.add(LineKind::FieldEnd, vec![effect]);
-            return Ok(true);
+            return Ok(HitOutcome::Did);
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
         let of = Arg::of(battle.pokemon_arg(user));
         battle.add(LineKind::FieldStart, vec![effect, of]);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

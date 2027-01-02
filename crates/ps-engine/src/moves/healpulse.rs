@@ -11,6 +11,7 @@
 
 use super::MoveHooks;
 use crate::arithmetic::Modifier;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -28,6 +29,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             let args = vec![battle.pokemon_arg(target), Arg::Text("heal".into())];
             battle.add(LineKind::Fail, args);
         }
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

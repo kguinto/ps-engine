@@ -73,8 +73,9 @@ pub struct TypeChange {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub apparent: Option<Vec<PokemonType>>,
     /// Whether its foes don't know its types: Showdown's `knownType` set to `false`, as
-    /// Reflect Type leaves it when it copies a foe's types. Being attacked makes them
-    /// known as the next turn starts.
+    /// Reflect Type leaves it when it copies a foe's types. Any record of an attack on
+    /// it, even an ally's status move (`attacked_by.rs`), makes them known as the next
+    /// turn starts.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unknown: bool,
 }

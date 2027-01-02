@@ -11,7 +11,8 @@
 //! `DragOut` event, `drag.rs`).
 //!
 //! The attacker is dragged out once the action is over, as a move forces out its
-//! target, with a Pokémon picked at random from its side (`drag.rs`). The roll is named
+//! target, with a Pokémon picked at random from its side (`drag.rs`). When Future Sight
+//! hits the holder, that's once the end of the turn is over. The roll is named
 //! after the card's holder and the attacker: `t3:p2a:redcard:p1a:dragged-in`. A
 //! U-turn user dragged out this way doesn't switch out again (`self_switch.rs`).
 

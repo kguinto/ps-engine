@@ -8,6 +8,7 @@
 //! goes through a substitute and protection, by its data.
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -15,10 +16,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, _, target| {
         if battle.state.active_per_side() == 1 || !battle.move_up_action_of(target) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let after_you = Effect::Move(MoveId::new("afteryou").expect("a move"));
         battle.add_activate(target, Arg::Effect(after_you));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

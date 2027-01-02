@@ -7,6 +7,7 @@
 //! still to come, as one that has already moved (`queued_move.rs`).
 
 use super::MoveHooks;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -14,10 +15,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, _, target| {
         if battle.state.active_per_side() == 1 || !battle.send_to_back(target) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let quash = Effect::Move(MoveId::new("quash").expect("a move"));
         battle.add_activate(target, Arg::Effect(quash));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };

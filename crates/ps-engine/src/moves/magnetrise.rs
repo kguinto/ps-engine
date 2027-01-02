@@ -23,6 +23,7 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::moves::HitOutcome;
 use crate::moves::ingrain;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
@@ -45,11 +46,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         if has(battle, user) {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         battle.start_volatile(user, Volatile::MagnetRise(MagnetRise {}), Some(TURNS));
         battle.add_start(user, Arg::BareEffect(effect()));
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

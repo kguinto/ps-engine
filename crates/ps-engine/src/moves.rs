@@ -246,7 +246,7 @@ pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
 pub(crate) use own_events::{Charge, charge, events, prepare_hit, stopped_by_own_check};
 pub(crate) use protect::HitProtect;
-pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
+pub(crate) use usable::{IgnoredImmunity, Usable, in_use, partially_traps, usable};
 
 use crate::battle::Battle;
 use crate::status_guards::Refusal;
@@ -262,8 +262,51 @@ pub(crate) struct MoveHooks {
     /// Whether it can hit, as Showdown's `onTryHit`. If not, the move fails.
     pub try_hit: Option<OwnTryHit>,
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
-    /// says whether it did anything.
-    pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>,
+    /// says whether it did anything, or how it failed.
+    pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<HitOutcome, StepError>,
+}
+
+/// What a ported status move's own code did at a target: what Showdown's `onHit`, or
+/// `addVolatile` for the condition the move starts, gives back.
+///
+/// Either failure makes the move fail at that target, as Showdown's `runMoveEffects`
+/// turns `null` into `false` for the target's result: the move isn't counted as hitting
+/// it, and fails for Stomping Tantrum if it did nothing anywhere (`move_result.rs`). The
+/// two differ only in whether the move then says it failed (`status_move.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HitOutcome {
+    /// It did something: `true`, which counts whatever else the move did.
+    Did,
+    /// It gave back nothing: `undefined`, which leaves the result to what else the move
+    /// did, such as raising stats, and counts as having done something if it did
+    /// nothing else.
+    Nothing,
+    /// It did nothing, and said why, or there's nothing to say: `null`, as when an
+    /// ability refuses the condition the move would start, as Vital Spirit refuses
+    /// Yawn's, or when the move has written its own failure.
+    Quiet,
+    /// It did nothing, and the move says it failed, with `-fail` and `[still]`, unless
+    /// it did something at another target: `false`.
+    Failed,
+}
+
+impl From<bool> for HitOutcome {
+    /// The result of code that either did something or failed loudly: Showdown's `true`
+    /// or `false`.
+    fn from(did: bool) -> Self {
+        if did { Self::Did } else { Self::Failed }
+    }
+}
+
+impl From<Refusal> for HitOutcome {
+    /// What the move did when an effect refused the condition it starts: Showdown's
+    /// `addVolatile` gives back the refusal, `false` or `null`.
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::Loud => Self::Failed,
+            Refusal::Quiet => Self::Quiet,
+        }
+    }
 }
 
 /// A ported status move's own check that it can hit, Showdown's `onTryHit`, called with

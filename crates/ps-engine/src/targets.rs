@@ -272,7 +272,7 @@ fn aim_as(
         .state
         .position(user)
         .expect("its user is on the field");
-    let kind = moves::curse::aimed_kind(battle, user, id, position, chosen)
+    let kind = moves::curse::aimed_kind(battle, user, id, original)
         .unwrap_or_else(|| moves::target_type(battle.patch, battle.state.pokemon(user), id));
     // Moves aimed at the user, its side or the whole field show the user as their target.
     if matches!(

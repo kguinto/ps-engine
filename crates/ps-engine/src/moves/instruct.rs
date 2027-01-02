@@ -20,6 +20,7 @@
 //! move to come. Its rolls are named as another use of the move in the turn:
 //! `t3:p1b:slash#2:p2a:damage`.
 
+use crate::moves::HitOutcome;
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
@@ -33,7 +34,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let pokemon = battle.state.pokemon(target);
         let Some(last) = pokemon.last_move() else {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         };
         let flags = &battle.patch.moves[last.as_str()].flags;
         let out_of_pp = pokemon
@@ -47,7 +48,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             || super::focuspunch::waiting(battle, target)
             || super::beakblast::waiting(battle, target)
         {
-            return Ok(false);
+            return Ok(HitOutcome::Failed);
         }
         let aimed = pokemon.last_move_target();
         let args = vec![
@@ -70,7 +71,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         // With no position to aim at again, Showdown's `resolveAction` picks a foe now.
         crate::first_pick::note(battle, &mut action);
         battle.move_up_new(action, fraction);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 
@@ -93,7 +94,10 @@ mod tests {
         instructed.set_last_move(Some(MoveId::new("bodyslam").unwrap()));
         instructed.set_last_move_target(Some(aimed));
         let mut battle = Battle::new(&state, Rolls::likeliest(), false);
-        assert!((HOOKS.hit)(&mut battle, user, target).unwrap());
+        assert_eq!(
+            (HOOKS.hit)(&mut battle, user, target).unwrap(),
+            HitOutcome::Did
+        );
         let [(action, _)] = battle.queue.as_slice() else {
             panic!("one action added");
         };

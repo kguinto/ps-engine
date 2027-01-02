@@ -280,6 +280,7 @@ pub fn changes() -> Vec<Change> {
                 position: Position::P2A,
                 damage: 1,
                 this_turn: true,
+                status_move: false,
             }],
         },
         Change::Revealed {

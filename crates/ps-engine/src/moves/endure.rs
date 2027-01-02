@@ -19,6 +19,7 @@ use crate::Visibility;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{Damage, Hooks};
 use crate::hp_loss::DamageCause;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, LineKind, MoveId};
 use serde::{Deserialize, Serialize};
 
@@ -45,7 +46,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let args = vec![battle.pokemon_arg(user), Arg::KindedEffect(effect())];
         battle.add(LineKind::SingleTurn, args);
         battle.add_stall(user);
-        Ok(true)
+        Ok(HitOutcome::Did)
     },
 };
 

@@ -21,18 +21,19 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::item_transfer::Taken;
+use crate::moves::HitOutcome;
 use crate::{Arg, Effect, ItemId, LineKind, MoveId, PokemonId, StepError, Tag};
 
 pub(super) const TRICK: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, target| swap(battle, user, target, "trick"),
+    hit: |battle, user, target| swap(battle, user, target, "trick").map(HitOutcome::from),
 };
 
 pub(super) const SWITCHEROO: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, target| swap(battle, user, target, "switcheroo"),
+    hit: |battle, user, target| swap(battle, user, target, "switcheroo").map(HitOutcome::from),
 };
 
 /// What it does at the moments the event runner runs: its `onTryImmunity`.

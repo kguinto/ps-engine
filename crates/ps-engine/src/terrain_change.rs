@@ -27,7 +27,7 @@ use crate::conditions::At;
 use crate::effects;
 use crate::speed::{Precedence, Ranked};
 use crate::trace::Bearer;
-use crate::{Effect, EffectMoment, Handler, Moment, PokemonId, Question, RollId, StepError};
+use crate::{Effect, EffectMoment, Handler, Moment, PokemonId, Question, RollId, Stage, StepError};
 
 /// How an effect reacts to the terrain changing, called with its holder.
 pub(crate) type TerrainChange = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
@@ -83,8 +83,11 @@ impl Battle<'_> {
     /// change of the terrain or the weather (`question`): after the use of the move being
     /// used, if there is one, as the harness names it then
     /// (`t1:p1a:mistyterrain:terrain-order`), and otherwise after the moment, counted
-    /// (`t1:switch-in:terrain-order`). A second change in the same use, which Showdown
-    /// leaves unnamed, would share the first's name.
+    /// (`t1:switch-in:terrain-order`). Showdown sorts the field again for each change, so
+    /// a later change of the same kind in one use is counted in the stage's place, as the
+    /// harness counts it: Skill Swap moving Cloud Nine ends its suppression and starts it
+    /// again, `t1:p1b:skillswap:weather-order` then `t1:p1b:skillswap:change2:weather-order`.
+    /// Every change is counted, tied or not, so a tie doesn't rename a later one.
     ///
     /// A Pokémon coming in names it after the switch-in even while a move is still
     /// active, as one Whirlwind drags in is: Showdown drags it in once the move's use is
@@ -101,7 +104,7 @@ impl Battle<'_> {
         let Some((user, effect)) = using else {
             return self.count_moment(question);
         };
-        RollId {
+        let first = RollId {
             turn: self.state.turn(),
             moment: Moment::Effect(EffectMoment {
                 user,
@@ -113,6 +116,22 @@ impl Battle<'_> {
             // The use was counted as it started.
             occurrence: self.next_use(user, effect) - 1,
             question,
+        };
+        let changes = self.field_changes.entry(first).or_insert(0);
+        *changes = changes.saturating_add(1);
+        let n = *changes;
+        if n == 1 {
+            return first;
+        }
+        RollId {
+            moment: Moment::Effect(EffectMoment {
+                user,
+                effect,
+                target: None,
+                hit: None,
+                stage: Some(Stage::Change(n)),
+            }),
+            ..first
         }
     }
 
@@ -305,5 +324,42 @@ mod tests {
         battle.moment = Moment::SwitchIn;
         let dragged_in = battle.field_order_name(Question::TerrainOrder);
         assert_eq!(dragged_in.to_string(), "t1:switch-in:terrain-order");
+    }
+
+    #[test]
+    fn a_later_change_in_one_use_is_counted_and_a_new_use_starts_again() {
+        // As Skill Swap moving Cloud Nine changes the weather twice in one use.
+        let (state, ids) = field_at("leftovers", [100; 4], &[]);
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let user = at(SideId::P1, Slot::B);
+        let skill_swap = MoveId::new("skillswap").unwrap();
+        battle.moment = Moment::After(user);
+        battle.start_active_move(ids[1], skill_swap);
+        battle.count_use(user, Effect::Move(skill_swap).name());
+        let names =
+            |battle: &mut Battle<'_>, question| battle.field_order_name(question).to_string();
+        assert_eq!(
+            names(&mut battle, Question::WeatherOrder),
+            "t1:p1b:skillswap:weather-order"
+        );
+        // The terrain is counted apart from the weather.
+        assert_eq!(
+            names(&mut battle, Question::TerrainOrder),
+            "t1:p1b:skillswap:terrain-order"
+        );
+        assert_eq!(
+            names(&mut battle, Question::WeatherOrder),
+            "t1:p1b:skillswap:change2:weather-order"
+        );
+        assert_eq!(
+            names(&mut battle, Question::WeatherOrder),
+            "t1:p1b:skillswap:change3:weather-order"
+        );
+        // A second use in the turn, as through Instruct, counts from 1 again.
+        battle.count_use(user, Effect::Move(skill_swap).name());
+        assert_eq!(
+            names(&mut battle, Question::WeatherOrder),
+            "t1:p1b:skillswap#2:weather-order"
+        );
     }
 }
