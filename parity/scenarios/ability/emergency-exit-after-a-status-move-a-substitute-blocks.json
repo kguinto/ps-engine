@@ -1,0 +1,319 @@
+{
+  "about": "A status move that a substitute stops at every target still ends with Emergency Exit: Gengar takes Golisopod's Emergency Exit with Skill Swap and makes a substitute, drops below half with Curse after Meowstic's sound move, and leaves when its substitute blocks Toxapex's Toxic",
+  "subjects": [
+    "ability:emergencyexit"
+  ],
+  "expect": [
+    "|-damage|p1a: Gengar|8/100",
+    "|-fail|p2b: Toxapex\n|-activate|p1a: Gengar|ability: Emergency Exit"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000001e8e9c",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cursedbody",
+          "item": null,
+          "nature": "brave",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "skillswap",
+            "curse",
+            "substitute",
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "golisopod",
+          "gender": "M",
+          "shiny": false,
+          "ability": "emergencyexit",
+          "item": "leftovers",
+          "nature": "hardy",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance",
+            "protect",
+            "bulkup",
+            "aquajet"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "pelipper",
+          "gender": "M",
+          "shiny": false,
+          "ability": "raindish",
+          "item": "adrenalineorb",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "protect",
+            "endure",
+            "stockpile",
+            "bodyslam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "regice",
+          "gender": "N",
+          "shiny": false,
+          "ability": "icebody",
+          "item": "persimberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 32,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "rockslide",
+            "round",
+            "substitute",
+            "brickbreak"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "houndstone",
+          "gender": "F",
+          "shiny": false,
+          "ability": "sandrush",
+          "item": "sitrusberry",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 2,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "phantomforce",
+            "mudslap",
+            "psychicfangs",
+            "yawn"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "porygonz",
+          "gender": "N",
+          "shiny": false,
+          "ability": "download",
+          "item": "kingsrock",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 2
+          },
+          "moves": [
+            "recover",
+            "chargebeam",
+            "triattack",
+            "guardswap"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "meowstic",
+          "gender": "M",
+          "shiny": false,
+          "ability": "keeneye",
+          "item": "focussash",
+          "nature": "timid",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 32
+          },
+          "moves": [
+            "alluringvoice",
+            "calmmind",
+            "protect",
+            "psychic"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "toxapex",
+          "gender": "F",
+          "shiny": false,
+          "ability": "limber",
+          "item": "shucaberry",
+          "nature": "relaxed",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "toxic",
+            "protect",
+            "haze",
+            "recover"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "seviper",
+          "gender": "F",
+          "shiny": false,
+          "ability": "shedskin",
+          "item": "chartiberry",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "dig",
+            "swagger",
+            "lashout",
+            "bulldoze"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "swalot",
+          "gender": "M",
+          "shiny": false,
+          "ability": "gluttony",
+          "item": "oranberry",
+          "nature": "lonely",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 2,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "belch",
+            "mudshot",
+            "icebeam",
+            "stuffcheeks"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "flareon",
+          "gender": "F",
+          "shiny": false,
+          "ability": "guts",
+          "item": "mirrorherb",
+          "nature": "gentle",
+          "stat_points": {
+            "hp": 32,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 2
+          },
+          "moves": [
+            "faketears",
+            "detect",
+            "flamecharge",
+            "doubleedge"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "sylveon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": "persimberry",
+          "nature": "brave",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 2,
+            "spe": 0
+          },
+          "moves": [
+            "charm",
+            "roar",
+            "flail",
+            "raindance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1234",
+      "p2": "team 1234"
+    },
+    {
+      "p1": "move 1 -2, move 1",
+      "p2": "move 2, move 2"
+    },
+    {
+      "p1": "move 3, move 2",
+      "p2": "move 2, move 4"
+    },
+    {
+      "p1": "move 2 1, move 3",
+      "p2": "move 1 1, move 1 1"
+    }
+  ]
+}
