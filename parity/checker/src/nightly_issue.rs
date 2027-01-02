@@ -12,7 +12,8 @@
 //! Each of those is an entry with a key, written in the text as inline code: a group's key
 //! without its kind, `couldn't be recorded`, or `couldn't be checked: ` and the reason's
 //! first line without its digits, as [`first_difference`](crate::first_difference) does for
-//! a failure. An entry whose key is in the body of an open nightly issue is a repeat, and
+//! a failure, cut to a few hundred bytes so that every entry's heading fits. It's cut after
+//! the digits are taken out, so it's the same every night. An entry whose key is in the body of an open nightly issue is a repeat, and
 //! links to the newest such issue. If every entry is a repeat, it's a comment on the newest
 //! open nightly issue; otherwise a new issue, which lists the repeats too. Each entry lists
 //! its battles either way, since two bugs can share a key. The key is looked for anywhere in
@@ -53,6 +54,10 @@ const MOST: usize = 60_000;
 
 /// The most of an example's verdict shown, in bytes.
 const MOST_DETAIL: usize = 2_000;
+
+/// The most of a reason's first line kept in its key, in bytes, after its digits are taken
+/// out.
+const MOST_KEY: usize = 300;
 
 /// The most battle numbers listed for one entry.
 const MOST_NUMBERS: usize = 100;
@@ -351,7 +356,10 @@ fn entries(report: &Report) -> Vec<(String, Battles<'_>)> {
     let mut by_reason: BTreeMap<String, Vec<&NotChecked>> = BTreeMap::new();
     for battle in &report.not_checked {
         let first = battle.reason.lines().next().unwrap_or_default();
-        let key = format!("couldn't be checked: {}", without_digits(&one_line(first)));
+        let key = format!(
+            "couldn't be checked: {}",
+            cut(&without_digits(&one_line(first)), MOST_KEY)
+        );
         by_reason.entry(key).or_default().push(battle);
     }
     entries.extend(
@@ -1025,9 +1033,24 @@ mod tests {
         // Reasons are grouped by their first line, so each of these is an entry of its own.
         nights.extend((0..20_u32).map(|i| NotChecked {
             number: 2_001_000 + i,
-            reason: format!("{} {}", "w".repeat(1_500), "v".repeat(i as usize + 1)),
+            reason: format!("{} {}", "v".repeat(i as usize + 1), "w".repeat(1_500)),
         }));
-        let night = report(groups, (2_002_000..2_002_200).collect(), nights);
+        // And reasons whose first lines are far too long for a heading, with different
+        // numbers in them each night, one entry each.
+        let huge = |i: u32, n: u32| NotChecked {
+            number: 2_003_000 + i,
+            reason: format!(
+                "{}{n} {}\nmore",
+                "h".repeat(i as usize + 1),
+                "u".repeat(60_000)
+            ),
+        };
+        let with_huge = |n: u32| {
+            let mut nights = nights.clone();
+            nights.extend((0..3).map(|i| huge(i, n)));
+            report(groups.clone(), (2_002_000..2_002_200).collect(), nights)
+        };
+        let night = with_huge(7);
         let Action::Open { body, .. } = decide(&night, &[], &run()) else {
             panic!("no issue")
         };
@@ -1035,12 +1058,16 @@ mod tests {
         assert!(!body.contains("left out, to keep under GitHub's limit on an issue's length: the run's summary has them all"));
         assert!(body.contains("The battles are left out, to keep under GitHub's limit"));
         let keys: Vec<String> = entries(&night).into_iter().map(|(key, _)| key).collect();
-        assert_eq!(keys.len(), 30 + 1 + 21);
+        assert_eq!(keys.len(), 30 + 1 + 21 + 3);
         for key in &keys {
+            assert!(key.len() < MOST_KEY + 100, "{}", key.len());
             assert!(body.contains(&code(key)), "{key}");
         }
-        // So the next night, with the same battles, is a comment, with every key in it too.
-        let Action::Comment { issue, body } = decide(&night, &[issue(80, &body)], &run()) else {
+        // So the next night, with the same battles but other numbers in their reasons, is a
+        // comment, with every key in it too.
+        let Action::Comment { issue, body } =
+            decide(&with_huge(123_456), &[issue(80, &body)], &run())
+        else {
             panic!("not a comment")
         };
         assert_eq!(issue, 80);
