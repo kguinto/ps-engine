@@ -21,7 +21,9 @@
 //!
 //! Parting Shot marks its user from its code, only if it lowered a stat
 //! (`moves/partingshot.rs`), and Chilly Reception after setting the snow
-//! (`moves/chillyreception.rs`).
+//! (`moves/chillyreception.rs`). A Pokémon that bounces Parting Shot back with Magic
+//! Bounce is its user (`bounced_move.rs`), so it's marked by the move during its foe's
+//! action, and the line for the one replacing it names the move too.
 //!
 //! Baton Pass and Shed Tail mark their users too (`moves/batonpass.rs`,
 //! `moves/shedtail.rs`). Their `self` effect sets Showdown's `skipPursuit`, so Pursuit
@@ -32,8 +34,9 @@
 //! `effects/items/ejectbutton.rs`), and so does Emergency Exit after a move's damage
 //! (`emergency_exit.rs`). Champions' Eject Button, unlike the main games', leaves a
 //! U-turn user's mark, so both can be marked after one action, and one request asks
-//! for both. Only the Pokémon whose action it was has its move named on the switch
-//! line.
+//! for both. Each switch line names the move that marked the Pokémon leaving, if a move
+//! did, whether or not it was that Pokémon's action, as Showdown names it for every
+//! `switchFlag` that's a move.
 
 use std::borrow::Cow;
 

@@ -162,8 +162,8 @@ pub(crate) fn ask(
             reviver.expect("someone is leaving"),
             SwitchCause::Move(revival_blessing()),
         ),
-        // The line for one coming in names the move that switched out the Pokémon whose
-        // action it was, if it's leaving by its own move.
+        // The move that switched out the Pokémon whose action it was, if it's leaving by
+        // its own move, names the moment and is named on the line of the one replacing it.
         Ending::Move(after) => {
             let by = others
                 .iter()
@@ -174,6 +174,14 @@ pub(crate) fn ask(
         Ending::SwitchIn(after) => (after, SwitchCause::ExitOnSwitchIn),
         Ending::Turn => (others[0].0, SwitchCause::ExitAtEnd),
     };
+    // Any other Pokémon leaving by a move it used, as one that bounced Parting Shot
+    // back, has the move named too, as Showdown names it for every `switchFlag` that's
+    // a move (`resolveAction`).
+    let others_by_move = others
+        .iter()
+        .filter(|&&(position, _, _)| position != after)
+        .filter_map(|&(position, _, by)| by.map(|by| (position, by)))
+        .collect();
     battle.state.progress = Progress::Switch(slots);
     battle.state.rest_of_turn = Some(RestOfTurn {
         turn_ended: queue.is_none(),
@@ -185,6 +193,7 @@ pub(crate) fn ask(
         reviving_too: None,
         switching: Vec::new(),
         revived: None,
+        others_by_move,
     });
     Ok(true)
 }
@@ -297,6 +306,7 @@ fn both_passed(
         reviving_too: Some(reviving_too),
         switching: Vec::new(),
         revived: None,
+        others_by_move: Vec::new(),
     });
     Ok(())
 }
