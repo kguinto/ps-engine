@@ -33,10 +33,12 @@
 //! that comes after the last hit happens either, not even the hit count, as Showdown's
 //! `hitStepMoveHitLoop` gives up then.
 //! Hits also stop early once every target is out of HP, once the user is if it has one
-//! target, or once the user has fallen asleep. A move such as Triple Axel checks its
-//! accuracy before each hit after the first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`,
-//! `multiaccuracy.rs`), and stops at a miss. Pokémon knocked out faint after the last
-//! hit, before the hit count and recoil (`faint.rs`).
+//! target, or once the user has fallen asleep, unless the move, or the move that called
+//! it, can be used asleep, as Triple Axel called by Sleep Talk can. A move such as
+//! Triple Axel checks its accuracy before each hit after the first
+//! (`t1:p1a:tripleaxel:p2a:hit2:accuracy`, `multiaccuracy.rs`), and stops at a miss.
+//! Pokémon knocked out faint after the last hit, before the hit count and recoil
+//! (`faint.rs`).
 //!
 //! Dragon Darts, aimed at two, hits each once, the first then the second. Its first hit
 //! makes the `move` line name the Pokémon hit, its second writes an `-anim` line naming
@@ -123,6 +125,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
         let smart_move = smart_target::is(data);
         let each_once = attack.smart && attack.targets.len() > 1;
         let mut done: u8 = 0;
+        // Showdown asks whether the move, or the move that called it as Sleep Talk does,
+        // can be used asleep (`sleepUsable`).
+        let sleep_usable = [Some(attack.usable.id), attack.usable.source]
+            .into_iter()
+            .flatten()
+            .any(|id| battle.patch.moves[id.as_str()].sleep_usable == Some(true));
         // Whom the last hit did damage to, and how much, which they keep a record of: for
         // Dragon Darts aimed at two, each target's own hit.
         let mut last: Vec<(PokemonId, u32)> = Vec::new();
@@ -130,10 +138,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
         let mut smart_last = None;
         for hit in 1..=hits {
             // Hits stop once every target is out of HP, or once the user is, if it has
-            // only one target, or once the user has fallen asleep, as from Effect Spore
-            // (moves that can be used asleep, which go on, aren't ported).
+            // only one target, or once the user has fallen asleep, as from Effect Spore,
+            // unless the move can be used asleep.
             let asleep = battle.state.pokemon(attack.user).status() == Some(StatusId::Slp);
-            if (hit > 1 && asleep)
+            if (hit > 1 && asleep && !sleep_usable)
                 || attack
                     .targets
                     .iter()
